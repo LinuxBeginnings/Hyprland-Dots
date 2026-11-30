@@ -25,6 +25,12 @@ Item {
     property string moduleSearchQuery: ""
     property bool showConfigSelector: false
 
+    // The row the shared context menu acts on. The menu itself lives outside the
+    // delegates, so a model change cannot destroy the object that owns the
+    // handler it is running.
+    property string menuColumn: ""
+    property int menuIndex: -1
+
     function getModuleIcon(name) {
         if (!name) return "󰐤";
         var n = name.toLowerCase();
@@ -63,6 +69,109 @@ Item {
         rightModules = r.slice();
         customCloneName = backend.waybarLayout.suggested_clone || "";
         isModified = false;
+    }
+
+    // Every column edit goes through these helpers.
+    //
+    // Two reasons. The arrays are always written together, so a move is one
+    // atomic change rather than two halves that can disagree; and the work is
+    // deferred with Qt.callLater, so it never runs inside the delegate it is
+    // about to replace. Assigning an array rebuilds the column's ListView and
+    // destroys that delegate, which cut the rest of its handler short: a row
+    // moved out of a column arrived nowhere, and the preview never moved it.
+    function columnArray(column) {
+        if (column === "left") return leftModules;
+        if (column === "center") return centerModules;
+        return rightModules;
+    }
+
+    function setColumnArray(column, list) {
+        if (column === "left") leftModules = list;
+        else if (column === "center") centerModules = list;
+        else rightModules = list;
+    }
+
+    // index and moduleName are both taken from the row that was clicked. A
+    // column may hold the same module more than once (the separators do), so
+    // the name alone is not enough to find it again after the list has shifted.
+    function commitMove(fromColumn, toColumn, index, moduleName) {
+        var source = columnArray(fromColumn).slice();
+        var at = (source[index] === moduleName) ? index : source.indexOf(moduleName);
+        if (at === -1) return;
+        source.splice(at, 1);
+        var target = columnArray(toColumn).slice();
+        target.push(moduleName);
+        setColumnArray(fromColumn, source);
+        setColumnArray(toColumn, target);
+        isModified = true;
+    }
+
+    function moveModule(fromColumn, index, toColumn) {
+        if (!fromColumn || fromColumn === toColumn) return;
+        var source = columnArray(fromColumn);
+        if (!source || index < 0 || index >= source.length) return;
+        var moduleName = source[index];
+        Qt.callLater(function() { wbView.commitMove(fromColumn, toColumn, index, moduleName); });
+    }
+
+    function reorderModule(column, index, delta) {
+        var list = columnArray(column);
+        var target = index + delta;
+        if (!list || index < 0 || index >= list.length) return;
+        if (target < 0 || target >= list.length) return;
+        Qt.callLater(function() {
+            var next = wbView.columnArray(column).slice();
+            var moved = next[index];
+            next[index] = next[target];
+            next[target] = moved;
+            wbView.setColumnArray(column, next);
+            wbView.isModified = true;
+        });
+    }
+
+    function removeModule(column, index) {
+        var list = columnArray(column);
+        if (!list || index < 0 || index >= list.length) return;
+        var moduleName = list[index];
+        Qt.callLater(function() {
+            var next = wbView.columnArray(column).slice();
+            var at = (next[index] === moduleName) ? index : next.indexOf(moduleName);
+            if (at === -1) return;
+            next.splice(at, 1);
+            wbView.setColumnArray(column, next);
+            wbView.isModified = true;
+        });
+    }
+
+    function addModule(column, moduleName) {
+        if (!moduleName) return;
+        Qt.callLater(function() {
+            var next = wbView.columnArray(column).slice();
+            next.push(moduleName);
+            wbView.setColumnArray(column, next);
+            wbView.isModified = true;
+        });
+    }
+
+    function resetColumn(column) {
+        var layout = backend && backend.waybarLayout ? backend.waybarLayout : null;
+        if (!layout) return;
+        var original = column === "left" ? layout.modules_left
+                     : column === "center" ? layout.modules_center
+                     : layout.modules_right;
+        Qt.callLater(function() { wbView.setColumnArray(column, (original || []).slice()); });
+    }
+
+    function menuModuleName() {
+        var list = columnArray(menuColumn);
+        if (!list || menuIndex < 0 || menuIndex >= list.length) return "";
+        return list[menuIndex];
+    }
+
+    function openRowMenu(column, index) {
+        menuColumn = column;
+        menuIndex = index;
+        rowMenu.popup();
     }
 
     Connections {
@@ -428,11 +537,7 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (backend && backend.waybarLayout) {
-                                        wbView.leftModules = (backend.waybarLayout.modules_left || []).slice();
-                                    }
-                                }
+                                onClicked: wbView.resetColumn("left")
                             }
                         }
                     }
@@ -484,14 +589,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var arr = wbView.leftModules.slice();
-                                            var tmp = arr[lDelegate.index - 1];
-                                            arr[lDelegate.index - 1] = arr[lDelegate.index];
-                                            arr[lDelegate.index] = tmp;
-                                            wbView.leftModules = arr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.reorderModule("left", lDelegate.index, -1)
                                     }
                                 }
 
@@ -506,14 +604,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var arr = wbView.leftModules.slice();
-                                            var tmp = arr[lDelegate.index + 1];
-                                            arr[lDelegate.index + 1] = arr[lDelegate.index];
-                                            arr[lDelegate.index] = tmp;
-                                            wbView.leftModules = arr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.reorderModule("left", lDelegate.index, 1)
                                     }
                                 }
 
@@ -528,16 +619,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var mod = lDelegate.modelData;
-                                            var lArr = wbView.leftModules.slice();
-                                            lArr.splice(lDelegate.index, 1);
-                                            var cArr = wbView.centerModules.slice();
-                                            cArr.push(mod);
-                                            wbView.leftModules = lArr;
-                                            wbView.centerModules = cArr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.moveModule("left", lDelegate.index, "center")
                                     }
                                 }
 
@@ -567,12 +649,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var arr = wbView.leftModules.slice();
-                                            arr.splice(lDelegate.index, 1);
-                                            wbView.leftModules = arr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.removeModule("left", lDelegate.index)
                                     }
                                 }
                             }
@@ -584,52 +661,7 @@ Item {
                                 acceptedButtons: Qt.RightButton
                                 onClicked: function(mouse) {
                                     if (mouse.button === Qt.RightButton) {
-                                        lContextMenu.popup();
-                                    }
-                                }
-                            }
-
-                            Menu {
-                                id: lContextMenu
-                                MenuItem {
-                                    text: "Move to Center (→)"
-                                    onTriggered: {
-                                        var mod = lDelegate.modelData;
-                                        var lArr = wbView.leftModules.slice();
-                                        lArr.splice(lDelegate.index, 1);
-                                        var cArr = wbView.centerModules.slice();
-                                        cArr.push(mod);
-                                        wbView.leftModules = lArr;
-                                        wbView.centerModules = cArr;
-                                        wbView.isModified = true;
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Move to Right (→→)"
-                                    onTriggered: {
-                                        var mod = lDelegate.modelData;
-                                        var lArr = wbView.leftModules.slice();
-                                        lArr.splice(lDelegate.index, 1);
-                                        var rArr = wbView.rightModules.slice();
-                                        rArr.push(mod);
-                                        wbView.leftModules = lArr;
-                                        wbView.rightModules = rArr;
-                                        wbView.isModified = true;
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Open definition in Editor"
-                                    onTriggered: {
-                                        if (backend) backend.editWaybarModule(lDelegate.modelData);
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Remove from Waybar"
-                                    onTriggered: {
-                                        var arr = wbView.leftModules.slice();
-                                        arr.splice(lDelegate.index, 1);
-                                        wbView.leftModules = arr;
-                                        wbView.isModified = true;
+                                        wbView.openRowMenu("left", lDelegate.index);
                                     }
                                 }
                             }
@@ -703,11 +735,7 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (backend && backend.waybarLayout) {
-                                        wbView.centerModules = (backend.waybarLayout.modules_center || []).slice();
-                                    }
-                                }
+                                onClicked: wbView.resetColumn("center")
                             }
                         }
                     }
@@ -759,16 +787,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var mod = cDelegate.modelData;
-                                            var cArr = wbView.centerModules.slice();
-                                            cArr.splice(cDelegate.index, 1);
-                                            var lArr = wbView.leftModules.slice();
-                                            lArr.push(mod);
-                                            wbView.centerModules = cArr;
-                                            wbView.leftModules = lArr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.moveModule("center", cDelegate.index, "left")
                                     }
                                 }
 
@@ -783,14 +802,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var arr = wbView.centerModules.slice();
-                                            var tmp = arr[cDelegate.index - 1];
-                                            arr[cDelegate.index - 1] = arr[cDelegate.index];
-                                            arr[cDelegate.index] = tmp;
-                                            wbView.centerModules = arr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.reorderModule("center", cDelegate.index, -1)
                                     }
                                 }
 
@@ -805,14 +817,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var arr = wbView.centerModules.slice();
-                                            var tmp = arr[cDelegate.index + 1];
-                                            arr[cDelegate.index + 1] = arr[cDelegate.index];
-                                            arr[cDelegate.index] = tmp;
-                                            wbView.centerModules = arr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.reorderModule("center", cDelegate.index, 1)
                                     }
                                 }
 
@@ -827,16 +832,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var mod = cDelegate.modelData;
-                                            var cArr = wbView.centerModules.slice();
-                                            cArr.splice(cDelegate.index, 1);
-                                            var rArr = wbView.rightModules.slice();
-                                            rArr.push(mod);
-                                            wbView.centerModules = cArr;
-                                            wbView.rightModules = rArr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.moveModule("center", cDelegate.index, "right")
                                     }
                                 }
 
@@ -866,12 +862,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var arr = wbView.centerModules.slice();
-                                            arr.splice(cDelegate.index, 1);
-                                            wbView.centerModules = arr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.removeModule("center", cDelegate.index)
                                     }
                                 }
                             }
@@ -883,52 +874,7 @@ Item {
                                 acceptedButtons: Qt.RightButton
                                 onClicked: function(mouse) {
                                     if (mouse.button === Qt.RightButton) {
-                                        cContextMenu.popup();
-                                    }
-                                }
-                            }
-
-                            Menu {
-                                id: cContextMenu
-                                MenuItem {
-                                    text: "Move to Left (←)"
-                                    onTriggered: {
-                                        var mod = cDelegate.modelData;
-                                        var cArr = wbView.centerModules.slice();
-                                        cArr.splice(cDelegate.index, 1);
-                                        var lArr = wbView.leftModules.slice();
-                                        lArr.push(mod);
-                                        wbView.centerModules = cArr;
-                                        wbView.leftModules = lArr;
-                                        wbView.isModified = true;
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Move to Right (→)"
-                                    onTriggered: {
-                                        var mod = cDelegate.modelData;
-                                        var cArr = wbView.centerModules.slice();
-                                        cArr.splice(cDelegate.index, 1);
-                                        var rArr = wbView.rightModules.slice();
-                                        rArr.push(mod);
-                                        wbView.centerModules = cArr;
-                                        wbView.rightModules = rArr;
-                                        wbView.isModified = true;
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Open definition in Editor"
-                                    onTriggered: {
-                                        if (backend) backend.editWaybarModule(cDelegate.modelData);
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Remove from Waybar"
-                                    onTriggered: {
-                                        var arr = wbView.centerModules.slice();
-                                        arr.splice(cDelegate.index, 1);
-                                        wbView.centerModules = arr;
-                                        wbView.isModified = true;
+                                        wbView.openRowMenu("center", cDelegate.index);
                                     }
                                 }
                             }
@@ -1002,11 +948,7 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (backend && backend.waybarLayout) {
-                                        wbView.rightModules = (backend.waybarLayout.modules_right || []).slice();
-                                    }
-                                }
+                                onClicked: wbView.resetColumn("right")
                             }
                         }
                     }
@@ -1058,16 +1000,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var mod = rDelegate.modelData;
-                                            var rArr = wbView.rightModules.slice();
-                                            rArr.splice(rDelegate.index, 1);
-                                            var cArr = wbView.centerModules.slice();
-                                            cArr.push(mod);
-                                            wbView.rightModules = rArr;
-                                            wbView.centerModules = cArr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.moveModule("right", rDelegate.index, "center")
                                     }
                                 }
 
@@ -1082,14 +1015,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var arr = wbView.rightModules.slice();
-                                            var tmp = arr[rDelegate.index - 1];
-                                            arr[rDelegate.index - 1] = arr[rDelegate.index];
-                                            arr[rDelegate.index] = tmp;
-                                            wbView.rightModules = arr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.reorderModule("right", rDelegate.index, -1)
                                     }
                                 }
 
@@ -1104,14 +1030,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var arr = wbView.rightModules.slice();
-                                            var tmp = arr[rDelegate.index + 1];
-                                            arr[rDelegate.index + 1] = arr[rDelegate.index];
-                                            arr[rDelegate.index] = tmp;
-                                            wbView.rightModules = arr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.reorderModule("right", rDelegate.index, 1)
                                     }
                                 }
 
@@ -1141,12 +1060,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            var arr = wbView.rightModules.slice();
-                                            arr.splice(rDelegate.index, 1);
-                                            wbView.rightModules = arr;
-                                            wbView.isModified = true;
-                                        }
+                                        onClicked: wbView.removeModule("right", rDelegate.index)
                                     }
                                 }
                             }
@@ -1158,52 +1072,7 @@ Item {
                                 acceptedButtons: Qt.RightButton
                                 onClicked: function(mouse) {
                                     if (mouse.button === Qt.RightButton) {
-                                        rContextMenu.popup();
-                                    }
-                                }
-                            }
-
-                            Menu {
-                                id: rContextMenu
-                                MenuItem {
-                                    text: "Move to Center (←)"
-                                    onTriggered: {
-                                        var mod = rDelegate.modelData;
-                                        var rArr = wbView.rightModules.slice();
-                                        rArr.splice(rDelegate.index, 1);
-                                        var cArr = wbView.centerModules.slice();
-                                        cArr.push(mod);
-                                        wbView.rightModules = rArr;
-                                        wbView.centerModules = cArr;
-                                        wbView.isModified = true;
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Move to Left (←←)"
-                                    onTriggered: {
-                                        var mod = rDelegate.modelData;
-                                        var rArr = wbView.rightModules.slice();
-                                        rArr.splice(rDelegate.index, 1);
-                                        var lArr = wbView.leftModules.slice();
-                                        lArr.push(mod);
-                                        wbView.rightModules = rArr;
-                                        wbView.leftModules = lArr;
-                                        wbView.isModified = true;
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Open definition in Editor"
-                                    onTriggered: {
-                                        if (backend) backend.editWaybarModule(rDelegate.modelData);
-                                    }
-                                }
-                                MenuItem {
-                                    text: "Remove from Waybar"
-                                    onTriggered: {
-                                        var arr = wbView.rightModules.slice();
-                                        arr.splice(rDelegate.index, 1);
-                                        wbView.rightModules = arr;
-                                        wbView.isModified = true;
+                                        wbView.openRowMenu("right", rDelegate.index);
                                     }
                                 }
                             }
@@ -1271,6 +1140,68 @@ Item {
             onRevertClicked: {
                 wbView.syncFromBackend();
             }
+        }
+    }
+
+    // Shared row context menu. One popup for the whole view rather than one per
+    // row: a Menu created inside a delegate is destroyed by the model change
+    // its own entry triggers, which cut its handler short.
+    Menu {
+        id: rowMenu
+        width: 240
+        padding: 6
+
+        // No implicit sizes here: the control stretches its background to
+        // itself, and binding them to the menu's own implicit size is a loop.
+        background: Rectangle {
+            radius: 8
+            color: wbView.theme ? wbView.theme.surfaceAlt : "#222228"
+            border.width: 1
+            border.color: wbView.theme ? wbView.theme.border : "#35353d"
+        }
+
+        ThemedMenuItem {
+            theme: wbView.theme
+            text: "Move to Start"
+            enabled: wbView.menuColumn !== "left"
+            onTriggered: wbView.moveModule(wbView.menuColumn, wbView.menuIndex, "left")
+        }
+
+        ThemedMenuItem {
+            theme: wbView.theme
+            text: "Move to Center"
+            enabled: wbView.menuColumn !== "center"
+            onTriggered: wbView.moveModule(wbView.menuColumn, wbView.menuIndex, "center")
+        }
+
+        ThemedMenuItem {
+            theme: wbView.theme
+            text: "Move to End"
+            enabled: wbView.menuColumn !== "right"
+            onTriggered: wbView.moveModule(wbView.menuColumn, wbView.menuIndex, "right")
+        }
+
+        MenuSeparator {
+            contentItem: Rectangle {
+                implicitWidth: 220
+                implicitHeight: 1
+                color: wbView.theme ? wbView.theme.border : "#35353d"
+            }
+        }
+
+        ThemedMenuItem {
+            theme: wbView.theme
+            text: "Open definition in Editor"
+            onTriggered: {
+                var moduleName = wbView.menuModuleName();
+                if (moduleName && backend) backend.editWaybarModule(moduleName);
+            }
+        }
+
+        ThemedMenuItem {
+            theme: wbView.theme
+            text: "Remove from Waybar"
+            onTriggered: wbView.removeModule(wbView.menuColumn, wbView.menuIndex)
         }
     }
 
@@ -1489,21 +1420,7 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        var mod = modelData;
-                                        if (wbView.addColumnTarget === "left") {
-                                            var arr = wbView.leftModules.slice();
-                                            arr.push(mod);
-                                            wbView.leftModules = arr;
-                                        } else if (wbView.addColumnTarget === "center") {
-                                            var arr = wbView.centerModules.slice();
-                                            arr.push(mod);
-                                            wbView.centerModules = arr;
-                                        } else {
-                                            var arr = wbView.rightModules.slice();
-                                            arr.push(mod);
-                                            wbView.rightModules = arr;
-                                        }
-                                        wbView.isModified = true;
+                                        wbView.addModule(wbView.addColumnTarget, modelData);
                                         wbView.showAddModal = false;
                                     }
                                 }

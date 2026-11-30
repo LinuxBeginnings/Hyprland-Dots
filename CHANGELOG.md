@@ -4,6 +4,19 @@
 
 ## Fixed:
 
+- The Waybar editor moves modules between columns again
+  - The move ran inside the delegate that the move replaced
+  - Assigning the array rebuilt the ListView and cut the handler short
+  - The row left its column and arrived nowhere; the preview did not change
+  - Every column edit now goes through one helper in `WaybarView.qml`
+  - The edit is deferred with `Qt.callLater`, so it runs outside the delegate
+  - Both arrays are written together, so a move cannot half-apply
+  - Reorder, remove and add use the same deferred path
+  - The row context menu is one shared popup instead of one per row
+  - It was destroyed by the model change its own entry triggered
+  - `ThemedMenuItem.qml` draws its rows from the theme
+  - The menu now uses the theme font and no longer elides its labels
+
 - Control Center Home shows the installed distribution's logo
   - The header always drew the Arch mark whatever distro was running
   - `KoolSettingsEngine.py` now reports `distro_id` and a Nerd Font glyph
