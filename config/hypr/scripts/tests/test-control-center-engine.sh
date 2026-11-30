@@ -167,6 +167,11 @@ assert_contains "$info_json" '"dots_version":' "dots_version missing"
 assert_contains "$info_json" '"hyprland_version":' "hyprland_version missing"
 assert_contains "$info_json" '"distro":' "distro missing" && pass_msg
 
+it "reports the distro identity and the logo glyph for the Home screen"
+assert_contains "$info_json" '"distro_id":' "distro_id missing"
+assert_contains "$info_json" '"distro_icon":' "distro_icon missing"
+assert_contains "$info_json" '\uf3' "distro_icon should be a Nerd Font linux glyph" && pass_msg
+
 # --- 2. Keybindings Listing & Source Tagging ----------------------------------
 it "lists keybinds and accurately tags User vs System sources"
 kb_json=$(run_engine list-keybinds)

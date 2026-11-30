@@ -4,6 +4,14 @@
 
 ## Fixed:
 
+- Control Center Home shows the installed distribution's logo
+  - The header always drew the Arch mark whatever distro was running
+  - `KoolSettingsEngine.py` now reports `distro_id` and a Nerd Font glyph
+  - Arch, Debian, Ubuntu, Fedora, openSUSE and NixOS map to their own logo
+  - Derivatives use their base logo; anything unknown falls back to Tux
+  - Glyphs come from the Nerd Font linux range (U+F300-U+F31B)
+  - The bundled JetBrainsMono Nerd Font covers every glyph used
+
 - Control Center Settings shows every option and actually saves changes
   - The page showed a handful of hardcoded values that never read from disk
   - Apply only printed a status line; nothing was written or reloaded

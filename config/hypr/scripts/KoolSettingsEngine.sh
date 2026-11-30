@@ -180,40 +180,15 @@ validate_lua_syntax() {
 # ------------------------------------------------------------------------------
 # Command: get-system-info
 # ------------------------------------------------------------------------------
+# System info, including the distro identity the Home screen logo is chosen
+# from. The parsing lives in the Python companion so the distro-to-glyph map
+# is defined in exactly one place.
 get_system_info() {
-  local hypr_ver="Unknown"
-  if command -v hyprctl >/dev/null 2>&1; then
-    hypr_ver=$(hyprctl version 2>/dev/null | grep -i 'tag:' | head -n1 | awk '{print $2}' | tr -d ',' || true)
-    [[ -z "$hypr_ver" ]] && hypr_ver=$(hyprctl version 2>/dev/null | head -n1 | tr -d ',' || echo "0.57.x")
+  if [ ! -f "$ENGINE_PY" ]; then
+    printf '{"dots_version": "unknown", "hyprland_version": "unknown", "distro": "Linux", "distro_id": "unknown", "distro_icon": "", "kernel": "unknown", "session_type": "wayland", "signature": "default"}\n'
+    return 0
   fi
-
-  local distro="Linux"
-  if [[ -f /etc/os-release ]]; then
-    distro=$(grep -E '^PRETTY_NAME=' /etc/os-release | cut -d= -f2- | tr -d '"' || echo "Linux")
-  fi
-
-  local kernel
-  kernel="$(uname -r 2>/dev/null || echo "Unknown")"
-
-  local dots_ver="v3.0.0"
-  local env_lua="$HYPR_DIR/lua/env.lua"
-  if [[ -f "$env_lua" ]]; then
-    local v
-    v=$(sed -n 's/^[[:space:]]*DOTS_VERSION[[:space:]]*=[[:space:]]*["'\''"]\([^"'\''"]*\)["'\''"].*$/\1/p' "$env_lua" | tail -n1)
-    [[ -n "$v" ]] && dots_ver="$v"
-  fi
-
-  python3 -c "
-import json
-print(json.dumps({
-    'dots_version': '''$dots_ver'''.strip(),
-    'hyprland_version': '''$hypr_ver'''.strip(),
-    'distro': '''$distro'''.strip(),
-    'kernel': '''$kernel'''.strip(),
-    'session_type': '''${XDG_SESSION_TYPE:-wayland}'''.strip(),
-    'signature': '''${HYPRLAND_INSTANCE_SIGNATURE:-default}'''.strip()
-}))
-"
+  run_engine_py info
 }
 
 # ------------------------------------------------------------------------------

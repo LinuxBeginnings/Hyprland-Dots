@@ -968,6 +968,135 @@ def cmd_startup_render(commands_json):
 
 
 # ------------------------------------------------------------------------------
+# System info (distro identity drives the Home screen logo)
+# ------------------------------------------------------------------------------
+# Nerd Font "linux" glyphs (U+F300-U+F31B), all covered by the Nerd Font the
+# dots ship with. Derivatives map to their base distribution's logo so an
+# unknown or downstream ID never renders the wrong mark.
+DISTRO_ICONS = {
+    # Arch family
+    "arch": "\uf303",
+    "archlinux": "\uf303",
+    "archarm": "\uf303",
+    "endeavouros": "\uf303",
+    "cachyos": "\uf303",
+    "artix": "\uf303",
+    "garuda": "\uf303",
+    "manjaro": "\uf312",
+    # Debian family
+    "debian": "\uf306",
+    "kali": "\uf306",
+    "mx": "\uf306",
+    "parrot": "\uf306",
+    "devuan": "\uf307",
+    "raspbian": "\uf315",
+    "raspberrypi": "\uf315",
+    "ubuntu": "\uf31b",
+    "zorin": "\uf31b",
+    "pop": "\uf31b",
+    "popos": "\uf31b",
+    "neon": "\uf31b",
+    "linuxmint": "\uf30e",
+    "elementary": "\uf309",
+    # Fedora / RHEL family
+    "fedora": "\uf30a",
+    "rhel": "\uf316",
+    "redhat": "\uf316",
+    "ol": "\uf316",
+    "centos": "\uf304",
+    "rocky": "\uf304",
+    "almalinux": "\uf304",
+    "alma": "\uf304",
+    # SUSE family
+    "opensuse": "\uf314",
+    "opensuse-tumbleweed": "\uf314",
+    "opensuse-leap": "\uf314",
+    "suse": "\uf319",
+    "sles": "\uf319",
+    # Others
+    "nixos": "\uf313",
+    "gentoo": "\uf30d",
+    "alpine": "\uf300",
+    "slackware": "\uf318",
+    "mageia": "\uf310",
+    "sabayon": "\uf317",
+    "freebsd": "\uf30c",
+    "docker": "\uf308",
+}
+
+# Generic penguin, used when the distro is not recognised.
+DEFAULT_DISTRO_ICON = "\uf31a"
+
+
+def os_release():
+    data = {}
+    try:
+        with open("/etc/os-release", "r", encoding="utf-8", errors="ignore") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                data[key.strip()] = value.strip().strip('"')
+    except Exception:
+        pass
+    return data
+
+
+def distro_id():
+    return os_release().get("ID", "").strip().lower()
+
+
+def distro_icon(identifier=None):
+    identifier = identifier if identifier is not None else distro_id()
+    return DISTRO_ICONS.get(identifier, DEFAULT_DISTRO_ICON)
+
+
+def dots_version():
+    path = os.path.join(lua_dir(), "env.lua")
+    if os.path.isfile(path):
+        with open(path, "r", encoding="utf-8", errors="ignore") as handle:
+            text = strip_comments(handle.read())
+        match = re.search(r'hl\.env\(\s*["\']DOTS_VERSION["\']\s*,\s*["\']([^"\']+)["\']', text)
+        if match:
+            return match.group(1)
+        match = re.search(r'DOTS_VERSION\s*=\s*["\']([^"\']+)["\']', text)
+        if match:
+            return match.group(1)
+    return "unknown"
+
+
+def hyprland_version():
+    try:
+        out = subprocess.run(["hyprctl", "version"], capture_output=True,
+                             text=True, timeout=5).stdout
+    except Exception:
+        return "unknown"
+    match = re.search(r"^Tag:\s*([^\s,]+)", out, re.M)
+    if match:
+        return match.group(1)
+    match = re.search(r"\bv(\d+\.\d+\.\d+)", out)
+    if match:
+        return "v" + match.group(1)
+    return out.splitlines()[0].strip() if out.strip() else "unknown"
+
+
+def cmd_info():
+    identifier = distro_id()
+    release = os_release()
+    return {
+        "dots_version": dots_version(),
+        "hyprland_version": hyprland_version(),
+        "distro": release.get("PRETTY_NAME") or release.get("NAME") or "Linux",
+        "distro_id": identifier or "unknown",
+        "distro_icon": distro_icon(identifier),
+        "kernel": os.uname().release,
+        "session_type": os.environ.get("XDG_SESSION_TYPE", "wayland"),
+        "signature": os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "default"),
+    }
+
+
+# ------------------------------------------------------------------------------
 # Monitors and toggles
 # ------------------------------------------------------------------------------
 def cmd_monitors():
@@ -1093,7 +1222,11 @@ def cmd_delete_keybind(chord):
 # ------------------------------------------------------------------------------
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else ""
-    if cmd == "settings":
+    if cmd in ("info", "get-info"):
+        print(json.dumps(cmd_info()))
+    elif cmd == "distro":
+        print(json.dumps({"id": distro_id(), "icon": distro_icon()}))
+    elif cmd == "settings":
         print(json.dumps({"settings": load_settings(),
                           "groups": [{"id": g, "title": GROUP_TITLES[g][0],
                                       "icon": GROUP_TITLES[g][1]} for g in GROUP_ORDER]}))
@@ -1116,8 +1249,9 @@ def main(argv):
     elif cmd == "delete-keybind":
         print(json.dumps(cmd_delete_keybind(argv[2] if len(argv) > 2 else "")))
     else:
-        sys.stderr.write("Usage: KoolSettingsEngine.py <settings|apply|reset|monitors|toggles|"
-                         "startup-list|startup-render|delete-rule|delete-keybind>\n")
+        sys.stderr.write("Usage: KoolSettingsEngine.py <info|distro|settings|apply|reset|"
+                         "monitors|toggles|startup-list|startup-render|delete-rule|"
+                         "delete-keybind>\n")
         return 1
     return 0
 

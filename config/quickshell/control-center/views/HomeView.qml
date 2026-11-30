@@ -38,7 +38,8 @@ Item {
                 anchors.margins: 18
                 spacing: 20
 
-                // Brand Emblem
+                // Brand Emblem: the detected distribution's logo, with a
+                // generic penguin when the distro is not recognised.
                 Rectangle {
                     width: 64
                     height: 64
@@ -49,7 +50,10 @@ Item {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "󰣇"
+                        text: (backend && backend.systemInfo && backend.systemInfo.distro_icon
+                               && backend.systemInfo.distro_icon.length > 0)
+                              ? backend.systemInfo.distro_icon
+                              : "\uf31a"
                         font.family: theme ? theme.iconFont : "sans-serif"
                         font.pixelSize: 32
                         color: theme ? theme.accent : "#cba6f7"
