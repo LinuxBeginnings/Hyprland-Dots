@@ -4,6 +4,22 @@
 
 ## Fixed:
 
+- The Control Center engine suite no longer leaves editors running
+  - `edit-file` launches the editor in the background by design
+  - The suite launched a real `kitty` + `nvim` pair, one per run
+  - It now points `KOOLDOTS_DEFAULTS.edit` at a stub that records the file
+  - Nothing a run launches outlives the suite any more
+
+- The fastfetch image logo now matches the installed distribution
+  - Every `kooldots-*.jsonc` named an image file that no longer exists
+  - `copy.sh` copies this distro's image over `images/default.png`
+  - It runs on install and on upgrade, express included
+  - A kept legacy `config.jsonc` is repaired in place, not overwritten
+  - Derivatives map to their base: Mint, Zorin and Pop!_OS to Ubuntu
+  - EndeavourOS and CachyOS map to Arch, Kali to Debian
+  - An unknown distro falls back to `linux-icon-box.png`
+  - `"type": "small"` is commented out in the shipped configs
+
 - The Waybar editor moves modules between columns again
   - The move ran inside the delegate that the move replaced
   - Assigning the array rebuilt the ListView and cut the handler short

@@ -38,6 +38,198 @@ _configure_fastfetch_distro_config() {
   fi
 }
 
+# Fastfetch image logo -------------------------------------------------------
+# The shipped configs name images/default.png, so one stable file covers every
+# distro: the picture that matches this host is copied over it, and no config
+# has to be rewritten to change the logo. A derivative resolves to the base the
+# repo ships art for (Mint, Zorin and Pop!_OS to Ubuntu; EndeavourOS and CachyOS
+# to Arch), mirroring the DISTRO_ICONS map in KoolSettingsEngine.py.
+_fastfetch_image_stem() {
+  local id="${1:-}"
+  case "${id,,}" in
+  # Arch family
+  arch | archlinux | archarm | artix | endeavouros | manjaro | garuda | cachyos | \
+    arcolinux | blackarch | archcraft | rebornos | chimeraos | steamos)
+    echo arch
+    ;;
+  # Debian family
+  debian | kali | mx | antix | devuan | raspbian | raspberrypi | deepin | lmde | \
+    parrot | proxmox | pureos | trisquel)
+    echo debian
+    ;;
+  # Ubuntu family
+  ubuntu | linuxmint | mint | zorin | pop | pop-os | popos | elementary | neon | \
+    kubuntu | xubuntu | lubuntu | ubuntu-mate | ubuntustudio | budgie | peppermint | \
+    tuxedo | regolith | bodhi)
+    echo ubuntu
+    ;;
+  # Fedora / RHEL family
+  fedora | nobara | bazzite | ultramarine | rhel | redhat | centos | rocky | \
+    almalinux | alma | ol | qubes | amzn | azurelinux | scientific | eurolinux)
+    echo fedora
+    ;;
+  # Gentoo family
+  gentoo | funtoo | sabayon | calculate)
+    echo gentoo
+    ;;
+  nixos)
+    echo nixos
+    ;;
+  *) return 1 ;;
+  esac
+}
+
+# Print the `"logo"` object of a fastfetch config, braces included.
+_fastfetch_logo_block() {
+  local cfg="$1"
+  [ -f "$cfg" ] || return 0
+  awk '
+    !inlogo && /^[[:space:]]*"logo"[[:space:]]*:[[:space:]]*\{/ { inlogo = 1 }
+    inlogo {
+      print
+      depth += gsub(/\{/, "{") - gsub(/\}/, "}")
+      if (depth <= 0) exit
+    }
+  ' "$cfg"
+}
+
+# True when the installed config cannot show the distro image: the built-in
+# small logo is still enabled, or the image it names is gone. Only a path inside
+# our own images directory is repaired; a custom logo is left alone.
+_fastfetch_logo_needs_refresh() {
+  local cfg="$1" block source path
+  block="$(_fastfetch_logo_block "$cfg")"
+  [ -n "$block" ] || return 1
+
+  if printf '%s\n' "$block" | grep -qE '^[[:space:]]*"type"[[:space:]]*:[[:space:]]*"small"'; then
+    return 0
+  fi
+
+  source="$(printf '%s\n' "$block" | sed -nE 's/^[[:space:]]*"source"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p' | head -n1)"
+  [ -n "$source" ] || return 1
+
+  case "$source" in
+  */fastfetch/images/*)
+    path="${source/#\~/$HOME}"
+    path="${path//\$HOME/$HOME}"
+    [ -f "$path" ] || return 0
+    ;;
+  esac
+  return 1
+}
+
+# Replace the logo block with the shipped image logo, leaving every other line
+# of the config untouched. Only called for a config that cannot show the image.
+_fastfetch_rewrite_logo_block() {
+  local cfg="$1" tmp
+  tmp="$(mktemp)" || return 1
+  if awk '
+      !done && /^[[:space:]]*"logo"[[:space:]]*:[[:space:]]*\{/ {
+        ind = $0
+        sub(/[^[:space:]].*$/, "", ind)
+        inlogo = 1
+        done = 1
+        print ind "\"logo\": {"
+        print ind "  \"type\": \"kitty-direct\","
+        print ind "  \"source\": \"$HOME/.config/fastfetch/images/default.png\","
+        print ind "  // \"type\": \"small\","
+        print ind "  \"width\": 20,"
+        print ind "  \"height\": 10,"
+        print ind "  \"padding\": {"
+        print ind "    \"top\": 3,"
+        print ind "    \"left\": 1,"
+        print ind "  },"
+        print ind "},"
+      }
+      inlogo {
+        depth += gsub(/\{/, "{") - gsub(/\}/, "}")
+        if (depth <= 0) inlogo = 0
+        next
+      }
+      { print }
+    ' "$cfg" >"$tmp"; then
+    cat "$tmp" >"$cfg"
+    rm -f "$tmp"
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
+}
+
+# Repair an installed config that was left on one of the old per-distro image
+# names, or on the built-in small logo. The rest of the file is preserved.
+_fastfetch_ensure_image_logo() {
+  local cfg="${1:-${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc}"
+  local log="${2:-/dev/null}"
+
+  [ -f "$cfg" ] || return 0
+  _fastfetch_logo_needs_refresh "$cfg" || return 0
+  if _fastfetch_rewrite_logo_block "$cfg"; then
+    echo "${OK:-[OK]} - Repaired the fastfetch logo block in ${YELLOW:-}$cfg${RESET:-}" 2>&1 | tee -a "$log"
+  fi
+}
+
+# Point images/default.png at this distro's picture. Runs on install, upgrade
+# and express, so the logo matches the host whichever workflow was chosen.
+_set_fastfetch_distro_logo() {
+  local log="${1:-/dev/null}"
+  local base="${DOTFILES_DIR:-.}"
+  local src_dir="$base/config/fastfetch/images"
+  local ff_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"
+  local dst_dir="$ff_dir/images"
+  local fallback="linux-icon-box.png"
+  local os_release="${KOOLDOTS_OS_RELEASE:-/etc/os-release}"
+
+  [ -d "$src_dir" ] || return 0
+  [ -d "$ff_dir" ] || return 0
+  mkdir -p "$dst_dir"
+
+  # Refresh the installed image set first: an upgrade that kept an older
+  # fastfetch directory has to gain a newly added image before it is picked.
+  local img
+  for img in "$src_dir"/*.png "$src_dir"/*.jpeg "$src_dir"/*.jpg "$src_dir"/*.webp; do
+    [ -f "$img" ] || continue
+    cp -f "$img" "$dst_dir/" 2>&1 | tee -a "$log"
+  done
+
+  local id="" id_like="" stem="" word candidate ext file=""
+  if [ -f "$os_release" ]; then
+    id="$(sed -nE 's/^ID=//p' "$os_release" | tail -n1 | sed -E "s/^[\"']//; s/[\"']\$//")"
+    id_like="$(sed -nE 's/^ID_LIKE=//p' "$os_release" | tail -n1 | sed -E "s/^[\"']//; s/[\"']\$//")"
+  fi
+
+  stem="$(_fastfetch_image_stem "$id" || true)"
+  if [ -z "$stem" ]; then
+    for word in $id_like; do
+      stem="$(_fastfetch_image_stem "$word" || true)"
+      [ -n "$stem" ] && break
+    done
+  fi
+
+  # An exact ID image wins over the family, so new art only needs the file
+  # dropped in. The extension is probed because the Ubuntu image is a .jpeg.
+  for candidate in "$id" "$stem"; do
+    [ -n "$candidate" ] || continue
+    for ext in png jpeg jpg webp; do
+      if [ -f "$src_dir/$candidate.$ext" ]; then
+        file="$candidate.$ext"
+        break 2
+      fi
+    done
+  done
+
+  [ -n "$file" ] || file="$fallback"
+  if [ ! -f "$src_dir/$file" ]; then
+    echo "${WARN:-[WARN]} - Fastfetch logo image missing: $file" 2>&1 | tee -a "$log"
+    return 0
+  fi
+
+  cp -f "$src_dir/$file" "$dst_dir/default.png" 2>&1 | tee -a "$log"
+  echo "${OK:-[OK]} - Fastfetch logo image set to ${YELLOW:-}$file${RESET:-}" 2>&1 | tee -a "$log"
+
+  _fastfetch_ensure_image_logo "$ff_dir/config.jsonc" "$log"
+}
+
 copy_phase1() {
   local log="$1"
   local run_mode="${2:-${RUN_MODE:-}}"
@@ -84,6 +276,10 @@ copy_phase1() {
       fi
     fi
   done
+
+  # The fastfetch logo image follows the distro on install and on upgrade,
+  # including an express run that kept the existing fastfetch config.
+  _set_fastfetch_distro_logo "$log"
 
   # Handle ~/.config/rofi: backup existing and ensure an empty directory exists
   local rofi_dir="${XDG_CONFIG_HOME:-$HOME/.config}/rofi"
