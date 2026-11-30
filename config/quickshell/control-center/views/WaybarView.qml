@@ -404,94 +404,173 @@ Item {
         }
 
         // Live Bar Visual Layout Preview Banner
+        //
+        // Every module is drawn at its natural width and the strip scrolls
+        // sideways. Squeezing a long bar into the available width shrank the
+        // pills below their text, which read as the right end being truncated.
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 46
+            implicitHeight: 52
             radius: 8
             color: theme ? theme.surfaceAlt : "#16161a"
             border.width: 1
             border.color: theme ? theme.border : "#282830"
 
-            RowLayout {
-                anchors.fill: parent
+            Flickable {
+                id: previewFlick
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
-                spacing: 8
+                anchors.topMargin: 6
+                height: 30
+                clip: true
+                flickableDirection: Flickable.HorizontalFlick
+                boundsBehavior: Flickable.StopAtBounds
+                // A short bar still spans the card, so the two flexible spacers
+                // below spread the groups to the left, centre and right edges.
+                contentWidth: Math.max(width, previewRow.implicitWidth)
+                contentHeight: height
 
-                // Left preview
                 RowLayout {
-                    spacing: 4
-                    Repeater {
-                        model: wbView.leftModules.slice(0, 6)
-                        delegate: Rectangle {
-                            required property string modelData
-                            implicitWidth: pLText.implicitWidth + 10
-                            implicitHeight: 24
-                            radius: 4
-                            color: theme ? theme.surface : "#222228"
-                            border.width: 1
-                            border.color: theme ? theme.border : "#33333d"
-                            RowLayout {
-                                id: pLText
-                                anchors.centerIn: parent
-                                spacing: 4
-                                Text { text: wbView.getModuleIcon(modelData); font.pixelSize: 10; color: theme ? theme.accent : "#cba6f7" }
-                                Text { text: modelData.split('/').pop().split('#')[0]; font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
+                    id: previewRow
+                    width: previewFlick.contentWidth
+                    height: previewFlick.height
+                    spacing: 8
+
+                    // Left preview
+                    RowLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 4
+                        Repeater {
+                            model: wbView.leftModules
+                            delegate: Rectangle {
+                                required property string modelData
+                                implicitWidth: pLText.implicitWidth + 10
+                                implicitHeight: 24
+                                radius: 4
+                                color: theme ? theme.surface : "#222228"
+                                border.width: 1
+                                border.color: theme ? theme.border : "#33333d"
+                                RowLayout {
+                                    id: pLText
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Text { text: wbView.getModuleIcon(modelData); font.pixelSize: 10; color: theme ? theme.accent : "#cba6f7" }
+                                    Text { text: modelData.split('/').pop().split('#')[0]; font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
+                                }
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true; Layout.minimumWidth: 8 }
+
+                    // Center preview
+                    RowLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 4
+                        Repeater {
+                            model: wbView.centerModules
+                            delegate: Rectangle {
+                                required property string modelData
+                                implicitWidth: pCText.implicitWidth + 10
+                                implicitHeight: 24
+                                radius: 4
+                                color: theme ? theme.surface : "#222228"
+                                border.width: 1
+                                border.color: theme ? theme.border : "#33333d"
+                                RowLayout {
+                                    id: pCText
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Text { text: wbView.getModuleIcon(modelData); font.pixelSize: 10; color: theme ? theme.accent : "#cba6f7" }
+                                    Text { text: modelData.split('/').pop().split('#')[0]; font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
+                                }
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true; Layout.minimumWidth: 8 }
+
+                    // Right preview
+                    RowLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 4
+                        Repeater {
+                            model: wbView.rightModules
+                            delegate: Rectangle {
+                                required property string modelData
+                                implicitWidth: pRText.implicitWidth + 10
+                                implicitHeight: 24
+                                radius: 4
+                                color: theme ? theme.surface : "#222228"
+                                border.width: 1
+                                border.color: theme ? theme.border : "#33333d"
+                                RowLayout {
+                                    id: pRText
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Text { text: wbView.getModuleIcon(modelData); font.pixelSize: 10; color: theme ? theme.accent : "#cba6f7" }
+                                    Text { text: modelData.split('/').pop().split('#')[0]; font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
+                                }
                             }
                         }
                     }
                 }
+            }
 
-                Item { Layout.fillWidth: true }
+            // Scroll indicator. It only exists while the bar is wider than the
+            // card, so a short bar shows no track at all.
+            Rectangle {
+                id: previewTrack
+                visible: previewFlick.contentWidth > previewFlick.width + 1
+                anchors.left: previewFlick.left
+                anchors.right: previewFlick.right
+                anchors.top: previewFlick.bottom
+                anchors.topMargin: 4
+                height: 4
+                radius: 2
+                color: theme ? theme.border : "#33333d"
 
-                // Center preview
-                RowLayout {
-                    spacing: 4
-                    Repeater {
-                        model: wbView.centerModules.slice(0, 6)
-                        delegate: Rectangle {
-                            required property string modelData
-                            implicitWidth: pCText.implicitWidth + 10
-                            implicitHeight: 24
-                            radius: 4
-                            color: theme ? theme.surface : "#222228"
-                            border.width: 1
-                            border.color: theme ? theme.border : "#33333d"
-                            RowLayout {
-                                id: pCText
-                                anchors.centerIn: parent
-                                spacing: 4
-                                Text { text: wbView.getModuleIcon(modelData); font.pixelSize: 10; color: theme ? theme.accent : "#cba6f7" }
-                                Text { text: modelData.split('/').pop().split('#')[0]; font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
-                            }
+                Rectangle {
+                    id: previewThumb
+                    height: parent.height
+                    radius: 2
+                    color: theme ? theme.accent : "#cba6f7"
+                    width: Math.max(24, previewTrack.width * (previewFlick.width / Math.max(1, previewFlick.contentWidth)))
+                    x: (previewTrack.width - width) * (previewFlick.contentX / Math.max(1, previewFlick.contentWidth - previewFlick.width))
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        property real pressX: 0
+                        property real pressContentX: 0
+                        onPressed: function(mouse) {
+                            pressX = mouse.x;
+                            pressContentX = previewFlick.contentX;
+                        }
+                        onPositionChanged: function(mouse) {
+                            var span = previewFlick.contentWidth - previewFlick.width;
+                            var track = previewTrack.width - previewThumb.width;
+                            if (span <= 0 || track <= 0) return;
+                            previewFlick.contentX = Math.max(0, Math.min(span, pressContentX + (mouse.x - pressX) * span / track));
                         }
                     }
                 }
+            }
 
-                Item { Layout.fillWidth: true }
-
-                // Right preview
-                RowLayout {
-                    spacing: 4
-                    Repeater {
-                        model: wbView.rightModules.slice(0, 6)
-                        delegate: Rectangle {
-                            required property string modelData
-                            implicitWidth: pRText.implicitWidth + 10
-                            implicitHeight: 24
-                            radius: 4
-                            color: theme ? theme.surface : "#222228"
-                            border.width: 1
-                            border.color: theme ? theme.border : "#33333d"
-                            RowLayout {
-                                id: pRText
-                                anchors.centerIn: parent
-                                spacing: 4
-                                Text { text: wbView.getModuleIcon(modelData); font.pixelSize: 10; color: theme ? theme.accent : "#cba6f7" }
-                                Text { text: modelData.split('/').pop().split('#')[0]; font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
-                            }
-                        }
+            // Most mice have no horizontal axis, so the wheel steps the strip
+            // sideways while it overflows and is passed on when it does not.
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse
+                onWheel: function(event) {
+                    var span = previewFlick.contentWidth - previewFlick.width;
+                    if (span <= 1) {
+                        event.accepted = false;
+                        return;
                     }
+                    previewFlick.contentX = Math.max(0, Math.min(span, previewFlick.contentX - event.angleDelta.y));
                 }
             }
         }
