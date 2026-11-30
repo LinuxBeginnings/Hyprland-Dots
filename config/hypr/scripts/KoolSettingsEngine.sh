@@ -776,11 +776,20 @@ edit_file() {
 # ------------------------------------------------------------------------------
 # Waybar Phase 2 Visual Editor Engine
 # ------------------------------------------------------------------------------
+# An apply writes a different file behind the `config` symlink, so the bar has to
+# be restarted rather than started: WaybarStartup.sh without --restart sees a bar
+# already running and returns, leaving the previous layout on screen.
+#
+# Refresh.sh is deliberately not the fallback. It also restarts quickshell, which
+# would kill the Control Center that called this. WaybarStartup.sh owns the
+# Waybar lifecycle, so it is the only thing to delegate to.
+#
+# KOOLDOTS_WAYBAR_STARTUP points this at a stub in the test suite, so a run cannot
+# tear down the bar on the machine running it.
 restart_waybar() {
-  if [[ -x "$SCRIPTS_DIR/WaybarStartup.sh" ]]; then
-    "$SCRIPTS_DIR/WaybarStartup.sh" >/dev/null 2>&1 &
-  elif [[ -x "$SCRIPTS_DIR/Refresh.sh" ]]; then
-    "$SCRIPTS_DIR/Refresh.sh" >/dev/null 2>&1 &
+  local startup="${KOOLDOTS_WAYBAR_STARTUP:-$SCRIPTS_DIR/WaybarStartup.sh}"
+  if [[ -x "$startup" ]]; then
+    "$startup" --restart >/dev/null 2>&1 &
   fi
 }
 

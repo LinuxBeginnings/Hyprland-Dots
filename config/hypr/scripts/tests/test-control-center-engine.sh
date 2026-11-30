@@ -44,6 +44,20 @@ EOS
 chmod +x "$EDITOR_STUB"
 : >"$EDITOR_LOG"
 
+# Applying a layout restarts the bar, and that restart is backgrounded, so a real
+# WaybarStartup.sh --restart would tear down the bar on the machine running the
+# suite. The engine takes the script from KOOLDOTS_WAYBAR_STARTUP, so point it at
+# a stub that records its arguments and exits.
+WAYBAR_STUB="$WORK/bin/kooldots-test-waybar-startup"
+WAYBAR_LOG="$WORK/waybar-startup.log"
+cat >"$WAYBAR_STUB" <<'EOS'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"${KOOLDOTS_TEST_WAYBAR_LOG:-/dev/null}"
+exit 0
+EOS
+chmod +x "$WAYBAR_STUB"
+: >"$WAYBAR_LOG"
+
 seed_test_env() {
   rm -rf "$INST"
   mkdir -p "$UC" "$SYS" "$HYPR/waybar/configs" "$STATE/hypr"
@@ -168,6 +182,8 @@ LUA
 run_engine() {
   env PATH="$WORK/bin:$PATH" \
       KOOLDOTS_TEST_EDITOR_LOG="$EDITOR_LOG" \
+      KOOLDOTS_TEST_WAYBAR_LOG="$WAYBAR_LOG" \
+      KOOLDOTS_WAYBAR_STARTUP="$WAYBAR_STUB" \
       KOOLDOTS_HYPR_DIR="$HYPR" \
       KOOLDOTS_USER_CONFIGS="$UC" \
       KOOLDOTS_SYSTEM_CONFIGS="$SYS" \
@@ -325,6 +341,27 @@ save_out=$(run_engine save-waybar-layout "[Custom-1]-TOP-Default" '["custom/menu
 assert_contains "$save_out" '"saved": true' "save layout failed"
 assert_contains "$save_out" '"activated": true' "activation failed"
 assert_eq "symlink points to newly saved layout" "$HYPR/waybar/configs/[Custom-1]-TOP-Default" "$(readlink -f "$HYPR/waybar/config")" && pass_msg
+
+it "restarts waybar after an activated layout save"
+# The new layout is a different file behind the `config` symlink, so the bar has
+# to be restarted, not merely started: --restart is what takes the running bar
+# down first. The restart is backgrounded, so poll for the stub's log.
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  [ -s "$WAYBAR_LOG" ] && break
+  sleep 0.2
+done
+assert_contains "$WAYBAR_LOG" '--restart' \
+  "waybar was not restarted after apply" && pass_msg
+
+it "leaves waybar alone when the save is not activated"
+: >"$WAYBAR_LOG"
+run_engine save-waybar-layout "TOP-Default" '["hyprland/window"]' '["clock"]' '["tray"]' false >/dev/null
+sleep 0.5
+if [ -s "$WAYBAR_LOG" ]; then
+  fail "waybar was restarted for a save that was not activated"
+else
+  pass_msg
+fi
 
 it "validates waybar syntax and catches invalid JSONC"
 clean_check=$(run_engine validate-waybar-syntax "$HYPR/waybar/configs/TOP-Default")
