@@ -129,6 +129,21 @@ Item {
         });
     }
 
+    // A drag reports the index it landed on rather than a step, so the row that
+    // was grabbed keeps its identity all the way to the drop.
+    function moveToIndex(column, from, to) {
+        var list = columnArray(column);
+        if (!list || from < 0 || from >= list.length) return;
+        if (to < 0 || to >= list.length || to === from) return;
+        Qt.callLater(function() {
+            var next = wbView.columnArray(column).slice();
+            var moved = next.splice(from, 1)[0];
+            next.splice(to, 0, moved);
+            wbView.setColumnArray(column, next);
+            wbView.isModified = true;
+        });
+    }
+
     function removeModule(column, index) {
         var list = columnArray(column);
         if (!list || index < 0 || index >= list.length) return;
@@ -629,121 +644,17 @@ Item {
                         clip: true
                         spacing: 6
                         model: wbView.leftModules
-                        delegate: Rectangle {
-                            id: lDelegate
-                            required property string modelData
-                            required property int index
+                        delegate: ModuleRow {
                             width: leftList.width
-                            implicitHeight: 38
-                            radius: 6
-                            color: lItemMouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surfaceAlt : "#222228")
-                            border.width: 1
-                            border.color: theme ? theme.border : "#303036"
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
-                                spacing: 8
-
-                                Text { text: "≡"; font.pixelSize: 13; color: theme ? theme.muted : "#666666" }
-                                Text { text: wbView.getModuleIcon(lDelegate.modelData); font.pixelSize: 13; color: theme ? theme.accent : "#cba6f7" }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: lDelegate.modelData
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: theme ? theme.text : "#ffffff"
-                                    elide: Text.ElideRight
-                                }
-
-                                // Move Up
-                                Text {
-                                    visible: lDelegate.index > 0
-                                    text: "▲"
-                                    font.pixelSize: 10
-                                    color: upLMouse.containsMouse ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#888888")
-                                    MouseArea {
-                                        id: upLMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.reorderModule("left", lDelegate.index, -1)
-                                    }
-                                }
-
-                                // Move Down
-                                Text {
-                                    visible: lDelegate.index < wbView.leftModules.length - 1
-                                    text: "▼"
-                                    font.pixelSize: 10
-                                    color: dnLMouse.containsMouse ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#888888")
-                                    MouseArea {
-                                        id: dnLMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.reorderModule("left", lDelegate.index, 1)
-                                    }
-                                }
-
-                                // Move to Center ->
-                                Text {
-                                    text: "→"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: toCMouse.containsMouse ? (theme ? theme.info : "#89b4fa") : (theme ? theme.muted : "#666666")
-                                    MouseArea {
-                                        id: toCMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.moveModule("left", lDelegate.index, "center")
-                                    }
-                                }
-
-                                // Edit Module Source in Default Editor
-                                Text {
-                                    text: ""
-                                    font.pixelSize: 11
-                                    color: editLMouse.containsMouse ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#777777")
-                                    MouseArea {
-                                        id: editLMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (backend) backend.editWaybarModule(lDelegate.modelData);
-                                        }
-                                    }
-                                }
-
-                                // Delete from column
-                                Text {
-                                    text: "✕"
-                                    font.pixelSize: 10
-                                    color: delLMouse.containsMouse ? (theme ? theme.bad : "#f38ba8") : (theme ? theme.muted : "#777777")
-                                    MouseArea {
-                                        id: delLMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.removeModule("left", lDelegate.index)
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: lItemMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                acceptedButtons: Qt.RightButton
-                                onClicked: function(mouse) {
-                                    if (mouse.button === Qt.RightButton) {
-                                        wbView.openRowMenu("left", lDelegate.index);
-                                    }
-                                }
-                            }
+                            theme: wbView.theme
+                            iconFor: wbView.getModuleIcon
+                            columnId: "left"
+                            total: wbView.leftModules.length
+                            onReorderRequested: function(from, to) { wbView.moveToIndex("left", from, to) }
+                            onMoveRequested: function(index, targetColumn) { wbView.moveModule("left", index, targetColumn) }
+                            onRemoveRequested: function(index) { wbView.removeModule("left", index) }
+                            onEditRequested: function(moduleName) { if (backend) backend.editWaybarModule(moduleName) }
+                            onMenuRequested: function(index) { wbView.openRowMenu("left", index) }
                         }
                     }
 
@@ -827,136 +738,17 @@ Item {
                         clip: true
                         spacing: 6
                         model: wbView.centerModules
-                        delegate: Rectangle {
-                            id: cDelegate
-                            required property string modelData
-                            required property int index
+                        delegate: ModuleRow {
                             width: centerList.width
-                            implicitHeight: 38
-                            radius: 6
-                            color: cItemMouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surfaceAlt : "#222228")
-                            border.width: 1
-                            border.color: theme ? theme.border : "#303036"
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
-                                spacing: 8
-
-                                Text { text: "≡"; font.pixelSize: 13; color: theme ? theme.muted : "#666666" }
-                                Text { text: wbView.getModuleIcon(cDelegate.modelData); font.pixelSize: 13; color: theme ? theme.accent : "#cba6f7" }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: cDelegate.modelData
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: theme ? theme.text : "#ffffff"
-                                    elide: Text.ElideRight
-                                }
-
-                                // Move Left <-
-                                Text {
-                                    text: "←"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: toLMouse.containsMouse ? (theme ? theme.info : "#89b4fa") : (theme ? theme.muted : "#666666")
-                                    MouseArea {
-                                        id: toLMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.moveModule("center", cDelegate.index, "left")
-                                    }
-                                }
-
-                                // Move Up
-                                Text {
-                                    visible: cDelegate.index > 0
-                                    text: "▲"
-                                    font.pixelSize: 10
-                                    color: upCMouse.containsMouse ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#888888")
-                                    MouseArea {
-                                        id: upCMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.reorderModule("center", cDelegate.index, -1)
-                                    }
-                                }
-
-                                // Move Down
-                                Text {
-                                    visible: cDelegate.index < wbView.centerModules.length - 1
-                                    text: "▼"
-                                    font.pixelSize: 10
-                                    color: dnCMouse.containsMouse ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#888888")
-                                    MouseArea {
-                                        id: dnCMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.reorderModule("center", cDelegate.index, 1)
-                                    }
-                                }
-
-                                // Move Right ->
-                                Text {
-                                    text: "→"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: toRMouse.containsMouse ? (theme ? theme.info : "#89b4fa") : (theme ? theme.muted : "#666666")
-                                    MouseArea {
-                                        id: toRMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.moveModule("center", cDelegate.index, "right")
-                                    }
-                                }
-
-                                // Edit Module Source in Default Editor
-                                Text {
-                                    text: ""
-                                    font.pixelSize: 11
-                                    color: editCMouse.containsMouse ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#777777")
-                                    MouseArea {
-                                        id: editCMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (backend) backend.editWaybarModule(cDelegate.modelData);
-                                        }
-                                    }
-                                }
-
-                                // Delete from column
-                                Text {
-                                    text: "✕"
-                                    font.pixelSize: 10
-                                    color: delCMouse.containsMouse ? (theme ? theme.bad : "#f38ba8") : (theme ? theme.muted : "#777777")
-                                    MouseArea {
-                                        id: delCMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.removeModule("center", cDelegate.index)
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: cItemMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                acceptedButtons: Qt.RightButton
-                                onClicked: function(mouse) {
-                                    if (mouse.button === Qt.RightButton) {
-                                        wbView.openRowMenu("center", cDelegate.index);
-                                    }
-                                }
-                            }
+                            theme: wbView.theme
+                            iconFor: wbView.getModuleIcon
+                            columnId: "center"
+                            total: wbView.centerModules.length
+                            onReorderRequested: function(from, to) { wbView.moveToIndex("center", from, to) }
+                            onMoveRequested: function(index, targetColumn) { wbView.moveModule("center", index, targetColumn) }
+                            onRemoveRequested: function(index) { wbView.removeModule("center", index) }
+                            onEditRequested: function(moduleName) { if (backend) backend.editWaybarModule(moduleName) }
+                            onMenuRequested: function(index) { wbView.openRowMenu("center", index) }
                         }
                     }
 
@@ -1040,121 +832,17 @@ Item {
                         clip: true
                         spacing: 6
                         model: wbView.rightModules
-                        delegate: Rectangle {
-                            id: rDelegate
-                            required property string modelData
-                            required property int index
+                        delegate: ModuleRow {
                             width: rightList.width
-                            implicitHeight: 38
-                            radius: 6
-                            color: rItemMouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surfaceAlt : "#222228")
-                            border.width: 1
-                            border.color: theme ? theme.border : "#303036"
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
-                                spacing: 8
-
-                                Text { text: "≡"; font.pixelSize: 13; color: theme ? theme.muted : "#666666" }
-                                Text { text: wbView.getModuleIcon(rDelegate.modelData); font.pixelSize: 13; color: theme ? theme.accent : "#cba6f7" }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: rDelegate.modelData
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: theme ? theme.text : "#ffffff"
-                                    elide: Text.ElideRight
-                                }
-
-                                // Move Left <-
-                                Text {
-                                    text: "←"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: toLFromRMouse.containsMouse ? (theme ? theme.info : "#89b4fa") : (theme ? theme.muted : "#666666")
-                                    MouseArea {
-                                        id: toLFromRMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.moveModule("right", rDelegate.index, "center")
-                                    }
-                                }
-
-                                // Move Up
-                                Text {
-                                    visible: rDelegate.index > 0
-                                    text: "▲"
-                                    font.pixelSize: 10
-                                    color: upRMouse.containsMouse ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#888888")
-                                    MouseArea {
-                                        id: upRMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.reorderModule("right", rDelegate.index, -1)
-                                    }
-                                }
-
-                                // Move Down
-                                Text {
-                                    visible: rDelegate.index < wbView.rightModules.length - 1
-                                    text: "▼"
-                                    font.pixelSize: 10
-                                    color: dnRMouse.containsMouse ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#888888")
-                                    MouseArea {
-                                        id: dnRMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.reorderModule("right", rDelegate.index, 1)
-                                    }
-                                }
-
-                                // Edit Module Source in Default Editor
-                                Text {
-                                    text: ""
-                                    font.pixelSize: 11
-                                    color: editRMouse.containsMouse ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#777777")
-                                    MouseArea {
-                                        id: editRMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (backend) backend.editWaybarModule(rDelegate.modelData);
-                                        }
-                                    }
-                                }
-
-                                // Delete from column
-                                Text {
-                                    text: "✕"
-                                    font.pixelSize: 10
-                                    color: delRMouse.containsMouse ? (theme ? theme.bad : "#f38ba8") : (theme ? theme.muted : "#777777")
-                                    MouseArea {
-                                        id: delRMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wbView.removeModule("right", rDelegate.index)
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: rItemMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                acceptedButtons: Qt.RightButton
-                                onClicked: function(mouse) {
-                                    if (mouse.button === Qt.RightButton) {
-                                        wbView.openRowMenu("right", rDelegate.index);
-                                    }
-                                }
-                            }
+                            theme: wbView.theme
+                            iconFor: wbView.getModuleIcon
+                            columnId: "right"
+                            total: wbView.rightModules.length
+                            onReorderRequested: function(from, to) { wbView.moveToIndex("right", from, to) }
+                            onMoveRequested: function(index, targetColumn) { wbView.moveModule("right", index, targetColumn) }
+                            onRemoveRequested: function(index) { wbView.removeModule("right", index) }
+                            onEditRequested: function(moduleName) { if (backend) backend.editWaybarModule(moduleName) }
+                            onMenuRequested: function(index) { wbView.openRowMenu("right", index) }
                         }
                     }
 

@@ -4,6 +4,13 @@
 
 ## Fixed:
 
+- The Waybar preview no longer truncates the end of the bar
+  - The strip squeezed every pill below its text to fit the card
+  - The right end read as cut off, and only six modules per group showed
+  - The preview now draws every module at its natural width
+  - It scrolls sideways, with a themed track under the pills
+  - The track is draggable, and the wheel steps it while it overflows
+
 - The Control Center engine suite no longer leaves editors running
   - `edit-file` launches the editor in the background by design
   - The suite launched a real `kitty` + `nvim` pair, one per run
@@ -446,6 +453,14 @@
   - It closes first now, and the window floats centred under its own class
 
 ## Added:
+
+- Waybar modules can be dragged to reorder them
+  - Press the handle on the left of a row and drag it up or down its column
+  - The row follows the pointer, so one gesture can move it several places
+  - A line shows where the row will land, and the drop applies on release
+  - The arrows still step a row one place at a time
+  - Right click the handle, or anywhere on the row, for the move menu
+  - `ModuleRow.qml` holds the row once instead of once per column
 
 - Phase 2 Waybar visual layout arranger and module editor in Control Center
   - Visual 3-column arranger for Start (left), Center, and End (right) modules
