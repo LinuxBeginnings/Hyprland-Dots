@@ -31,6 +31,10 @@ Item {
     property string menuColumn: ""
     property int menuIndex: -1
 
+    // True while a row is being dragged. The columns stop flicking for the
+    // duration, so the list cannot scroll out from under the dragged row.
+    property bool rowDragging: false
+
     function getModuleIcon(name) {
         if (!name) return "󰐤";
         var n = name.toLowerCase();
@@ -643,6 +647,7 @@ Item {
                         Layout.fillHeight: true
                         clip: true
                         spacing: 6
+                        interactive: !wbView.rowDragging
                         model: wbView.leftModules
                         delegate: ModuleRow {
                             width: leftList.width
@@ -650,6 +655,7 @@ Item {
                             iconFor: wbView.getModuleIcon
                             columnId: "left"
                             total: wbView.leftModules.length
+                            onDraggingChanged: wbView.rowDragging = dragging
                             onReorderRequested: function(from, to) { wbView.moveToIndex("left", from, to) }
                             onMoveRequested: function(index, targetColumn) { wbView.moveModule("left", index, targetColumn) }
                             onRemoveRequested: function(index) { wbView.removeModule("left", index) }
@@ -737,6 +743,7 @@ Item {
                         Layout.fillHeight: true
                         clip: true
                         spacing: 6
+                        interactive: !wbView.rowDragging
                         model: wbView.centerModules
                         delegate: ModuleRow {
                             width: centerList.width
@@ -744,6 +751,7 @@ Item {
                             iconFor: wbView.getModuleIcon
                             columnId: "center"
                             total: wbView.centerModules.length
+                            onDraggingChanged: wbView.rowDragging = dragging
                             onReorderRequested: function(from, to) { wbView.moveToIndex("center", from, to) }
                             onMoveRequested: function(index, targetColumn) { wbView.moveModule("center", index, targetColumn) }
                             onRemoveRequested: function(index) { wbView.removeModule("center", index) }
@@ -831,6 +839,7 @@ Item {
                         Layout.fillHeight: true
                         clip: true
                         spacing: 6
+                        interactive: !wbView.rowDragging
                         model: wbView.rightModules
                         delegate: ModuleRow {
                             width: rightList.width
@@ -838,6 +847,7 @@ Item {
                             iconFor: wbView.getModuleIcon
                             columnId: "right"
                             total: wbView.rightModules.length
+                            onDraggingChanged: wbView.rowDragging = dragging
                             onReorderRequested: function(from, to) { wbView.moveToIndex("right", from, to) }
                             onMoveRequested: function(index, targetColumn) { wbView.moveModule("right", index, targetColumn) }
                             onRemoveRequested: function(index) { wbView.removeModule("right", index) }

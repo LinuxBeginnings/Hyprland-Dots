@@ -44,6 +44,36 @@ Item {
 
     readonly property int lastIndex: total > 0 ? total - 1 : 0
 
+    // The drag arithmetic, split out of the handler so it can be exercised
+    // directly: the pointer gesture needs a real pointer, this does not.
+
+    // Drag travel in pixels -> the clamped offset and the slot it lands on. A
+    // row cannot be dragged past either end of its column.
+    function applyDrag(travel) {
+        var lowest = -index * rowStep;
+        var highest = (lastIndex - index) * rowStep;
+        dragOffset = Math.max(lowest, Math.min(highest, travel));
+        targetIndex = Math.max(0, Math.min(lastIndex,
+            index + Math.round(dragOffset / rowStep)));
+    }
+
+    function beginDrag() {
+        dragging = true;
+        dragOffset = 0;
+        targetIndex = index;
+    }
+
+    // A drag that ends where it started emits nothing.
+    function endDrag() {
+        if (!dragging) return;
+        var from = index;
+        var to = targetIndex;
+        dragging = false;
+        dragOffset = 0;
+        targetIndex = index;
+        if (to !== from) reorderRequested(from, to);
+    }
+
     Rectangle {
         id: row
         anchors.fill: parent
@@ -67,9 +97,20 @@ Item {
             spacing: 6
 
             // Drag handle. Left press and drag reorders the row.
+            //
+            // A DragHandler rather than a MouseArea: the column is a ListView,
+            // and a Flickable takes the grab away from a child MouseArea as soon
+            // as the pointer moves, so the column scrolled under the row instead
+            // of the row being dragged. A pointer handler wins that negotiation.
             Item {
+                id: handle
                 Layout.preferredWidth: 18
                 Layout.fillHeight: true
+
+                HoverHandler {
+                    id: handleHover
+                    cursorShape: rowSlot.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                }
 
                 Text {
                     anchors.centerIn: parent
@@ -77,55 +118,27 @@ Item {
                     font.pixelSize: 13
                     color: rowSlot.dragging
                         ? (theme ? theme.accent : "#cba6f7")
-                        : (handleMouse.containsMouse
+                        : (handleHover.hovered
                             ? (theme ? theme.text : "#ffffff")
                             : (theme ? theme.muted : "#666666"))
                 }
 
-                MouseArea {
-                    id: handleMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton
-                    cursorShape: rowSlot.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                DragHandler {
+                    id: handleDrag
+                    // Nothing is moved directly, so the drag only has to report
+                    // its own travel; the model is reordered on release.
+                    target: null
+                    xAxis.enabled: false
+                    yAxis.enabled: true
+                    grabPermissions: PointerHandler.CanTakeOverFromAnything
 
-                    property real pressY: 0
-
-                    onPressed: function(mouse) {
-                        pressY = mouse.y;
+                    onActiveChanged: {
+                        if (active) rowSlot.beginDrag();
+                        else rowSlot.endDrag();
                     }
 
-                    onPositionChanged: function(mouse) {
-                        if ((mouse.buttons & Qt.LeftButton) === 0) return;
-                        if (!rowSlot.dragging) {
-                            rowSlot.dragging = true;
-                            rowSlot.targetIndex = rowSlot.index;
-                        }
-                        // Clamp to the column so the row cannot be dragged past
-                        // either end of the list.
-                        var lowest = -rowSlot.index * rowSlot.rowStep;
-                        var highest = (rowSlot.lastIndex - rowSlot.index) * rowSlot.rowStep;
-                        var wanted = rowSlot.dragOffset + (mouse.y - pressY);
-                        rowSlot.dragOffset = Math.max(lowest, Math.min(highest, wanted));
-                        rowSlot.targetIndex = Math.max(0, Math.min(rowSlot.lastIndex,
-                            rowSlot.index + Math.round(rowSlot.dragOffset / rowSlot.rowStep)));
-                        pressY = mouse.y;
-                    }
-
-                    onReleased: {
-                        var from = rowSlot.index;
-                        var to = rowSlot.targetIndex;
-                        var moved = rowSlot.dragging && to !== from;
-                        rowSlot.dragging = false;
-                        rowSlot.dragOffset = 0;
-                        rowSlot.targetIndex = rowSlot.index;
-                        if (moved) rowSlot.reorderRequested(from, to);
-                    }
-
-                    onCanceled: {
-                        rowSlot.dragging = false;
-                        rowSlot.dragOffset = 0;
-                        rowSlot.targetIndex = rowSlot.index;
+                    onTranslationChanged: {
+                        if (active) rowSlot.applyDrag(translation.y);
                     }
                 }
             }

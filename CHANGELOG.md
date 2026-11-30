@@ -461,6 +461,7 @@
   - The arrows still step a row one place at a time
   - Right click the handle, or anywhere on the row, for the move menu
   - `ModuleRow.qml` holds the row once instead of once per column
+  - `tests/test-waybar-drag-reorder.sh` pins the drag arithmetic
 
 - Phase 2 Waybar visual layout arranger and module editor in Control Center
   - Visual 3-column arranger for Start (left), Center, and End (right) modules
