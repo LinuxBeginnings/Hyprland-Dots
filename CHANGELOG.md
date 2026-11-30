@@ -4,6 +4,21 @@
 
 ## Fixed:
 
+- Control Center Settings shows every option and actually saves changes
+  - The page showed a handful of hardcoded values that never read from disk
+  - Apply only printed a status line; nothing was written or reloaded
+  - It now lists the shipped defaults from `lua/` merged with your overrides
+  - Every option is grouped, searchable, and tagged `modified` when changed
+  - Reset (↺) restores the shipped default for one setting
+  - Apply writes changed values to a managed block in the target file
+  - The block is validated with `luac`, backed up, then Hyprland reloads
+  - Deleting the managed block returns that file to the shipped defaults
+  - Startup edits now persist to `user_startup.lua` instead of being lost
+  - Monitors lists the connected outputs with resolution, refresh and scale
+  - Toggles shows the current clock format and game mode state
+  - Window rules and user keybinds can now be deleted with confirmation
+  - New `KoolSettingsEngine.py` parses the Lua config with `python3` only
+
 - Waybar styles no longer carry unsupported percentage font sizes
   - Modern Waybar builds ignore percentage values on root and module rules
   - Removed unsupported `font-size: <percentage>` rules across 50 stylesheets

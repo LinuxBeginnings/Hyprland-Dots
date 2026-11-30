@@ -12,6 +12,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS_DIR="${KOOLDOTS_SCRIPTS_DIR:-$SCRIPT_DIR}"
+# Companion parser/renderer. Keeps the Lua-table work in one place and needs
+# only python3, which the engine already depends on.
+ENGINE_PY="${KOOLDOTS_ENGINE_PY:-$SCRIPT_DIR/KoolSettingsEngine.py}"
 
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
@@ -1165,6 +1168,155 @@ EOF
 }
 
 # ------------------------------------------------------------------------------
+# Settings engine bridge (defaults + overrides, managed blocks)
+# ------------------------------------------------------------------------------
+run_engine_py() {
+  KOOLDOTS_HYPR_DIR="$HYPR_DIR" \
+  KOOLDOTS_USER_CONFIGS="$USER_CONFIGS" \
+  KOOLDOTS_WAYBAR_DIR="$WAYBAR_DIR" \
+  python3 "$ENGINE_PY" "$@"
+}
+
+# Emit a JSON error object for the GUI.
+json_error() {
+  python3 -c 'import sys, json; print(json.dumps({"applied": False, "error": sys.argv[1]}))' "$1"
+}
+
+# _install_rendered <rendered-json>
+# Validates every rendered file, then backs it up and installs it. Nothing is
+# written unless every file validates, so a bad edit cannot half-apply.
+_install_rendered() {
+  local rendered="$1"
+  local tmpdir
+  tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/kooldots-apply.XXXXXX")"
+
+  local manifest=""
+  if ! manifest=$(python3 - "$rendered" "$tmpdir" << 'PYEOF'
+import json, os, sys
+
+try:
+    data = json.loads(sys.argv[1])
+except Exception as exc:
+    sys.stderr.write("Invalid engine output: %s" % exc)
+    sys.exit(1)
+
+errors = data.get("errors") or []
+if errors:
+    sys.stderr.write("; ".join(errors))
+    sys.exit(1)
+
+tmpdir = sys.argv[2]
+lines = []
+for entry in data.get("files", []):
+    path = entry.get("path", "")
+    if not path:
+        continue
+    tmp = os.path.join(tmpdir, os.path.basename(path))
+    with open(tmp, "w", encoding="utf-8") as handle:
+        handle.write(entry.get("content", ""))
+    lines.append(path + "\t" + tmp)
+print("\n".join(lines))
+PYEOF
+  ); then
+    rm -rf "$tmpdir"
+    json_error "${manifest:-engine failed to render the requested changes}"
+    return 1
+  fi
+
+  local path tmp err
+  while IFS=$'\t' read -r path tmp; do
+    [ -n "$path" ] || continue
+    if ! err=$(luac -p "$tmp" 2>&1); then
+      rm -rf "$tmpdir"
+      log_error "$path" "lua_syntax" "$err"
+      json_error "Lua syntax error in $(basename "$path"): $err"
+      return 1
+    fi
+  done <<< "$manifest"
+
+  while IFS=$'\t' read -r path tmp; do
+    [ -n "$path" ] || continue
+    create_backup "$path"
+    cp -f "$tmp" "$path"
+  done <<< "$manifest"
+
+  rm -rf "$tmpdir"
+  reload_hyprland
+
+  local files_json
+  files_json=$(printf '%s' "$manifest" | python3 -c '
+import sys, json
+paths = [line.split("\t")[0] for line in sys.stdin.read().splitlines() if line]
+print(json.dumps(paths))
+')
+  printf '{"applied": true, "files": %s}\n' "$files_json"
+}
+
+get_settings() {
+  run_engine_py settings
+}
+
+apply_settings() {
+  local changes="${1:-[]}"
+  if [ ! -f "$ENGINE_PY" ]; then
+    json_error "settings engine missing: $ENGINE_PY"
+    return 1
+  fi
+  local rendered
+  if ! rendered=$(run_engine_py apply "$changes"); then
+    json_error "settings engine failed"
+    return 1
+  fi
+  _install_rendered "$rendered"
+}
+
+reset_setting() {
+  local target="${1:-}"
+  local key="${2:-}"
+  if [ -z "$target" ] || [ -z "$key" ]; then
+    json_error "reset requires a target file and a key"
+    return 1
+  fi
+  local changes
+  changes=$(python3 -c 'import sys, json; print(json.dumps([{"target": sys.argv[1], "key": sys.argv[2], "value": None}]))' "$target" "$key")
+  apply_settings "$changes"
+}
+
+apply_startup() {
+  local commands="${1:-[]}"
+  local rendered
+  if ! rendered=$(run_engine_py startup-render "$commands"); then
+    json_error "startup engine failed"
+    return 1
+  fi
+  _install_rendered "$rendered"
+}
+
+list_monitors() {
+  run_engine_py monitors
+}
+
+delete_rule() {
+  local name="${1:-}"
+  local rendered
+  if ! rendered=$(run_engine_py delete-rule "$name"); then
+    json_error "failed to delete rule"
+    return 1
+  fi
+  _install_rendered "$rendered"
+}
+
+delete_keybind() {
+  local chord="${1:-}"
+  local rendered
+  if ! rendered=$(run_engine_py delete-keybind "$chord"); then
+    json_error "failed to delete keybind"
+    return 1
+  fi
+  _install_rendered "$rendered"
+}
+
+# ------------------------------------------------------------------------------
 # CLI Router
 # ------------------------------------------------------------------------------
 main() {
@@ -1193,8 +1345,29 @@ main() {
     list-startup)
       list_startup
       ;;
+    get-settings|list-settings)
+      get_settings
+      ;;
+    apply-settings)
+      apply_settings "${1:-[]}"
+      ;;
+    reset-setting)
+      reset_setting "${1:-}" "${2:-}"
+      ;;
+    apply-startup)
+      apply_startup "${1:-[]}"
+      ;;
+    list-monitors)
+      list_monitors
+      ;;
+    delete-rule)
+      delete_rule "${1:-}"
+      ;;
+    delete-keybind)
+      delete_keybind "${1:-}"
+      ;;
     get-toggles)
-      get_toggles
+      run_engine_py toggles
       ;;
     set-toggle)
       set_toggle "$@"

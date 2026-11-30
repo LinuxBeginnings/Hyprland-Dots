@@ -44,10 +44,33 @@ The Control Center directly manages all configuration files in `~/.config/hypr/U
 
 ---
 
+## Settings Model (defaults + overrides)
+
+The Settings page never edits the shipped defaults. It shows them and writes your changes as overrides.
+
+- **Defaults** are read from `config/hypr/lua/settings.lua`, `lua/decorations.lua` and `lua/animations.lua`.
+- **Overrides** are read from the matching `UserConfigs/` file (`user_settings.lua`, `user_decorations.lua`, `user_animations.lua`, `user_defaults.lua`).
+- `KoolSettingsEngine.py` parses both with a small structural Lua reader (no `lua` runtime needed, only `python3`) and emits one JSON entry per option with its `value`, shipped `default`, `type`, control hints and `overridden` flag.
+- A value that differs from the shipped default is tagged **modified** and can be reset in place with the ↺ button.
+- **Apply** writes only the changed values into a delimited managed block at the end of the target file:
+
+```lua
+-- >>> KOOLDOTS CONTROL CENTER (managed) >>>
+-- Edited from the KoolDots Control Center.
+-- Values here override the shipped defaults; delete this block to reset.
+hl.config({
+  input = { kb_layout = "fr" },
+})
+-- <<< KOOLDOTS CONTROL CENTER (managed) <<<
+```
+
+- Setting a value back to its shipped default removes it from the block, so an empty block is dropped entirely. Deleting the block by hand returns that file to the shipped defaults.
+- Hand-written content in the file is never touched.
+
 ## Safety & Resilience Engine (`KoolSettingsEngine.sh`)
 
 1. **Pre-flight Syntax Validation**:
-   - Every file modification is tested using `luac -p` before writing to disk.
+   - Every rendered file is tested with `luac -p` before anything is written, so a bad edit cannot half-apply.
    - For keybindings, the engine checks for duplicate active chords across both user and system tables.
 
 2. **Automated Timestamped Backups**:
@@ -59,6 +82,20 @@ The Control Center directly manages all configuration files in `~/.config/hypr/U
 4. **Error Logging & AI Diagnostic Export**:
    - Failed validations log structured diagnostics to `~/.local/state/hypr/kooldots-settings-errors.log`.
    - The in-GUI error modal includes a **"Copy Error for AI"** button (powered by `wl-copy`) to easily share failure context with AI assistants or issue trackers.
+
+## Engine Commands
+
+`KoolSettingsEngine.sh` is the only entry point; the QML never touches the files directly.
+
+- `get-settings` — merged defaults and overrides as JSON.
+- `apply-settings <json>` — validate, back up, install and reload.
+- `reset-setting <file> <key>` — drop one override.
+- `list-keybinds`, `validate-keybinds`, `apply-keybind`, `delete-keybind`
+- `list-rules`, `apply-rule`, `delete-rule`
+- `list-startup`, `apply-startup`
+- `get-toggles`, `set-toggle`, `list-monitors`
+- `list-waybar-configs`, `get-waybar-layout`, `clone-waybar-config`, `save-waybar-layout`, `validate-waybar-syntax`, `find-waybar-module`
+- `revert`, `validate`, `edit-file`, `copy-error`, `reload`
 
 ---
 

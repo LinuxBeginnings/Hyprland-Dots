@@ -17,6 +17,7 @@ Item {
     property string searchQuery: ""
     property var selectedBind: null
     property bool isEditing: false
+    property bool confirmingDelete: false
 
     // Editable fields
     property string editMods: "SUPER"
@@ -427,6 +428,83 @@ Item {
                                     font.pixelSize: 11
                                     color: theme ? theme.text : "#ffffff"
                                     onTextChanged: kbView.editAction = text
+                                }
+                            }
+
+                            // Delete Button (user-defined binds only, with confirmation)
+                            Rectangle {
+                                visible: kbView.selectedBind && kbView.selectedBind.source === "user" && !kbView.confirmingDelete
+                                implicitWidth: 66
+                                implicitHeight: 28
+                                radius: 4
+                                color: delKbMouse.containsMouse ? (theme ? theme.bad : "#f38ba8") : "transparent"
+                                border.width: 1
+                                border.color: theme ? theme.bad : "#f38ba8"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "Delete"
+                                    font.pixelSize: 11
+                                    color: theme ? theme.bad : "#f38ba8"
+                                }
+
+                                MouseArea {
+                                    id: delKbMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: kbView.confirmingDelete = true
+                                }
+                            }
+
+                            // Inline confirmation
+                            RowLayout {
+                                visible: kbView.confirmingDelete
+                                spacing: 6
+
+                                Text {
+                                    text: "Remove " + (kbView.selectedBind ? kbView.selectedBind.chord : "") + "?"
+                                    font.pixelSize: 10
+                                    color: theme ? theme.warning : "#f9e2af"
+                                }
+
+                                Rectangle {
+                                    implicitWidth: 66
+                                    implicitHeight: 28
+                                    radius: 4
+                                    color: confirmKbMouse.containsMouse ? (theme ? Qt.lighter(theme.bad, 1.1) : "#f7a8bb") : (theme ? theme.bad : "#f38ba8")
+                                    Text { anchors.centerIn: parent; text: "Confirm"; font.pixelSize: 10; font.bold: true; color: theme ? theme.bg : "#161618" }
+                                    MouseArea {
+                                        id: confirmKbMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (backend && kbView.selectedBind) {
+                                                backend.deleteKeybind(kbView.selectedBind.chord);
+                                            }
+                                            kbView.confirmingDelete = false;
+                                            kbView.isEditing = false;
+                                            kbView.selectedBind = null;
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    implicitWidth: 50
+                                    implicitHeight: 28
+                                    radius: 4
+                                    color: cancelKbDelMouse.containsMouse ? (theme ? theme.hover : "#303038") : "transparent"
+                                    border.width: 1
+                                    border.color: theme ? theme.border : "#35353d"
+                                    Text { anchors.centerIn: parent; text: "No"; font.pixelSize: 10; color: theme ? theme.muted : "#888888" }
+                                    MouseArea {
+                                        id: cancelKbDelMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: kbView.confirmingDelete = false
+                                    }
                                 }
                             }
 

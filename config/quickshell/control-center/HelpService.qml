@@ -36,9 +36,9 @@ Item {
         },
         "settings": {
             "title": "Settings & Appearance",
-            "file": "~/.config/hypr/UserConfigs/ (user_settings, user_decorations, user_animations)",
-            "summary": "Tune input devices, touchpad gestures, blur variants, animations, and defaults.",
-            "description": "Covers all modular settings in UserConfigs/:\n\n• Input & Keyboard: Configure layout (e.g. us, es, fr), toggle chords (grp:alt_shift_toggle), repeat delay, sensitivity.\n• Touchpad & Mouse: Natural scrolling, tap-to-click, middle button emulation.\n• Decorations: Active and inactive opacity, borders, gaps, blur passes, and Hyprland 0.57 blur variants (kawase, frost, ripple, etc.).\n• Wobble Physics: Real-time physics parameters for window movement elasticity.\n• Defaults: Default terminal ($term), editor ($edit), and file manager ($files)."
+            "file": "~/.config/hypr/lua/ (defaults) → ~/.config/hypr/UserConfigs/ (overrides)",
+            "summary": "Every option KoolDots ships, merged with your overrides.",
+            "description": "This page lists the complete set of options, not just the ones you have changed.\n\n• Defaults are read from ~/.config/hypr/lua/settings.lua, decorations.lua and animations.lua.\n• Your overrides are read from the matching file in UserConfigs/.\n• A value that differs from the shipped default is tagged 'modified' and can be reset with the ↺ button.\n• Apply writes only the changed values into a managed block at the end of the target file, validates it with luac, backs up the file and reloads Hyprland.\n• Deleting the managed block by hand returns every value in that file to the shipped defaults."
         },
         "toggles": {
             "title": "Quick Toggles Switchboard",
@@ -60,20 +60,77 @@ Item {
         }
     })
 
+    // Per-subcategory Settings help. Every entry lists the file the section
+    // writes to, which is the UserConfigs file the managed block lands in.
+    readonly property var settingsSections: ({
+        "input": {
+            "title": "Input & Keyboard",
+            "file": "~/.config/hypr/UserConfigs/user_settings.lua",
+            "summary": "Keyboard layout, variants, repeat behaviour and pointer basics.",
+            "description": "Defaults ship in ~/.config/hypr/lua/settings.lua. Edits here are written to user_settings.lua as overrides, so a reset returns the shipped value.\n\n• kb_layout accepts one layout or a comma list (e.g. \"us,fr\").\n• kb_options holds xkb options such as grp:alt_shift_toggle for layout switching.\n• follow_mouse: 0 = focus follows window, 1 = on mouse move, 2 = always under cursor."
+        },
+        "touchpad": {
+            "title": "Touchpad & Mouse",
+            "file": "~/.config/hypr/UserConfigs/user_settings.lua",
+            "summary": "Touchpad gestures, tap-to-click, natural scrolling and tablet options.",
+            "description": "Defaults ship in ~/.config/hypr/lua/settings.lua.\n\n• disable_while_typing is palm rejection.\n• clickfinger_behavior makes a two-finger click a right click.\n• Tablet settings only apply when a tablet is attached."
+        },
+        "gestures": {
+            "title": "Gestures",
+            "file": "~/.config/hypr/UserConfigs/user_settings.lua",
+            "summary": "Workspace swipe distance, direction and thresholds.",
+            "description": "Defaults ship in ~/.config/hypr/lua/settings.lua. The three- and four-finger actions themselves are registered in lua/settings.lua and are not editable here."
+        },
+        "decorations": {
+            "title": "Decorations & Blur",
+            "file": "~/.config/hypr/UserConfigs/user_decorations.lua",
+            "summary": "Borders, gaps, opacity, shadows, rounding and the blur engine.",
+            "description": "Defaults ship in ~/.config/hypr/lua/decorations.lua. Edits are written to user_decorations.lua, which is loaded after the defaults.\n\n• Blur variant is a Hyprland 0.57 option; on older builds it is ignored.\n• Border and shadow colours follow the Wallust palette and are shown read-only."
+        },
+        "wobble": {
+            "title": "Wobble Physics",
+            "file": "~/.config/hypr/UserConfigs/user_decorations.lua",
+            "summary": "Window wobble toggle and its spring physics.",
+            "description": "Hyprland 0.57 added decoration:wobble and ships it disabled. Raise stiffness to settle faster, lower damping to let it swing longer."
+        },
+        "animations": {
+            "title": "Animations",
+            "file": "~/.config/hypr/UserConfigs/user_animations.lua",
+            "summary": "Master animation switch and the active preset's leaves.",
+            "description": "Defaults ship in ~/.config/hypr/lua/animations.lua, which steps aside when user_animations.lua contains an active preset. The leaves below are read-only: pick a preset from the Animations menu (SUPER SHIFT A) to change them."
+        },
+        "layout": {
+            "title": "Layouts",
+            "file": "~/.config/hypr/UserConfigs/user_settings.lua",
+            "summary": "Active layout plus the dwindle, master and scrolling tunables.",
+            "description": "Defaults ship in ~/.config/hypr/lua/settings.lua. Only the active layout's options have an effect; the others are kept so switching layout does not lose your tuning."
+        },
+        "misc": {
+            "title": "Misc & Advanced",
+            "file": "~/.config/hypr/UserConfigs/user_settings.lua",
+            "summary": "Miscellaneous, bind behaviour, XWayland, render and cursor options.",
+            "description": "Defaults ship in ~/.config/hypr/lua/settings.lua.\n\n• vrr: 0 off, 1 always, 2 on at fullscreen.\n• Cursor options cover Hyprcursor, warping and zoom.\n• Options a build does not have are ignored by Hyprland."
+        },
+        "defaults": {
+            "title": "Default Applications",
+            "file": "~/.config/hypr/UserConfigs/user_defaults.lua",
+            "summary": "Default terminal, editors and file manager used by $term, $edit, $visual and $files.",
+            "description": "These values are read by keybinds, rofi menus and Quick Settings. Edits are written to user_defaults.lua, which is sourced by lua/user_defaults.lua after its own defaults."
+        }
+    })
+
     function getHelp(topicKey, subtopicKey) {
-        if (topicKey === "settings" && subtopicKey) {
-            var sHelp = Object.assign({}, helpService.topics["settings"]);
-            if (subtopicKey === "decorations" || subtopicKey === "wobble") {
-                sHelp.file = "~/.config/hypr/UserConfigs/user_decorations.lua";
-                sHelp.title = (subtopicKey === "wobble") ? "Window Wobble Physics" : "Appearance & Blur Engine";
-            } else if (subtopicKey === "defaults") {
-                sHelp.file = "~/.config/hypr/UserConfigs/user_defaults.lua";
-                sHelp.title = "Default Applications";
-            } else {
-                sHelp.file = "~/.config/hypr/UserConfigs/user_settings.lua";
-                sHelp.title = (subtopicKey === "touchpad") ? "Touchpad & Mouse Behavior" : "Keyboard Layouts & Input";
+        if (topicKey === "settings") {
+            if (subtopicKey && helpService.settingsSections.hasOwnProperty(subtopicKey)) {
+                var section = helpService.settingsSections[subtopicKey];
+                return {
+                    "title": section.title,
+                    "file": section.file,
+                    "summary": section.summary,
+                    "description": section.description
+                };
             }
-            return sHelp;
+            return helpService.topics["settings"];
         }
         if (helpService.topics.hasOwnProperty(topicKey)) {
             return helpService.topics[topicKey];

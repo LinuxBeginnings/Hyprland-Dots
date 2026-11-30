@@ -47,6 +47,11 @@ Item {
         "available_modules": []
     })
 
+    // Settings model: every shipped option merged with the user's overrides.
+    property var settings: []
+    property var settingsGroups: []
+    property var monitors: []
+
     property bool busy: false
     property string statusMessage: ""
     property string statusType: "normal" // "normal", "success", "error"
@@ -60,9 +65,63 @@ Item {
         fetchRulesProcess.running = true;
         fetchStartupProcess.running = true;
         fetchTogglesProcess.running = true;
+        fetchSettingsProcess.running = true;
+        fetchMonitorsProcess.running = true;
         fetchWaybarConfigsProcess.running = true;
         loadWaybarLayoutProcess.command = [backend.script, "get-waybar-layout", ""];
         loadWaybarLayoutProcess.running = true;
+    }
+
+    function fetchSettings() {
+        fetchSettingsProcess.running = true;
+    }
+
+    function fetchToggles() {
+        fetchTogglesProcess.running = true;
+    }
+
+    function applySettings(changes) {
+        backend.busy = true;
+        backend.statusMessage = "Validating and applying settings...";
+        backend.statusType = "normal";
+        applySettingsProcess.command = [backend.script, "apply-settings", JSON.stringify(changes || [])];
+        applySettingsProcess.running = true;
+    }
+
+    function resetSetting(target, key) {
+        backend.busy = true;
+        backend.statusMessage = "Restoring the shipped default...";
+        backend.statusType = "normal";
+        resetSettingProcess.command = [backend.script, "reset-setting", target, key];
+        resetSettingProcess.running = true;
+    }
+
+    function applyStartup(commands) {
+        backend.busy = true;
+        backend.statusMessage = "Saving startup applications...";
+        backend.statusType = "normal";
+        applyStartupProcess.command = [backend.script, "apply-startup", JSON.stringify(commands || [])];
+        applyStartupProcess.running = true;
+    }
+
+    function deleteRule(name) {
+        backend.busy = true;
+        backend.statusMessage = "Deleting rule...";
+        backend.statusType = "normal";
+        deleteRuleProcess.command = [backend.script, "delete-rule", name];
+        deleteRuleProcess.running = true;
+    }
+
+    function deleteKeybind(chord) {
+        backend.busy = true;
+        backend.statusMessage = "Deleting keybind...";
+        backend.statusType = "normal";
+        deleteKeybindProcess.command = [backend.script, "delete-keybind", chord];
+        deleteKeybindProcess.running = true;
+    }
+
+    function fetchMonitors() {
+        fetchMonitorsProcess.running = true;
     }
 
     function applyKeybind(mods, key, actionType, actionVal, desc, origMods, origKey) {
@@ -218,6 +277,147 @@ Item {
                 } catch (e) {}
             }
         }
+    }
+
+    Process {
+        id: fetchSettingsProcess
+        command: [backend.script, "get-settings"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.settings) backend.settings = res.settings;
+                    if (res.groups) backend.settingsGroups = res.groups;
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: fetchMonitorsProcess
+        command: [backend.script, "list-monitors"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    backend.monitors = JSON.parse(text);
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: applySettingsProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.applied) {
+                        backend.statusMessage = "Settings applied and Hyprland reloaded.";
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        backend.fetchSettings();
+                        backend.fetchToggles();
+                    } else {
+                        backend.statusMessage = res.error || "Failed to apply settings";
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = res.error || "Validation failed";
+                        backend.lastErrorTarget = "UserConfigs";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: resetSettingProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.applied) {
+                        backend.statusMessage = "Restored the shipped default.";
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        backend.fetchSettings();
+                    } else {
+                        backend.statusMessage = res.error || "Failed to reset setting";
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = res.error || "Reset failed";
+                        backend.lastErrorTarget = "UserConfigs";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: applyStartupProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.applied) {
+                        backend.statusMessage = "Startup applications saved.";
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        fetchStartupProcess.running = true;
+                    } else {
+                        backend.statusMessage = res.error || "Failed to save startup applications";
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = res.error || "Validation failed";
+                        backend.lastErrorTarget = "user_startup.lua";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: deleteRuleProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.applied) {
+                        backend.statusMessage = "Rule deleted.";
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        fetchRulesProcess.running = true;
+                    } else {
+                        backend.statusMessage = res.error || "Failed to delete rule";
+                        backend.statusType = "error";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: deleteKeybindProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.applied) {
+                        backend.statusMessage = "Keybind deleted.";
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        fetchKeybindsProcess.running = true;
+                    } else {
+                        backend.statusMessage = res.error || "Failed to delete keybind";
+                        backend.statusType = "error";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
     }
 
     Process {

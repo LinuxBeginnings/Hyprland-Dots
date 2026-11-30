@@ -55,6 +55,34 @@ bind("SUPER", "C", exec_cmd("google-chrome"), { description = "Browser" })
 bind("SUPER", "Q", dispatch("killactive"), { description = "Close Window" })
 LUA
 
+  # Seed the UserConfigs files the settings engine writes into.
+  cat >"$UC/user_settings.lua" <<'LUA'
+-- User settings overrides template.
+-- Add your personal hl.config(...) values here.
+
+hl.config({
+  input = {
+    kb_layout = "us",
+    repeat_rate = 50,
+  },
+})
+LUA
+  cat >"$UC/user_decorations.lua" <<'LUA'
+-- User decorations overrides.
+hl.config({
+  decoration = {
+    rounding = 10,
+  },
+})
+LUA
+  cat >"$UC/user_animations.lua" <<'LUA'
+-- User animations overrides.
+LUA
+  cat >"$UC/user_defaults.lua" <<'LUA'
+-- User defaults overrides template.
+KOOLDOTS_DEFAULTS = KOOLDOTS_DEFAULTS or {}
+LUA
+
   # Seed user_window_rules.lua
   cat >"$UC/user_window_rules.lua" <<'LUA'
 apply_window_rule({
@@ -73,14 +101,57 @@ local startup_commands = {
   -- "kdeconnect-app",
   "nm-applet --indicator",
 }
+
+local function run_startup_commands()
+  for _, cmd in ipairs(startup_commands) do
+    exec_once(cmd)
+  end
+end
+LUA
+
+  # Seed the shipped defaults the settings engine reads from lua/.
+  mkdir -p "$HYPR/lua"
+  cat >"$HYPR/lua/settings.lua" <<'LUA'
+hl.config({
+  input = {
+    kb_layout = "us",
+    repeat_rate = 50,
+  },
+})
+hl.config({
+  misc = {
+    vrr = 0,
+  },
+})
+LUA
+  cat >"$HYPR/lua/decorations.lua" <<'LUA'
+hl.config({
+  decoration = {
+    rounding = 10,
+    blur = {
+      size = 6,
+    },
+  },
+})
+LUA
+  cat >"$HYPR/lua/animations.lua" <<'LUA'
+hl.config({
+  animations = {
+    enabled = true,
+  },
+})
 LUA
 }
 
+# Every path the engine reads is set explicitly, so the suite cannot be
+# influenced by KOOLDOTS_* values left in the caller's environment.
 run_engine() {
   env KOOLDOTS_HYPR_DIR="$HYPR" \
       KOOLDOTS_USER_CONFIGS="$UC" \
       KOOLDOTS_SYSTEM_CONFIGS="$SYS" \
+      KOOLDOTS_WAYBAR_DIR="$HYPR/waybar" \
       KOOLDOTS_SCRIPTS_DIR="$SCRIPT_DIR" \
+      KOOLDOTS_ENGINE_PY="$SCRIPT_DIR/KoolSettingsEngine.py" \
       KOOLDOTS_BACKUP_DIR="$STATE/hypr/backups" \
       KOOLDOTS_ERROR_LOG="$STATE/hypr/kooldots-settings-errors.log" \
       XDG_STATE_HOME="$STATE" \
@@ -212,5 +283,92 @@ bad_cfg="$HYPR/waybar/configs/broken-cfg"
 echo "{ broken: json," > "$bad_cfg"
 bad_check=$(run_engine validate-waybar-syntax "$bad_cfg" || true)
 assert_contains "$bad_check" '"valid": false' "invalid syntax should be rejected" && pass_msg
+
+# --- 10. Settings Model (defaults + overrides) --------------------------------
+seed_test_env
+
+it "reports every shipped default with its group and target file"
+settings_json=$(run_engine get-settings)
+assert_contains "$settings_json" '"key": "input.kb_layout"' "kb_layout missing"
+assert_contains "$settings_json" '"default": "us"' "kb_layout default missing"
+assert_contains "$settings_json" '"target": "user_settings.lua"' "target file missing"
+assert_contains "$settings_json" '"key": "decoration.blur.size"' "blur size missing"
+assert_contains "$settings_json" '"target": "user_decorations.lua"' "decorations target missing" && pass_msg
+
+it "marks an untouched setting as not overridden"
+assert_contains "$settings_json" '"overridden": false' "defaults should not read as overridden" && pass_msg
+
+it "applies a setting into a managed block and marks it overridden"
+apply_out=$(run_engine apply-settings '[{"target":"user_settings.lua","key":"input.kb_layout","value":"fr"}]')
+assert_contains "$apply_out" '"applied": true' "apply-settings failed"
+assert_contains "$UC/user_settings.lua" 'KOOLDOTS CONTROL CENTER (managed)' "managed block missing"
+assert_contains "$UC/user_settings.lua" 'kb_layout = "fr"' "value not written"
+
+settings_after=$(run_engine get-settings)
+assert_contains "$settings_after" '"value": "fr"' "override value missing"
+assert_contains "$settings_after" '"overridden": true' "override not flagged" && pass_msg
+
+it "is idempotent across repeated applies"
+before_apply=$(cat "$UC/user_settings.lua")
+run_engine apply-settings '[{"target":"user_settings.lua","key":"input.kb_layout","value":"fr"}]' >/dev/null
+assert_eq "file unchanged on a second identical apply" "$before_apply" "$(cat "$UC/user_settings.lua")" && pass_msg
+
+it "preserves hand-written content outside the managed block"
+assert_contains "$UC/user_settings.lua" 'User settings overrides template' "original header was lost" && pass_msg
+
+it "reset-setting removes the override and restores the shipped default"
+reset_out=$(run_engine reset-setting user_settings.lua input.kb_layout)
+assert_contains "$reset_out" '"applied": true' "reset-setting failed"
+settings_reset=$(run_engine get-settings)
+assert_contains "$settings_reset" '"value": "us"' "default not restored"
+if grep -q 'KOOLDOTS CONTROL CENTER' "$UC/user_settings.lua"; then
+  fail "the managed block should be dropped when it becomes empty"
+else
+  pass_msg
+fi
+
+it "rejects an invalid render without touching the target"
+seed_test_env
+stub="$WORK/stub-engine.py"
+cat >"$stub" <<PYEOF
+import json, os
+print(json.dumps({"files": [{"path": os.path.join(os.environ["KOOLDOTS_USER_CONFIGS"], "user_settings.lua"),
+                             "content": "hl.config({ input = { kb_layout = } })\n"}], "errors": []}))
+PYEOF
+before_bad=$(cat "$UC/user_settings.lua")
+bad_out=$(env KOOLDOTS_HYPR_DIR="$HYPR" KOOLDOTS_USER_CONFIGS="$UC" \
+              KOOLDOTS_BACKUP_DIR="$STATE/hypr/backups" \
+              KOOLDOTS_ERROR_LOG="$STATE/hypr/kooldots-settings-errors.log" \
+              KOOLDOTS_ENGINE_PY="$stub" bash "$ENGINE" apply-settings '[{"target":"user_settings.lua","key":"input.kb_layout","value":"fr"}]')
+assert_contains "$bad_out" '"applied": false' "invalid render should be rejected"
+assert_eq "target file untouched after a rejected render" "$before_bad" "$(cat "$UC/user_settings.lua")"
+
+it "logs the rejected render to the error log"
+assert_contains "$STATE/hypr/kooldots-settings-errors.log" 'lua_syntax' "rejected render not logged" && pass_msg
+
+# --- 11. Startup Persistence --------------------------------------------------
+it "apply-startup rewrites the startup table and preserves the rest of the file"
+seed_test_env
+startup_out=$(run_engine apply-startup '[{"command":"blueman-applet","enabled":true},{"command":"kdeconnect-app","enabled":false}]')
+assert_contains "$startup_out" '"applied": true' "apply-startup failed"
+assert_contains "$UC/user_startup.lua" '"blueman-applet",' "enabled entry missing"
+assert_contains "$UC/user_startup.lua" '-- "kdeconnect-app",' "disabled entry should be commented"
+assert_contains "$UC/user_startup.lua" 'exec_once' "the rest of the file was lost" && pass_msg
+
+it "round-trips the startup list through list-startup"
+startup_rt=$(run_engine list-startup)
+assert_contains "$startup_rt" '"command": "blueman-applet", "enabled": true' "blueman not enabled"
+assert_contains "$startup_rt" '"command": "kdeconnect-app", "enabled": false' "kdeconnect not disabled" && pass_msg
+
+# --- 12. Monitors & Toggles ---------------------------------------------------
+it "list-monitors returns a JSON array"
+monitors_json=$(run_engine list-monitors)
+assert_contains "$monitors_json" '[' "monitors should be a JSON array" && pass_msg
+
+it "get-toggles reports clock format and game mode state"
+toggles_json=$(run_engine get-toggles)
+assert_contains "$toggles_json" '"clock_format":' "clock_format missing"
+assert_contains "$toggles_json" '"game_mode":' "game_mode missing"
+assert_contains "$toggles_json" '"weather_units":' "weather_units missing" && pass_msg
 
 summary "test-control-center-engine"

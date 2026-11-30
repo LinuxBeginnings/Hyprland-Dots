@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import Quickshell.Io
 import "../components"
 
 Item {
@@ -13,6 +14,8 @@ Item {
     property var helpService: null
 
     property string newCommandText: ""
+    // Set whenever the list is edited locally; cleared once it is saved.
+    property bool dirty: false
 
     ColumnLayout {
         anchors.fill: parent
@@ -97,10 +100,11 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (startupView.newCommandText.trim().length > 0) {
-                            var list = backend.startupApps.slice();
+                        if (startupView.newCommandText.trim().length > 0 && startupView.backend) {
+                            var list = startupView.backend.startupApps.slice();
                             list.push({ "command": startupView.newCommandText.trim(), "enabled": true });
-                            backend.startupApps = list;
+                            startupView.backend.startupApps = list;
+                            startupView.dirty = true;
                             startupView.newCommandText = "";
                             newCmdInput.text = "";
                         }
@@ -123,7 +127,7 @@ Item {
                 id: sList
                 anchors.fill: parent
                 anchors.margins: 6
-                model: backend ? backend.startupApps : []
+                model: startupView.backend ? startupView.backend.startupApps : []
                 spacing: 4
                 clip: true
 
@@ -166,9 +170,11 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    var list = backend.startupApps.slice();
+                                    if (!startupView.backend) return;
+                                    var list = startupView.backend.startupApps.slice();
                                     list[sDelegate.index].enabled = !list[sDelegate.index].enabled;
-                                    backend.startupApps = list;
+                                    startupView.backend.startupApps = list;
+                                    startupView.dirty = true;
                                 }
                             }
                         }
@@ -205,9 +211,11 @@ Item {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    var list = backend.startupApps.slice();
+                                    if (!startupView.backend) return;
+                                    var list = startupView.backend.startupApps.slice();
                                     list.splice(sDelegate.index, 1);
-                                    backend.startupApps = list;
+                                    startupView.backend.startupApps = list;
+                                    startupView.dirty = true;
                                 }
                             }
                         }
@@ -228,15 +236,28 @@ Item {
             theme: startupView.theme
             backend: startupView.backend
             targetFile: backend ? backend.configHome + "/hypr/UserConfigs/user_startup.lua" : ""
+            canApply: startupView.dirty
             onApplyClicked: {
-                if (backend) {
-                    backend.statusMessage = "Startup applications updated!";
-                    backend.statusType = "success";
+                if (startupView.backend) {
+                    startupView.backend.applyStartup(startupView.backend.startupApps);
+                    startupView.dirty = false;
                 }
             }
             onValidateClicked: {
+                if (startupView.backend) {
+                    validateStartupProcess.command = [startupView.backend.script, "validate", startupView.backend.configHome + "/hypr/UserConfigs/user_startup.lua"];
+                    validateStartupProcess.running = true;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: validateStartupProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
                 if (backend) {
-                    backend.statusMessage = "user_startup.lua validation passed!";
+                    backend.statusMessage = "user_startup.lua syntax check passed.";
                     backend.statusType = "success";
                 }
             }

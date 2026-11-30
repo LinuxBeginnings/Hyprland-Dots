@@ -12,11 +12,13 @@ Item {
     property bool canApply: true
     property bool canRevert: true
     property bool canEdit: true
+    property bool canRefresh: false
 
     signal applyClicked()
     signal validateClicked()
     signal revertClicked()
     signal editClicked()
+    signal refreshClicked()
     signal closeClicked()
 
     implicitHeight: 44
@@ -153,6 +155,33 @@ Item {
             }
 
             Item { Layout.fillWidth: true; visible: !backend || !backend.statusMessage }
+
+            // Refresh Button (optional)
+            Rectangle {
+                visible: actionsBar.canRefresh
+                implicitWidth: 78
+                implicitHeight: 30
+                radius: 6
+                color: refreshMouse.containsMouse ? (theme ? theme.hover : "#282830") : (theme ? theme.surfaceAlt : "#222228")
+                border.width: 1
+                border.color: theme ? theme.border : "#35353d"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "Refresh"
+                    font.family: theme ? theme.fontFamily : "sans-serif"
+                    font.pixelSize: 11
+                    color: theme ? theme.text : "#ffffff"
+                }
+
+                MouseArea {
+                    id: refreshMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: actionsBar.refreshClicked()
+                }
+            }
 
             // Validate Button
             Rectangle {

@@ -1,8 +1,10 @@
-// Settings view covering user_settings, user_decorations, user_animations, and user_defaults
+// Settings view: every option shipped in config/hypr/lua/{settings,decorations,
+// animations}.lua merged with the user's overrides in config/hypr/UserConfigs/.
+// Edits are written to the matching UserConfigs file through the managed block.
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
+import Quickshell.Io
 import "../components"
 
 Item {
@@ -13,67 +15,115 @@ Item {
     property var helpService: null
 
     property string activeSubcategory: "input"
+    property string searchQuery: ""
 
-    readonly property string focusedConfigFile: {
-        if (!backend) return "";
-        var f = "user_settings.lua";
-        if (activeSubcategory === "decorations" || activeSubcategory === "wobble") {
-            f = "user_decorations.lua";
-        } else if (activeSubcategory === "defaults") {
-            f = "user_defaults.lua";
-        }
-        return backend.configHome + "/hypr/UserConfigs/" + f;
+    // Pending edits keyed by dotted setting key.
+    property var overrides: ({})
+    // Bumped whenever `overrides` changes, so bindings re-evaluate.
+    property int revision: 0
+
+    readonly property var groups: {
+        if (backend && backend.settingsGroups && backend.settingsGroups.length > 0)
+            return backend.settingsGroups;
+        return [
+            { "id": "input", "title": "Input & Keyboard", "icon": "" },
+            { "id": "touchpad", "title": "Touchpad & Mouse", "icon": "" },
+            { "id": "gestures", "title": "Gestures", "icon": "" },
+            { "id": "decorations", "title": "Decorations & Blur", "icon": "" },
+            { "id": "wobble", "title": "Wobble Physics", "icon": "" },
+            { "id": "animations", "title": "Animations", "icon": "" },
+            { "id": "layout", "title": "Layouts", "icon": "" },
+            { "id": "misc", "title": "Misc & Advanced", "icon": "" },
+            { "id": "defaults", "title": "Default Applications", "icon": "" }
+        ];
     }
 
-    // Form states
-    property string kbLayout: "us"
-    property string kbVariant: ""
-    property string kbOptions: "grp:alt_shift_toggle"
-    property int repeatRate: 50
-    property int repeatDelay: 300
+    // Settings for the active subcategory, or matches across every group when searching.
+    readonly property var visibleSettings: {
+        if (!backend || !backend.settings) return [];
+        var q = settingsView.searchQuery.toLowerCase().trim();
+        var out = [];
+        for (var i = 0; i < backend.settings.length; i++) {
+            var e = backend.settings[i];
+            if (q === "") {
+                if (e.group !== settingsView.activeSubcategory) continue;
+            } else if ((e.label + " " + e.key).toLowerCase().indexOf(q) === -1) {
+                continue;
+            }
+            out.push(e);
+        }
+        return out;
+    }
 
-    property bool naturalScroll: true
-    property bool tapToClick: true
-    property bool disableWhileTyping: true
+    // Which UserConfigs file the active subcategory writes to.
+    readonly property string targetFile: {
+        if (backend && backend.settings) {
+            for (var i = 0; i < backend.settings.length; i++) {
+                if (backend.settings[i].group === settingsView.activeSubcategory) {
+                    return backend.configHome + "/hypr/UserConfigs/" + backend.settings[i].target;
+                }
+            }
+        }
+        return backend ? backend.configHome + "/hypr/UserConfigs/user_settings.lua" : "";
+    }
 
-    property double activeOpacity: 1.0
-    property double inactiveOpacity: 0.95
-    property int borderSize: 1
-    property int gapsIn: 4
-    property int gapsOut: 6
-    property string blurVariant: "kawase"
+    readonly property int pendingCount: {
+        settingsView.revision;
+        var n = 0;
+        for (var k in settingsView.overrides) n++;
+        return n;
+    }
 
-    property int wobbleStiffness: 240
-    property int wobbleDamping: 16
+    function currentValue(entry) {
+        settingsView.revision;
+        var o = settingsView.overrides[entry.key];
+        return (o !== undefined) ? o.value : entry.value;
+    }
 
-    property string defaultTerm: "kitty"
-    property string defaultEdit: "nvim"
-    property string defaultVisual: ""
-    property string defaultFiles: "thunar"
+    function isModified(entry) {
+        settingsView.revision;
+        var o = settingsView.overrides[entry.key];
+        var v = (o !== undefined) ? o.value : entry.value;
+        return v !== entry.default;
+    }
 
-    readonly property var categories: [
-        { "id": "input", "title": "Keyboard Layout", "icon": "󰌌" },
-        { "id": "touchpad", "title": "Touchpad & Mouse", "icon": "󰍽" },
-        { "id": "decorations", "title": "Appearance & Blur", "icon": "󰏘" },
-        { "id": "wobble", "title": "Wobble Physics", "icon": "󰖲" },
-        { "id": "defaults", "title": "App Defaults", "icon": "󰒓" }
-    ]
+    function isPending(entry) {
+        settingsView.revision;
+        return settingsView.overrides[entry.key] !== undefined;
+    }
+
+    function setValue(entry, value) {
+        var next = {};
+        for (var k in settingsView.overrides) next[k] = settingsView.overrides[k];
+        next[entry.key] = { "target": entry.target, "key": entry.key, "value": value };
+        settingsView.overrides = next;
+        settingsView.revision++;
+    }
+
+    function clearPending() {
+        settingsView.overrides = ({});
+        settingsView.revision++;
+    }
+
+    function pendingChanges() {
+        var arr = [];
+        for (var k in settingsView.overrides) arr.push(settingsView.overrides[k]);
+        return arr;
+    }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 14
-        spacing: 12
+        spacing: 10
 
-        // Contextual Help Drawer
         HelpDrawer {
             Layout.fillWidth: true
             theme: settingsView.theme
             backend: settingsView.backend
-            targetFile: settingsView.focusedConfigFile
+            targetFile: settingsView.targetFile
             helpData: settingsView.helpService ? settingsView.helpService.getHelp("settings", settingsView.activeSubcategory) : null
         }
 
-        // Body: Subcategory Sidebar + Form Area
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -82,263 +132,156 @@ Item {
             SubcategoryNav {
                 Layout.fillHeight: true
                 theme: settingsView.theme
-                categories: settingsView.categories
+                categories: settingsView.groups
                 activeSubcategory: settingsView.activeSubcategory
                 onSubcategorySelected: function(catId) {
                     settingsView.activeSubcategory = catId;
+                    settingsView.searchQuery = "";
+                    searchInput.text = "";
                 }
             }
 
-            // Form Area
-            Rectangle {
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 8
-                color: theme ? theme.surface : "#1c1c20"
-                border.width: 1
-                border.color: theme ? theme.border : "#303036"
-                clip: true
+                spacing: 8
 
-                Flickable {
-                    anchors.fill: parent
-                    anchors.margins: 16
-                    contentWidth: parent.width - 32
-                    contentHeight: contentCol.implicitHeight
+                // Search across every group
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+                    radius: 6
+                    color: theme ? theme.surface : "#202024"
+                    border.width: 1
+                    border.color: searchInput.activeFocus ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.border : "#35353d")
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 8
+
+                        Text {
+                            text: ""
+                            font.family: theme ? theme.iconFont : "sans-serif"
+                            font.pixelSize: 12
+                            color: theme ? theme.muted : "#888888"
+                        }
+
+                        TextInput {
+                            id: searchInput
+                            Layout.fillWidth: true
+                            font.family: theme ? theme.fontFamily : "sans-serif"
+                            font.pixelSize: 11
+                            color: theme ? theme.text : "#ffffff"
+                            clip: true
+                            onTextChanged: settingsView.searchQuery = text
+
+                            Text {
+                                anchors.fill: parent
+                                text: "Search every setting by name or key..."
+                                font: parent.font
+                                color: theme ? theme.muted : "#666666"
+                                visible: !searchInput.text && !searchInput.activeFocus
+                            }
+                        }
+
+                        Text {
+                            visible: settingsView.pendingCount > 0
+                            text: settingsView.pendingCount + " pending"
+                            font.family: theme ? theme.fontFamily : "sans-serif"
+                            font.pixelSize: 10
+                            color: theme ? theme.warning : "#f9e2af"
+                        }
+                    }
+                }
+
+                // Settings list
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 8
+                    color: theme ? theme.surface : "#1c1c20"
+                    border.width: 1
+                    border.color: theme ? theme.border : "#303036"
                     clip: true
 
-                    ColumnLayout {
-                        id: contentCol
-                        width: parent.width
-                        spacing: 14
+                    ListView {
+                        id: settingsList
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        model: settingsView.visibleSettings
+                        spacing: 2
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        // --- SECTION: INPUT ---
-                        ColumnLayout {
-                            visible: settingsView.activeSubcategory === "input"
-                            Layout.fillWidth: true
-                            spacing: 10
-
-                            Text { text: "Keyboard Layouts & Input Settings"; font.pixelSize: 14; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
-
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Keyboard Layout(s):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 150 }
-                                Rectangle {
-                                    Layout.fillWidth: true; implicitHeight: 32; radius: 4; color: theme ? theme.surfaceAlt : "#24242a"
-                                    TextInput { anchors.fill: parent; anchors.margins: 6; text: settingsView.kbLayout; color: theme ? theme.text : "#ffffff"; onTextChanged: settingsView.kbLayout = text }
-                                }
+                        delegate: SettingRow {
+                            required property var modelData
+                            width: settingsList.width
+                            theme: settingsView.theme
+                            entry: modelData
+                            value: settingsView.currentValue(modelData)
+                            modified: settingsView.isModified(modelData)
+                            pending: settingsView.isPending(modelData)
+                            onValueEdited: function(newValue) {
+                                settingsView.setValue(modelData, newValue);
                             }
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Variant (e.g. dvorak):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 150 }
-                                Rectangle {
-                                    Layout.fillWidth: true; implicitHeight: 32; radius: 4; color: theme ? theme.surfaceAlt : "#24242a"
-                                    TextInput { anchors.fill: parent; anchors.margins: 6; text: settingsView.kbVariant; color: theme ? theme.text : "#ffffff"; onTextChanged: settingsView.kbVariant = text }
+                            onResetRequested: {
+                                // Drop any pending edit, then remove the stored override.
+                                var next = {};
+                                for (var k in settingsView.overrides) {
+                                    if (k !== modelData.key) next[k] = settingsView.overrides[k];
                                 }
-                            }
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Toggle Shortcut:"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 150 }
-                                Rectangle {
-                                    Layout.fillWidth: true; implicitHeight: 32; radius: 4; color: theme ? theme.surfaceAlt : "#24242a"
-                                    TextInput { anchors.fill: parent; anchors.margins: 6; text: settingsView.kbOptions; color: theme ? theme.text : "#ffffff"; onTextChanged: settingsView.kbOptions = text }
-                                }
-                            }
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Repeat Rate (" + settingsView.repeatRate + " /s):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 150 }
-                                Slider {
-                                    Layout.fillWidth: true
-                                    from: 10; to: 100; value: settingsView.repeatRate
-                                    onMoved: settingsView.repeatRate = Math.round(value)
+                                settingsView.overrides = next;
+                                settingsView.revision++;
+                                if (settingsView.backend) {
+                                    settingsView.backend.resetSetting(modelData.target, modelData.key);
                                 }
                             }
                         }
 
-                        // --- SECTION: TOUCHPAD ---
-                        ColumnLayout {
-                            visible: settingsView.activeSubcategory === "touchpad"
-                            Layout.fillWidth: true
-                            spacing: 12
-
-                            Text { text: "Touchpad & Mouse Behavior"; font.pixelSize: 14; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
-
-                            RowLayout {
-                                spacing: 10
-                                Rectangle {
-                                    width: 18; height: 18; radius: 4
-                                    color: settingsView.naturalScroll ? (theme ? theme.accent : "#cba6f7") : "transparent"
-                                    border.width: 1; border.color: theme ? theme.accent : "#cba6f7"
-                                    Text { anchors.centerIn: parent; visible: settingsView.naturalScroll; text: "✓"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accentInk : "#111111" }
-                                    MouseArea { anchors.fill: parent; onClicked: settingsView.naturalScroll = !settingsView.naturalScroll }
-                                }
-                                Text { text: "Natural Scrolling (Inverted vertical scroll direction)"; font.pixelSize: 12; color: theme ? theme.text : "#ffffff" }
-                            }
-
-                            RowLayout {
-                                spacing: 10
-                                Rectangle {
-                                    width: 18; height: 18; radius: 4
-                                    color: settingsView.tapToClick ? (theme ? theme.accent : "#cba6f7") : "transparent"
-                                    border.width: 1; border.color: theme ? theme.accent : "#cba6f7"
-                                    Text { anchors.centerIn: parent; visible: settingsView.tapToClick; text: "✓"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accentInk : "#111111" }
-                                    MouseArea { anchors.fill: parent; onClicked: settingsView.tapToClick = !settingsView.tapToClick }
-                                }
-                                Text { text: "Tap-to-Click"; font.pixelSize: 12; color: theme ? theme.text : "#ffffff" }
-                            }
-
-                            RowLayout {
-                                spacing: 10
-                                Rectangle {
-                                    width: 18; height: 18; radius: 4
-                                    color: settingsView.disableWhileTyping ? (theme ? theme.accent : "#cba6f7") : "transparent"
-                                    border.width: 1; border.color: theme ? theme.accent : "#cba6f7"
-                                    Text { anchors.centerIn: parent; visible: settingsView.disableWhileTyping; text: "✓"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accentInk : "#111111" }
-                                    MouseArea { anchors.fill: parent; onClicked: settingsView.disableWhileTyping = !settingsView.disableWhileTyping }
-                                }
-                                Text { text: "Disable While Typing (Palm rejection)"; font.pixelSize: 12; color: theme ? theme.text : "#ffffff" }
-                            }
-                        }
-
-                        // --- SECTION: DECORATIONS ---
-                        ColumnLayout {
-                            visible: settingsView.activeSubcategory === "decorations"
-                            Layout.fillWidth: true
-                            spacing: 12
-
-                            Text { text: "Window Decorations & Blur Engine"; font.pixelSize: 14; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
-
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Active Opacity (" + settingsView.activeOpacity.toFixed(2) + "):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 160 }
-                                Slider {
-                                    Layout.fillWidth: true
-                                    from: 0.4; to: 1.0; stepSize: 0.05; value: settingsView.activeOpacity
-                                    onMoved: settingsView.activeOpacity = value
-                                }
-                            }
-
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Inactive Opacity (" + settingsView.inactiveOpacity.toFixed(2) + "):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 160 }
-                                Slider {
-                                    Layout.fillWidth: true
-                                    from: 0.4; to: 1.0; stepSize: 0.05; value: settingsView.inactiveOpacity
-                                    onMoved: settingsView.inactiveOpacity = value
-                                }
-                            }
-
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Blur Variant (0.57+):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 160 }
-                                RowLayout {
-                                    spacing: 6
-                                    Repeater {
-                                        model: ["kawase", "frost", "ripple", "water", "acrylic"]
-                                        delegate: Rectangle {
-                                            required property string modelData
-                                            implicitWidth: vText.implicitWidth + 14
-                                            implicitHeight: 26
-                                            radius: 4
-                                            color: settingsView.blurVariant === modelData ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.surfaceAlt : "#222228")
-                                            Text {
-                                                id: vText
-                                                anchors.centerIn: parent
-                                                text: modelData
-                                                font.pixelSize: 11
-                                                font.bold: settingsView.blurVariant === modelData
-                                                color: settingsView.blurVariant === modelData ? (theme ? theme.accentInk : "#111111") : (theme ? theme.text : "#ffffff")
-                                            }
-                                            MouseArea { anchors.fill: parent; onClicked: settingsView.blurVariant = modelData }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // --- SECTION: WOBBLE ---
-                        ColumnLayout {
-                            visible: settingsView.activeSubcategory === "wobble"
-                            Layout.fillWidth: true
-                            spacing: 12
-
-                            Text { text: "Window Wobble Physics (Hyprland 0.57+)"; font.pixelSize: 14; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
-
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Stiffness (" + settingsView.wobbleStiffness + "):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 160 }
-                                Slider {
-                                    Layout.fillWidth: true
-                                    from: 50; to: 400; stepSize: 10; value: settingsView.wobbleStiffness
-                                    onMoved: settingsView.wobbleStiffness = Math.round(value)
-                                }
-                            }
-
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Damping (" + settingsView.wobbleDamping + "):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 160 }
-                                Slider {
-                                    Layout.fillWidth: true
-                                    from: 5; to: 40; stepSize: 1; value: settingsView.wobbleDamping
-                                    onMoved: settingsView.wobbleDamping = Math.round(value)
-                                }
-                            }
-                        }
-
-                        // --- SECTION: DEFAULTS ---
-                        ColumnLayout {
-                            visible: settingsView.activeSubcategory === "defaults"
-                            Layout.fillWidth: true
-                            spacing: 12
-
-                            Text { text: "Default Applications & Environment Tools"; font.pixelSize: 14; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
-
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "Terminal ($term):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 160 }
-                                Rectangle {
-                                    Layout.fillWidth: true; implicitHeight: 32; radius: 4; color: theme ? theme.surfaceAlt : "#24242a"
-                                    TextInput { anchors.fill: parent; anchors.margins: 6; text: settingsView.defaultTerm; color: theme ? theme.text : "#ffffff"; onTextChanged: settingsView.defaultTerm = text }
-                                }
-                            }
-
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "CLI Editor ($edit):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 160 }
-                                Rectangle {
-                                    Layout.fillWidth: true; implicitHeight: 32; radius: 4; color: theme ? theme.surfaceAlt : "#24242a"
-                                    TextInput { anchors.fill: parent; anchors.margins: 6; text: settingsView.defaultEdit; color: theme ? theme.text : "#ffffff"; onTextChanged: settingsView.defaultEdit = text }
-                                }
-                            }
-
-                            RowLayout {
-                                spacing: 10
-                                Text { text: "File Manager ($files):"; font.pixelSize: 12; color: theme ? theme.muted : "#888888"; Layout.preferredWidth: 160 }
-                                Rectangle {
-                                    Layout.fillWidth: true; implicitHeight: 32; radius: 4; color: theme ? theme.surfaceAlt : "#24242a"
-                                    TextInput { anchors.fill: parent; anchors.margins: 6; text: settingsView.defaultFiles; color: theme ? theme.text : "#ffffff"; onTextChanged: settingsView.defaultFiles = text }
-                                }
-                            }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: settingsView.visibleSettings.length === 0
+                            text: backend && backend.settings.length === 0
+                                ? "Loading settings..."
+                                : "No settings match"
+                            font.family: theme ? theme.fontFamily : "sans-serif"
+                            font.pixelSize: 12
+                            color: theme ? theme.muted : "#888888"
                         }
                     }
                 }
             }
         }
 
-        // Bottom Action Bar
         ActionButtons {
             Layout.fillWidth: true
             theme: settingsView.theme
             backend: settingsView.backend
-            targetFile: settingsView.focusedConfigFile
+            targetFile: settingsView.targetFile
+            canApply: settingsView.pendingCount > 0
             onApplyClicked: {
-                if (backend) {
-                    backend.statusMessage = "Settings saved & Hyprland reloaded!";
-                    backend.statusType = "success";
+                if (backend && settingsView.pendingCount > 0) {
+                    backend.applySettings(settingsView.pendingChanges());
+                    settingsView.clearPending();
                 }
             }
             onValidateClicked: {
                 if (backend) {
-                    backend.statusMessage = "All UserConfigs tables are valid!";
+                    validateSettingsProcess.command = [backend.script, "validate", settingsView.targetFile];
+                    validateSettingsProcess.running = true;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: validateSettingsProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (backend) {
+                    backend.statusMessage = "Syntax check passed for " + settingsView.targetFile.split('/').pop();
                     backend.statusType = "success";
                 }
             }

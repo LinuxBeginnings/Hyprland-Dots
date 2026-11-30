@@ -2,6 +2,7 @@
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 import "../components"
 
 Item {
@@ -108,7 +109,11 @@ Item {
                         Layout.fillWidth: true
                         spacing: 2
                         Text { text: "Clock Format"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
-                        Text { text: "Toggle 12H (AM/PM) or 24H military time on Waybar"; font.pixelSize: 11; color: theme ? theme.muted : "#888888" }
+                        Text {
+                            text: "Current: " + (backend && backend.toggles.clock_format === "12h" ? "12-hour (AM/PM)" : "24-hour")
+                            font.pixelSize: 11
+                            color: theme ? theme.muted : "#888888"
+                        }
                     }
 
                     Rectangle {
@@ -156,7 +161,11 @@ Item {
                         Layout.fillWidth: true
                         spacing: 2
                         Text { text: "Game Mode (High FPS)"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
-                        Text { text: "Disables blur, animations, and shadows for peak performance"; font.pixelSize: 11; color: theme ? theme.muted : "#888888" }
+                        Text {
+                            text: (backend && backend.toggles.game_mode ? "Active" : "Inactive") + " — disables blur, animations and shadows"
+                            font.pixelSize: 11
+                            color: backend && backend.toggles.game_mode ? (theme ? theme.good : "#a6e3a1") : (theme ? theme.muted : "#888888")
+                        }
                     }
 
                     Rectangle {
@@ -230,6 +239,61 @@ Item {
                     }
                 }
             }
+
+            // Toggle 5: Rainbow Borders mode menu
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: theme ? theme.surface : "#1c1c20"
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 14
+
+                    Text {
+                        text: "󰸌"
+                        font.family: theme ? theme.iconFont : "sans-serif"
+                        font.pixelSize: 28
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Rainbow Borders"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
+                        Text { text: "Pick Off, Original, Wallust or Gradient Flow"; font.pixelSize: 11; color: theme ? theme.muted : "#888888" }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 30
+                        radius: 6
+                        color: t5Mouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                        border.width: 1
+                        border.color: theme ? theme.accent : "#cba6f7"
+                        Text { anchors.centerIn: parent; text: "Open 󰑕"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
+                        MouseArea {
+                            id: t5Mouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (backend) {
+                                    launchRainbowProcess.command = [backend.configHome + "/hypr/scripts/Kool_Quick_Settings.sh", "--rainbow-borders"];
+                                    launchRainbowProcess.running = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    Process {
+        id: launchRainbowProcess
     }
 }

@@ -17,6 +17,7 @@ Item {
     property string searchQuery: ""
     property var selectedRule: null
     property bool isEditing: false
+    property bool confirmingDelete: false
 
     // Editable form state
     property string editName: "custom-rule"
@@ -372,6 +373,76 @@ Item {
                             }
 
                             Item { Layout.fillWidth: true }
+
+                            // Delete Button (user rules only, with confirmation)
+                            Rectangle {
+                                visible: rulesView.selectedRule && rulesView.selectedRule.source === "user"
+                                implicitWidth: 60
+                                implicitHeight: 24
+                                radius: 4
+                                color: delRuleMouse.containsMouse ? (theme ? theme.bad : "#f38ba8") : "transparent"
+                                border.width: 1
+                                border.color: theme ? theme.bad : "#f38ba8"
+                                Text { anchors.centerIn: parent; text: "Delete"; font.pixelSize: 10; color: theme ? theme.bad : "#f38ba8" }
+                                MouseArea {
+                                    id: delRuleMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: rulesView.confirmingDelete = true
+                                }
+                            }
+
+                            // Inline confirmation
+                            RowLayout {
+                                visible: rulesView.confirmingDelete
+                                spacing: 6
+
+                                Text {
+                                    text: "Delete this rule?"
+                                    font.pixelSize: 10
+                                    color: theme ? theme.warning : "#f9e2af"
+                                }
+
+                                Rectangle {
+                                    implicitWidth: 66
+                                    implicitHeight: 24
+                                    radius: 4
+                                    color: confirmDelMouse.containsMouse ? (theme ? Qt.lighter(theme.bad, 1.1) : "#f7a8bb") : (theme ? theme.bad : "#f38ba8")
+                                    Text { anchors.centerIn: parent; text: "Confirm"; font.pixelSize: 10; font.bold: true; color: theme ? theme.bg : "#161618" }
+                                    MouseArea {
+                                        id: confirmDelMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (backend && rulesView.selectedRule) {
+                                                backend.deleteRule(rulesView.selectedRule.name);
+                                            }
+                                            rulesView.confirmingDelete = false;
+                                            rulesView.isEditing = false;
+                                            rulesView.selectedRule = null;
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    implicitWidth: 50
+                                    implicitHeight: 24
+                                    radius: 4
+                                    color: cancelDelMouse.containsMouse ? (theme ? theme.hover : "#303038") : "transparent"
+                                    border.width: 1
+                                    border.color: theme ? theme.border : "#35353d"
+                                    Text { anchors.centerIn: parent; text: "No"; font.pixelSize: 10; color: theme ? theme.muted : "#888888" }
+                                    MouseArea {
+                                        id: cancelDelMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: rulesView.confirmingDelete = false
+                                    }
+                                }
+                            }
 
                             // Clone Button
                             Rectangle {
