@@ -686,6 +686,7 @@
 
 ## Updated:
 
+- Trimmed `fastfetch` logos to one per distro with just distro name
 - Quickshell wallpaper app - increased hight and width
 - The minimum supported Hyprland is now 0.56
   - `copy.sh` used 0.55 as the floor for the Lua config
