@@ -104,33 +104,63 @@ The dots target Hyprland 0.57, which configures through a Lua manager. The hyprl
 
 ## Changelog
 
-`CHANGELOG.md` is the source of truth for user-facing changes. The same text is pasted into Discord and GitHub tagged-release notes, so line breaks must be intentional.
+Two files hold one history. Write both as the change lands.
 
-- Markdown only. No prose paragraphs, no tables.
+- `CHANGELOG.md` — the short log: one line per change. This is the text pasted into Discord and GitHub tagged-release notes, so line breaks must be intentional.
+- `docs/Detailed.Changelog.md` — the long log: the detail behind each short line, kept for the record.
+
+### `CHANGELOG.md`
+
+- Markdown only. No prose paragraphs, no tables, no code fences.
 - Section headings keep the colon: `## Fixed:`, `## Added:`, `## Updated:`, `## Removed:`. `Fixed:` comes first.
-- One top-level bullet per change: one short line, no trailing period.
-- Details are nested bullets (`  - `). One short sentence per line. One idea per line.
+- One bullet per change, and it is one line: the summary, then the file it touches in backticks.
+  - The summary says what changed for the user, not how it was done. No trailing period.
+  - The file is separated from the summary by an em dash. Two files: `a`, `b`.
+  - Nothing named in the change: leave the reference off.
+  - Keep the whole line near ~80 characters so it does not wrap when pasted.
+  - `test-changelog.sh` fails a line over 120 characters.
+- The only nested bullets are references and credits, indented two spaces:
+  - `  - Issue: [#158](<url>)` or `  - PR: [#159](<url>)`
+  - `  - Thanks [@user](<url>)`, or `  - Thanks @user` when there is no link
+  - an upstream attribution, e.g. `  - Adapted from [tak0-layout](<url>)`
+- Nothing explanatory is nested. The cause, the effect and the file names belong in `docs/Detailed.Changelog.md`.
 - Never wrap a sentence across two lines. Every bullet is a single line.
-- Keep every line under ~80 characters so it does not wrap when pasted.
 - Backtick code, paths, settings and keys.
-- An entry that came from an issue or a PR ends with a link to it.
-  - Last nested bullet: `  - Issue: [#158](<url>)` or `  - PR: [#159](<url>)`.
 - Keep `development` current: add the entry as the change lands, under the next version heading at the top of the file.
 - Create that heading if it is missing. Never edit a section for a version that is already released.
+- `config/hypr/scripts/tests/test-changelog.sh` enforces the shape and the link.
 
 Shape:
 
 ```markdown
 ## Fixed:
 
-- `<thing>` no longer `<symptom>`
+- `<thing>` no longer `<symptom>` — `path/to/file`
+  - Issue: [#158](https://github.com/LinuxBeginnings/Hyprland-Dots/issues/158)
+- `<second fix>` — `scripts/lib_copy.sh`, `copy.sh`
+  - PR: [#159](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/159)
+  - Thanks [@user](https://github.com/user)
+```
+
+### `docs/Detailed.Changelog.md`
+
+- The same changes in full: the short summary line, then the nested detail under it.
+- Newest version first, carrying the version and section headings `CHANGELOG.md` carries. Never edit a section for a version that is already released, and never leave a version in one file that the other does not have.
+- Written for someone debugging an upgrade: the cause, what changed, the effect, the file names, test names, and any caveat.
+- Markdown only. The section headings keep the colon, `Fixed:` first, and backticks around code, paths, settings and keys.
+- A sentence may wrap here. The short log is the one that must not.
+
+Shape:
+
+```markdown
+## Fixed:
+
+- `<thing>` no longer `<symptom>` — `path/to/file`
   - `<cause>`
   - `<what changed>`
   - `<effect>`
+  - `tests/<suite>.sh` pins it
   - Issue: [#158](https://github.com/LinuxBeginnings/Hyprland-Dots/issues/158)
-- `<second fix>` `<one line summary>`
-  - `<detail>`
-  - PR: [#159](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/159)
 ```
 
 ## Commit messages
