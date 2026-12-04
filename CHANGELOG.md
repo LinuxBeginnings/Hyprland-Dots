@@ -6,6 +6,13 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- The laptop panel now follows the lid while the screen is locked
+  - Hyprland ignores binds without `locked` while hyprlock holds the session
+  - Opening the lid at the lock screen, e.g. on wake, left the panel dark
+  - Closing it at the lock screen left the panel on behind the lid
+  - Both lid binds in `user_laptops.lua` now pass `{ locked = true }`
+  - Existing installs keep their copy: add `{ locked = true }` by hand
+
 - The Waybar preview no longer truncates the end of the bar
 
 - The Control Center engine suite no longer leaves editors running
