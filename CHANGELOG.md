@@ -134,6 +134,9 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Wallust generates btop colors matching the active wallpaper palette — `templates/colors-btop.theme`, `wallust.toml`
+  - PR: [#177](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/177)
+  - Thanks @tak0dan
 - Waybar modules can be dragged to reorder them — `ModuleRow.qml`, `tests/test-waybar-drag-reorder.sh`
 - Phase 2 Waybar visual layout arranger and module editor in Control Center
 - Option to edit focused UserConfigs file in default editor from Control Center — `LaunchTerminal.sh`

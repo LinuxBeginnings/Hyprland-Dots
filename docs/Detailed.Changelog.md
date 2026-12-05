@@ -466,7 +466,14 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
-- Waybar modules can be dragged to reorder them
+- Wallust generates btop colors matching the active wallpaper palette — `templates/colors-btop.theme`, `wallust.toml`
+  - Added btop theme template `config/hypr/wallust/templates/colors-btop.theme`
+  - Registered `btop` template and target in both `wallust.toml` and `wallust-v4.toml`
+  - Configured `config/btop/btop.conf` to use `color_theme = "wallust"`
+  - Shipped default `config/btop/themes/wallust.theme` fallback so btop starts cleanly before first Wallust run
+  - PR: [#177](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/177)
+  - Thanks @tak0dan
+- Waybar modules can be dragged to reorder them — `ModuleRow.qml`, `tests/test-waybar-drag-reorder.sh`
   - Press the handle on the left of a row and drag it up or down its column
   - The row follows the pointer, so one gesture can move it several places
   - A line shows where the row will land, and the drop applies on release
