@@ -135,6 +135,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
+- `patches/95-fullscreen-delay-block.sh` gives old installs the delay block
 - `CTRL SHIFT W` opens the legacy wallpaper menu — `system_keybinds.lua`
 - Wallust generates btop colors matching the active wallpaper palette — `templates/colors-btop.theme`, `wallust.toml`
   - PR: [#177](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/177)

@@ -471,6 +471,28 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
+  - Opening a video fullscreen blanked the display for 5+ seconds on 2K+ panels
+  - Nothing crashed: the display was renegotiating its picture mode
+  - `render:send_content_type` reports what is on screen, so the monitor can
+    switch its own profile
+  - `render:cm_auto_hdr` switches into HDR mode for a fullscreen HDR app
+  - Both cost a feature, so neither is a shipped default; this is opt-in
+  - `Toggle-FullScreen-delay.sh on|off|toggle|status` applies it to the session
+  - It writes with `hyprctl eval` and counts only the reply `ok` as success
+  - `hyprctl keyword` answers `unknown request` while exiting 0 on 0.57+, so a
+    refused write read as success; `keyword` is kept only for 0.56 and older
+  - It reads both values back, because exit status alone is not proof
+  - The commented block in `UserConfigs/user_settings.lua` makes it persistent
+  - On an HDR display, `send_content_type` alone is the narrower choice
+  - `render:direct_scanout` and `misc:vrr` are already 0 by default, so the
+    commonly quoted `--batch` form changes nothing for them, and
+    `render:cm_fs_passthrough` is not an option on 0.57.2 at all
+- `patches/95-fullscreen-delay-block.sh` gives old installs the delay block
+  - `copy.sh` only ADDS missing `UserConfigs` files, so old installs never saw it
+  - The appended block is commented, so it changes no running config
+  - Skipped when the sentinel, the shipped header, or the user's own setting is
+    already present
 - `CTRL SHIFT W` opens the legacy wallpaper menu — `system_keybinds.lua`
   - `SUPER W` opens the Quickshell carousel where it can run, and reaches the
     rofi menu only as the fallback when it cannot
