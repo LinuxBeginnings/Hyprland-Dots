@@ -6,6 +6,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- The clipmanager test suite no longer hangs on inherited terminal stdin — tests/test-clipmanager-keybinds.sh
 - The laptop panel follows the lid while the screen is locked — `UserConfigs/user_laptops.lua`
   - PR: [#176](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/176)
   - Thanks @Gesti2

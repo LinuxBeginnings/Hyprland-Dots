@@ -6,6 +6,11 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- The clipmanager test suite no longer hangs on inherited terminal stdin — tests/test-clipmanager-keybinds.sh
+  - Fake `cliphist` in `test-clipmanager-keybinds.sh` ran `cat >/dev/null` unconditionally
+  - On `cliphist wipe`, no stdin was provided, blocking on terminal stdin until timeout
+  - Fake `cliphist` now drains stdin only on `delete`, and `run_manager` passes `</dev/null`
+  - `run-all.sh` now passes `</dev/null` to all test suites
 - The laptop panel follows the lid while the screen is locked — `UserConfigs/user_laptops.lua`
   - Hyprland drops binds without `locked` while hyprlock holds the session
   - Opening the lid at the lock screen (e.g. on wake) left the panel dark

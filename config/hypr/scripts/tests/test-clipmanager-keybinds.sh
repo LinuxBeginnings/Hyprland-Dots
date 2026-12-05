@@ -53,7 +53,9 @@ if [[ ${1:-} == "list" ]]; then
   [[ -n ${FAKE_CLIPHIST_EMPTY:-} ]] && exit 0
   printf 'first\nsecond entry\n'; exit 0
 fi
-cat >/dev/null
+if [[ ${1:-} == "delete" ]]; then
+  cat >/dev/null
+fi
 exit 0
 EOS
 
@@ -85,7 +87,7 @@ run_manager() {
   env PATH="$BIN:$PATH" XDG_CONFIG_HOME="$WORK/cfg" \
     FAKE_LOG="$CALL_LOG" FAKE_COUNTER="$COUNTER" FAKE_ROFI_FIRST="$1" \
     FAKE_CLIPHIST_EMPTY="${2:-}" \
-    bash "$SCRIPT"
+    bash "$SCRIPT" </dev/null
 }
 
 it "rofi is asked for both Alt and Control+Shift, so a Meta-carrying build wipes"

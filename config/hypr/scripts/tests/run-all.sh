@@ -19,7 +19,7 @@ total_run=0
 for t in "$HERE"/test-*.sh; do
   name="$(basename -- "$t" .sh)"
   # Long output goes to a file; only the summary line is printed.
-  timeout 600 bash "$t" >"$OUT_DIR/$name.out" 2>&1
+  timeout 600 bash "$t" </dev/null >"$OUT_DIR/$name.out" 2>&1
   line="$(grep -E '^[a-z-]+: [0-9]+ run, [0-9]+ failed$' "$OUT_DIR/$name.out" | tail -1)"
   if [[ -z $line ]]; then
     printf '%-32s NO SUMMARY (crashed or timed out)\n' "$name"

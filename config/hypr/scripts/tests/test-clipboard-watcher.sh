@@ -40,6 +40,11 @@ readlink "/proc/$$/fd/1" > "$FAKE_FD1"
 printf 'fake wl-paste diagnostic\n' >&2
 exit 0
 EOS
+
+cat >"$BIN/cliphist" <<'EOS'
+#!/usr/bin/env bash
+exit 0
+EOS
 chmod +x "$BIN"/*
 
 extract_fn() { sed -n "/^$2()/,/^}/p" -- "$1"; }
@@ -48,7 +53,7 @@ extract_fn() { sed -n "/^$2()/,/^}/p" -- "$1"; }
 it "wl-paste's stdout is /dev/null, not the inherited startup log"
 if env PATH="$BIN:$PATH" FAKE_LOG="$CALL_LOG" FAKE_FD1="$FD1" \
     bash -c "$(extract_fn "$SCRIPT" watch_clipboard)"$'\n''watch_clipboard' \
-    2>"$ERRFILE"; then
+    </dev/null 2>"$ERRFILE"; then
   target="$(cat "$FD1" 2>/dev/null)"
   if [[ "$target" == "/dev/null" ]]; then pass_msg
   else fail "wl-paste stdout points at '${target:-nothing}', so it infers a type from it"; fi
