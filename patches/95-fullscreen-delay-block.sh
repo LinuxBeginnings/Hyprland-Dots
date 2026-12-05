@@ -63,16 +63,22 @@ append_block() {
 -- `render.direct_scanout` and `misc.vrr` are already 0 by default, so there is
 -- nothing to set for them here.
 --
--- Easier: run scripts/Toggle-FullScreen-delay.sh, which applies this at runtime
--- and reports the result. Uncommenting below is what makes it survive a reload
--- and a reboot. See docs/HOWTO-fix-fullscreen-delay.md.
+-- Run scripts/Toggle-FullScreen-delay.sh to switch it on: it uncomments the
+-- block below and reloads Hyprland. `--disable` comments it back out, which is
+-- what to run after a hardware change such as a new HDR display.
 --
+-- The block between the sentinels is managed by that script and is rewritten on
+-- every run; the sentinels are only there so it can find the block again. Edit
+-- the block by hand instead if you prefer.
+--
+-- kooldots: fullscreen-delay begin
 -- hl.config({
 --   render = {
 --     send_content_type = false,
 --     cm_auto_hdr = 0,
 --   },
 -- })
+-- kooldots: fullscreen-delay end
 LUA
 }
 
