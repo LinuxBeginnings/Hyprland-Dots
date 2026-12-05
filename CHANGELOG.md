@@ -6,6 +6,10 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- The laptop panel follows the lid while the screen is locked — `UserConfigs/user_laptops.lua`
+  - PR: [#176](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/176)
+  - Thanks @Gesti2
+
 - The Waybar preview no longer truncates the end of the bar
 
 - The Control Center engine suite no longer leaves editors running
