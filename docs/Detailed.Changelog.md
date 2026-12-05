@@ -6,6 +6,16 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- The laptop panel follows the lid while the screen is locked — `UserConfigs/user_laptops.lua`
+  - Hyprland drops binds without `locked` while hyprlock holds the session
+  - Opening the lid at the lock screen (e.g. on wake) left the panel dark
+  - Closing the lid at the lock screen left the panel on behind the lid
+  - Both lid binds in `UserConfigs/user_laptops.lua` now pass `{ locked = true }`
+  - `patches/94-user-laptops-lid-locked.sh` adds `{ locked = true }` to installed copies
+  - `tests/test-user-laptops-lid-locked-patch.sh` pins the patch and stub binds
+  - PR: [#176](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/176)
+  - Thanks @Gesti2
+
 - The Waybar preview no longer truncates the end of the bar
   - The strip squeezed every pill below its text to fit the card
   - The right end read as cut off, and only six modules per group showed
