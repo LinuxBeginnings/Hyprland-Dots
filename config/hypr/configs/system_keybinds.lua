@@ -632,6 +632,14 @@ bind(
   exec_cmd("$HOME/.config/hypr/UserScripts/WallpaperRandom.sh"),
   { description = "random wallpaper" }
 )
+-- The rofi menu on a chord of its own. SUPER W opens the Quickshell carousel
+-- where it can run, which reaches this menu only as its fallback.
+bind(
+  "CTRL SHIFT",
+  "W",
+  exec_cmd("$HOME/.config/hypr/scripts/WallpaperSelect.sh"),
+  { description = "Legacy Wallpaper Menu" }
+)
 bind(
   "SUPER CTRL",
   "O",

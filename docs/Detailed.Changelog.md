@@ -471,6 +471,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- `CTRL SHIFT W` opens the legacy wallpaper menu — `system_keybinds.lua`
+  - `SUPER W` opens the Quickshell carousel where it can run, and reaches the
+    rofi menu only as the fallback when it cannot
+  - `CTRL SHIFT W` runs `WallpaperSelect.sh`, listed as `Legacy Wallpaper Menu`
+    in the keybind menu
+  - The chord was free; no other bind changed
 - Wallust generates btop colors matching the active wallpaper palette — `templates/colors-btop.theme`, `wallust.toml`
   - Added btop theme template `config/hypr/wallust/templates/colors-btop.theme`
   - Registered `btop` template and target in both `wallust.toml` and `wallust-v4.toml`

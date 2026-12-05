@@ -315,6 +315,7 @@ files, which it can import one way. Full description:
 | `SUPER + T`                | Global theme switcher (Wallust)   |
 | `SUPER + W`                | Select wallpaper                  |
 | `SUPER + SHIFT + W`        | Wallpaper effects                 |
+| `CTRL + SHIFT + W`         | Legacy wallpaper menu (rofi)      |
 | `CTRL + ALT + W`           | Random wallpaper                  |
 | `SUPER + N`                | Toggle Hyprsunset (night light)   |
 | `SUPER + SHIFT + G`        | Toggle game mode                  |

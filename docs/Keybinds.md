@@ -41,6 +41,7 @@ is active rather than what this file says.
 - `SUPER + SHIFT + A` — Animations menu (`Animations.sh`)
 - `SUPER + W` — Select wallpaper (Quickshell carousel, `WallpaperSelect.sh` fallback)
 - `SUPER + SHIFT + W` — Wallpaper effects (`WallpaperEffects.sh`)
+- `CTRL + SHIFT + W` — Legacy wallpaper menu (`WallpaperSelect.sh`)
 - `CTRL + ALT + W` — Random wallpaper (`WallpaperRandom.sh`)
 - `SUPER + CTRL + O` — Toggle active window opacity (`setprop active opaque toggle`)
 - `SUPER + ALT + O` — Toggle blur (`ChangeBlur.sh`)

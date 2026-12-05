@@ -5,7 +5,9 @@
 #  License: GNU GPLv3
 #  SPDX-License-Identifier: GPL-3.0-or-later
 # ==================================================
-# This script for selecting wallpapers (SUPER W)
+# This script for selecting wallpapers (CTRL SHIFT W).
+# SUPER W opens the Quickshell carousel, which falls back to this menu when the
+# carousel cannot run.
 
 # WALLPAPERS PATH
 terminal=kitty

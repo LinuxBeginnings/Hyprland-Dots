@@ -325,6 +325,7 @@ importar en un solo sentido. Descripción completa:
 | `SUPER + T`                | Selector global de tema (Wallust) |
 | `SUPER + W`                | Elegir fondo de pantalla          |
 | `SUPER + SHIFT + W`        | Efectos del fondo de pantalla     |
+| `CTRL + SHIFT + W`         | Menú heredado de fondos de pantalla (rofi) |
 | `CTRL + ALT + W`           | Fondo de pantalla aleatorio       |
 | `SUPER + N`                | Alternar Hyprsunset (luz nocturna) |
 | `SUPER + SHIFT + G`        | Alternar el modo juego            |

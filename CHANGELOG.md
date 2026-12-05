@@ -135,6 +135,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- `CTRL SHIFT W` opens the legacy wallpaper menu — `system_keybinds.lua`
 - Wallust generates btop colors matching the active wallpaper palette — `templates/colors-btop.theme`, `wallust.toml`
   - PR: [#177](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/177)
   - Thanks @tak0dan

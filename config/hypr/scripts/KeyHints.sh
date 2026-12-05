@@ -46,6 +46,7 @@ GDK_BACKEND=$BACKEND yad \
   " W" "Choose wallpaper" "(Wallpaper Menu)" \
   " Shift W" "Choose wallpaper effects" "(imagemagick + awww)" \
   "CTRL ALT W" "Random wallpaper" "(via awww)" \
+  "CTRL SHIFT W" "Legacy wallpaper menu" "(rofi)" \
   " CTRL ALT B" "Hide/UnHide Waybar" "waybar" \
   " CTRL B" "Choose waybar styles" "(waybar styles)" \
   " ALT B" "Choose waybar layout" "(waybar layout)" \
