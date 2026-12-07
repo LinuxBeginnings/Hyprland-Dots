@@ -6,6 +6,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- Butterpal extraction failures now notify and log details before fallback — `WallustSwww.sh`, `WallustConfig.sh`
+  - `butterpal --json` errors were redirected to `/dev/null` leaving no diagnostic record
+  - A failed Butterpal extraction now captures stderr to `~/.cache/butterpal/butterpal.log`
+  - `WallustSwww.sh` includes Butterpal error details in `wallust-swww.log` on fallback
+  - Sends a clear status notification on fallback instead of obscure Wallust failure messages
+
 - The clipmanager test suite no longer hangs on inherited terminal stdin — tests/test-clipmanager-keybinds.sh
   - Fake `cliphist` in `test-clipmanager-keybinds.sh` ran `cat >/dev/null` unconditionally
   - On `cliphist wipe`, no stdin was provided, blocking on terminal stdin until timeout

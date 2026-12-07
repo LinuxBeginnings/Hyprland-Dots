@@ -301,6 +301,7 @@ done
 
 global_theme="$(read_global_theme)"
 palette_rc=0
+fallback_used=false
 if [ -n "$global_theme" ]; then
   # butterpal has no equivalent of wallust's named themes, so this path stays
   # wallust's whichever palette source is configured.
@@ -311,8 +312,13 @@ elif palette_source_is_butterpal; then
   else
     # butterpal produced nothing for this image. wallust's own extraction is
     # still better than leaving the previous wallpaper's colours in place.
+    fallback_used=true
     printf 'ButterpalWallust: no palette from butterpal for %s; using wallust extraction\n' \
       "$wallpaper_path" >"$wallust_log"
+    if [ -f "${XDG_CACHE_HOME:-$HOME/.cache}/butterpal/butterpal.log" ] && [ -s "${XDG_CACHE_HOME:-$HOME/.cache}/butterpal/butterpal.log" ]; then
+      printf 'Butterpal error details:\n' >>"$wallust_log"
+      cat "${XDG_CACHE_HOME:-$HOME/.cache}/butterpal/butterpal.log" >>"$wallust_log" 2>/dev/null || true
+    fi
     wallust "${wallust_args[@]}" run -s "$wallpaper_path" >>"$wallust_log" 2>&1 || palette_rc=$?
   fi
 else
@@ -320,14 +326,24 @@ else
 fi
 
 if [ "$palette_rc" -ne 0 ]; then
-  have_notify && notify-send -u critical -a WallustSwww \
-    "Wallust failed" "See: $wallust_log"
+  if [ "$fallback_used" = true ]; then
+    have_notify && notify-send -u critical -i "dialog-error" -a WallustSwww \
+      "Color extraction failed" "Butterpal failed and Wallust fallback also failed. See: $wallust_log"
+  else
+    have_notify && notify-send -u critical -i "dialog-error" -a WallustSwww \
+      "Wallust failed" "Color extraction failed. See: $wallust_log"
+  fi
   exit 1
 fi
 if ! wait_for_templates "$start_ts" "${wallust_targets[@]}"; then
-  have_notify && notify-send -u critical -a WallustSwww \
-    "Wallust templates not updated" "See: $wallust_log"
+  have_notify && notify-send -u critical -i "dialog-error" -a WallustSwww \
+    "Wallust templates not updated" "Template files were not generated or are empty. See: $wallust_log"
   exit 1
+fi
+
+if [ "$fallback_used" = true ]; then
+  have_notify && notify-send -u normal -i "dialog-warning" -a WallustSwww \
+    "Butterpal extraction failed" "Fell back to Wallust extraction successfully."
 fi
 ensure_wallust_waybar_style
 reload_running_cava_colors

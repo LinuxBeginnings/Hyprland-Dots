@@ -184,7 +184,7 @@ wallust_resolve_palette_source() {
 # supported and take that fallback.
 butterpal_palette_from_image() {
   local image="$1"
-  local dir json
+  local dir json err_log
 
   if [ -z "$image" ] || [ ! -f "$image" ]; then
     return 1
@@ -193,9 +193,10 @@ butterpal_palette_from_image() {
 
   dir="${XDG_CACHE_HOME:-$HOME/.cache}/butterpal"
   json="$dir/palette.json"
+  err_log="$dir/butterpal.log"
   mkdir -p "$dir" 2>/dev/null || return 1
 
-  if ! butterpal --json "$image" >"$json" 2>/dev/null; then
+  if ! butterpal --json "$image" >"$json" 2>"$err_log"; then
     rm -f "$json"
     return 1
   fi

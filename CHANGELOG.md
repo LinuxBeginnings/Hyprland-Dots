@@ -6,6 +6,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- Butterpal extraction failures now notify and log details before fallback — `WallustSwww.sh`, `WallustConfig.sh`
+
 - The clipmanager test suite no longer hangs on inherited terminal stdin — tests/test-clipmanager-keybinds.sh
 - The laptop panel follows the lid while the screen is locked — `UserConfigs/user_laptops.lua`
   - PR: [#176](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/176)
