@@ -477,6 +477,14 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Optional screen auto-rotation for convertibles and tablets — `AutoRotate.py`, `autorotate.service`, `copy.sh`
+  - Screen, touchscreen and pen turn together; on laptops with a tablet-mode
+    switch (Lenovo Yoga) only in tablet and tent mode
+  - Reads the accelerometer directly from sysfs, `iio-sensor-proxy` is the fallback
+  - Opt-in: `copy.sh` enables it on a Lenovo Yoga, otherwise asks (default No);
+    `--autorotate` / `--no-autorotate` answer it up front
+  - Runs as the `autorotate.service` user unit and finds the running Hyprland itself
+  - `AutoRotate.py toggle` freezes and resumes rotation
 - Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
   - Opening a video fullscreen blanked the display for 5+ seconds on 2K+ panels
   - Nothing crashed: the display was renegotiating its picture mode

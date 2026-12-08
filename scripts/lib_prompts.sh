@@ -501,3 +501,56 @@ prompt_layout_tracker() {
       ;;
   esac
 }
+
+# Screen auto-rotation (AutoRotate.py + autorotate.service). Opt-in: enabled without asking on a Lenovo Yoga, otherwise asked (default: No).
+# --autorotate / --no-autorotate (AUTOROTATE=1 / AUTOROTATE=0) answer it up front; upgrades keep whatever is set.
+prompt_autorotate() {
+  local log="$1"
+  local cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+  local unit="$cfg/systemd/user/autorotate.service"
+  local script="$cfg/hypr/scripts/AutoRotate.py"
+  local choice=""
+
+  command -v systemctl >/dev/null 2>&1 || return 0
+  command -v python3 >/dev/null 2>&1 || return 0
+  [ -f "$unit" ] && [ -f "$script" ] || return 0
+
+  if [ "${AUTOROTATE:-}" = "1" ]; then
+    choice="y"
+  elif [ "${AUTOROTATE:-}" = "0" ]; then
+    choice="n"
+  elif [ "${EXPRESS_MODE:-0}" -eq 1 ] || [ "${RUN_MODE:-}" = "upgrade" ]; then
+    echo "${NOTE:-[NOTE]} Keeping the auto-rotation setting as it is (pass --autorotate to enable it)." 2>&1 | tee -a "$log"
+    return 0
+  elif python3 "$script" is-yoga 2>/dev/null; then
+    echo "${NOTE:-[NOTE]} Lenovo Yoga detected: enabling screen auto-rotation." 2>&1 | tee -a "$log"
+    choice="y"
+  else
+    while true; do
+      echo "${NOTE:-[NOTE]} Auto-rotation turns the screen, touch and pen with the device (convertibles and tablets)."
+      if ! read -r -p "${CAT:-[ACTION]} Enable it? (y/N): " choice; then
+        choice="n"
+        break
+      fi
+      case "$choice" in
+        [Yy] | [Nn] | "") break ;;
+        *) echo "${WARN:-[WARN]} Please answer y or n." ;;
+      esac
+    done
+  fi
+
+  case "$choice" in
+    [Yy])
+      python3 "$script" enable 2>&1 | tee -a "$log" || true
+      systemctl --user daemon-reload 2>&1 | tee -a "$log" || true
+      if systemctl --user enable --now autorotate.service 2>&1 | tee -a "$log"; then
+        echo "${OK:-[OK]} Auto-rotation enabled (AutoRotate.py toggle freezes and resumes it)." 2>&1 | tee -a "$log"
+      else
+        echo "${WARN:-[WARN]} Could not enable the auto-rotation service." 2>&1 | tee -a "$log"
+      fi
+      ;;
+    *)
+      echo "${NOTE:-[NOTE]} Skipping auto-rotation." 2>&1 | tee -a "$log"
+      ;;
+  esac
+}

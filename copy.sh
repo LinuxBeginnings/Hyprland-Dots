@@ -550,12 +550,14 @@ prepare_fresh_install_hypr() {
 }
 print_usage() {
   cat <<'EOF'
-Usage: copy.sh [--upgrade] [--express-upgrade] [--layout-tracker] [--help]
+Usage: copy.sh [--upgrade] [--express-upgrade] [--layout-tracker] [--autorotate] [--no-autorotate] [--help]
 
 Options:
   --upgrade           Run the script in upgrade mode (can still prompt for express).
   --express-upgrade   Upgrade with express behavior (no restore prompts, trims backups).
   --layout-tracker    Enable the per-window layout tracker as a user service (asked about on install).
+  --autorotate        Enable screen auto-rotation for convertibles/tablets without asking.
+  --no-autorotate     Do not enable it and do not ask. Default: on for a Lenovo Yoga, otherwise asked (default No).
   --tty               Force basic TTY prompts (no whiptail menu).
   -h, --help          Show this help message and exit.
 EOF
@@ -565,6 +567,7 @@ UPGRADE_MODE=0
 EXPRESS_MODE=0
 MIGRATE_HYPR_TO_LUA=0
 LAYOUT_TRACKER=0
+AUTOROTATE=""
 RUN_MODE=""
 
 while [[ $# -gt 0 ]]; do
@@ -580,6 +583,12 @@ while [[ $# -gt 0 ]]; do
     ;;
   --layout-tracker)
     LAYOUT_TRACKER=1
+    ;;
+  --autorotate)
+    AUTOROTATE=1
+    ;;
+  --no-autorotate)
+    AUTOROTATE=0
     ;;
   --tty)
     COPY_TUI_BACKEND="basic"
@@ -1199,6 +1208,9 @@ fi
 
 # Optional layout tracker service (the unit was copied above, it is only enabled on request)
 prompt_layout_tracker "$LOG"
+
+# Optional screen auto-rotation (convertibles/tablets): on for a Lenovo Yoga, otherwise asked, default No
+prompt_autorotate "$LOG"
 
 chassis_type=$(detect_waybar_config)
 if [ "$chassis_type" = "desktop" ]; then
