@@ -43,6 +43,7 @@ Una guía práctica de los atajos de teclado predeterminados y de los archivos e
 7. [Aplicar, comprobar y deshacer cambios](#7-aplicar-comprobar-y-deshacer-cambios)
 8. [El panel de red / Bluetooth](#8-el-panel-de-red--bluetooth)
 9. [Lecturas adicionales](#9-lecturas-adicionales)
+10. [Cuando algo falla](#10-cuando-algo-falla)
 
 ---
 
@@ -1091,3 +1092,17 @@ En línea:
 - Registro de cambios: <https://github.com/LinuxBeginnings/Hyprland-Dots/wiki/Changelogs>
 - Preguntas frecuentes (NVIDIA): <https://github.com/LinuxBeginnings/Hyprland-Dots/wiki/FAQ_NVIDIA>
 - Documentación propia de Hyprland: <https://wiki.hypr.land/>
+
+---
+
+## 10. Cuando algo falla
+
+| Síntoma | Qué ejecutar |
+| --- | --- |
+| La pantalla no gira, o gira hacia el lado equivocado | `~/.config/hypr/scripts/AutoRotate-diags.sh` escribe un registro en `~/Documents/`; añadir `--sample 10` y girar el dispositivo mientras graba |
+| Hyprland ignoró un cambio de configuración | `hyprctl configerrors` |
+| Un atajo de teclado no hace nada | `SUPER + SHIFT + K`, o `hyprctl binds` |
+| Falta un módulo de Waybar o está vacío | `~/.config/hypr/scripts/WaybarStartup.sh --restart` |
+| Una actualización dejó algo atrás | [`HOWTO-Upgrade-Dotfiles.md`](./HOWTO-Upgrade-Dotfiles.md) |
+
+Cada HOWTO de [Lecturas adicionales](#9-lecturas-adicionales) termina con su propia sección de solución de problemas.

@@ -524,6 +524,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
     through its positions, with per-sector mean vectors and the angle `CENTRE`
     expects, which is what separates an axis-sign bug from a mount-matrix one
   - `AUTOROTATE_DIAGS_DIR` moves the log; `AUTOROTATE_DIAGS_SELFTEST=0` skips the suite
+
+- Both user guides gain a "When something goes wrong" table — `KoolDots-UserGuide.md`, `KoolDots-UserGuide.es.md`
+  - Section 10 in English and Spanish, with its table of contents entry
+  - The first row is `AutoRotate-diags.sh` (and `--sample`), the one that needs a log for triage
+  - The rest point at `hyprctl configerrors`, the keybind search, the Waybar restart and the upgrade HOWTO
+  - Until now the guides only linked the per-topic HOWTOs and had no place to look when something failed
 - Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
   - Opening a video fullscreen blanked the display for 5+ seconds on 2K+ panels
   - Nothing crashed: the display was renegotiating its picture mode

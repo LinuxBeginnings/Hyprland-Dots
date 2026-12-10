@@ -145,6 +145,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 - Control Center toggles screen auto-rotation — `KoolSettingsEngine.sh`, `TogglesView.qml`
 - Auto-rotation diagnostics gather hardware, state and logs into one file — `AutoRotate-diags.sh`
 - Diagnostics can record a sensor sample per orientation — `AutoRotate-diags.sh`
+- Both user guides gain a "When something goes wrong" table — `KoolDots-UserGuide.md`, `KoolDots-UserGuide.es.md`
 - Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
 - `patches/95-fullscreen-delay-block.sh` gives old installs the delay block
 - `CTRL SHIFT W` opens the legacy wallpaper menu — `system_keybinds.lua`
