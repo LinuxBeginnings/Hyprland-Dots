@@ -11,6 +11,8 @@
 #   rotates a real screen: the screen follows the sensor, small tilts and a face-up device are
 #   ignored, a frozen screen catches up when rotation resumes, the daemon needs the opt-in, and
 #   copy.sh's prompt enables it on a Lenovo Yoga and asks (default No) everywhere else.
+#   The two write paths are simulated too: 0.57 (eval, only `ok` counts) and the pre-0.57
+#   `keyword` fallback, plus a docked external monitor that must keep its orientation.
 # No `set -e`: the assertion helpers return non-zero on failure.
 set -uo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,27 +29,58 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 # --- fakes -------------------------------------------------------------------------------------
-mkdir -p "$WORK/bin" "$WORK/state" "$WORK/config/autorotate" "$WORK/iio/dev0" "$WORK/dmi"
+mkdir -p "$WORK/bin" "$WORK/bin-legacy" "$WORK/state" "$WORK/config/autorotate" "$WORK/iio/dev0" "$WORK/dmi"
 touch "$WORK/config/autorotate/enabled"
 for a in x y z; do echo 0 >"$WORK/iio/dev0/in_accel_${a}_raw"; done; echo 1 >"$WORK/iio/dev0/in_accel_scale"
-# Hyprland with a Lua config: `keyword` is "unknown request"; the monitor remembers the transform it was given
-cat >"$WORK/bin/hyprctl" <<SH
+cat >"$WORK/monitors.default.json" <<'JSON'
+[{"name":"eDP-1","width":1920,"height":1080,"refreshRate":60.001,"scale":1,"x":0,"y":0,"transform":0,"availableModes":["1920x1080@60.00Hz"]}]
+JSON
+cat >"$WORK/monitors.dual.json" <<'JSON'
+[{"name":"eDP-1","width":1920,"height":1080,"refreshRate":60.001,"scale":1,"x":0,"y":0,"transform":0,"availableModes":["1920x1080@60.00Hz"]},{"name":"DP-2","width":2560,"height":1440,"refreshRate":143.999,"scale":1,"x":1920,"y":0,"transform":0,"availableModes":["2560x1440@143.99Hz"]}]
+JSON
+cp "$WORK/monitors.default.json" "$WORK/monitors.json"
+cat >"$WORK/devices.json" <<'JSON'
+{"touch":[{"name":"finger"}],"tablets":[{"name":"pen"},{"name":"pen-pad"}]}
+JSON
+export WORK
+# Hyprland with a Lua config: `eval` is the write path; `keyword` is rejected, as on 0.57.
+cat >"$WORK/bin/hyprctl" <<'SH'
 #!/bin/sh
-case "\$1" in
-  keyword) echo "unknown request";;
-  monitors) echo "[{\\"name\\":\\"eDP-1\\",\\"width\\":1920,\\"height\\":1080,\\"refreshRate\\":60.001,\\"scale\\":1,\\"x\\":0,\\"y\\":0,\\"transform\\":\$(cat $WORK/tf 2>/dev/null || echo 0),\\"availableModes\\":[\\"1920x1080@60.00Hz\\"]}]";;
-  devices) echo '{"touch":[{"name":"finger"}],"tablets":[{"name":"pen"},{"name":"pen-pad"}]}';;
-  eval) echo "\$2" >> $WORK/calls; case "\$2" in *hl.monitor*) echo "\$2" | grep -o "transform=[0-9]" | cut -d= -f2 > $WORK/tf;; esac; echo ok;;
+case "$1" in
+  keyword) printf 'unknown request\n';;
+  monitors) cat "$WORK/monitors.json";;
+  devices) cat "$WORK/devices.json";;
+  eval)
+    if [ "$2" = "return 0" ]; then printf 'ok\n'; exit 0; fi                # the write-path probe
+    printf '%s\n' "$2" >> "$WORK/calls"
+    case "$2" in *hl.monitor*) printf '%s' "$2" | grep -o 'transform = [0-9]' | grep -o '[0-9]' > "$WORK/tf";; esac
+    if [ -f "$WORK/eval.reject" ]; then printf 'error: rejected\n'; else printf 'ok\n'; fi
+    ;;
 esac
 SH
-chmod +x "$WORK/bin/hyprctl"
+# A pre-0.57 build: no working `eval`, the old `keyword` writes are the only way in.
+cat >"$WORK/bin-legacy/hyprctl" <<'SH'
+#!/bin/sh
+case "$1" in
+  eval) printf 'unknown request\n';;
+  monitors) cat "$WORK/monitors.json";;
+  devices) cat "$WORK/devices.json";;
+  keyword) printf '%s\n' "$*" >> "$WORK/legacy-calls"; printf 'ok\n';;
+esac
+SH
+chmod +x "$WORK/bin/hyprctl" "$WORK/bin-legacy/hyprctl"
 pose() { printf '%s' "$1" >"$WORK/iio/dev0/in_accel_x_raw"; printf '%s' "$2" >"$WORK/iio/dev0/in_accel_y_raw"; printf '%s' "$3" >"$WORK/iio/dev0/in_accel_z_raw"; }
 rot() {   # the daemon against the fakes, for $TMO seconds
   XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/state" HYPRLAND_INSTANCE_SIGNATURE=test AUTOROTATE_ALWAYS=1 \
-    AUTOROTATE_IIO_GLOB="$WORK/iio/dev*" PATH="$WORK/bin:$PATH" timeout "${TMO:-6}" python3 -I "$ROT" "$@"
+    AUTOROTATE_RETRY="${AUTOROTATE_RETRY:-5}" AUTOROTATE_IIO_GLOB="$WORK/iio/dev*" PATH="$WORK/bin:$PATH" \
+    timeout "${TMO:-6}" python3 -I "$ROT"
 }
-transforms() { grep -o 'hl.monitor.*transform=[0-9]' "$WORK/calls" 2>/dev/null | grep -o '[0-9]$' | tr -d '\n'; }
-reset() { rm -f "$WORK/calls" "$WORK/tf" "$WORK/state/autorotate/off"; pose 0 -9 -2; }
+rotlegacy() {   # the same daemon against a build that only knows `keyword`
+  XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/state" HYPRLAND_INSTANCE_SIGNATURE=test AUTOROTATE_ALWAYS=1 \
+    AUTOROTATE_IIO_GLOB="$WORK/iio/dev*" PATH="$WORK/bin-legacy:$PATH" timeout "${TMO:-3}" python3 -I "$ROT"
+}
+transforms() { grep -o 'hl.monitor.*transform = [0-9]' "$WORK/calls" 2>/dev/null | grep -o '[0-9]$' | tr -d '\n'; }
+reset() { rm -f "$WORK/calls" "$WORK/tf" "$WORK/legacy-calls" "$WORK/state/autorotate/off"; cp "$WORK/monitors.default.json" "$WORK/monitors.json"; pose 0 -9 -2; }
 
 # --- orientation ---------------------------------------------------------------------------------
 it "screen follows the sensor: left, (small tilt and face-up ignored), right, flipped, normal"
@@ -57,12 +90,48 @@ TMO=6 rot; wait
 [[ "$(transforms)" == 1320 ]] && pass_msg || fail "transforms were '$(transforms)', expected 1320"
 
 it "touch and pen turn with the screen, the pen pad does not"
-assert_contains "$WORK/calls" 'hl.device({name="finger", transform=1})' \
-  && assert_contains "$WORK/calls" 'hl.device({name="pen", transform=3})' \
+assert_contains "$WORK/calls" 'hl.device({ name = "finger", transform = 1 })' \
+  && assert_contains "$WORK/calls" 'hl.device({ name = "pen", transform = 3 })' \
   && assert_not_contains "$WORK/calls" 'pen-pad' && pass_msg
 
 it "rotating from a rotated state never asks for a bogus mode"
-assert_not_contains "$WORK/calls" '1080x1920' && assert_contains "$WORK/calls" 'mode="1920x1080@60.001"' && pass_msg
+assert_not_contains "$WORK/calls" '1080x1920' && assert_contains "$WORK/calls" 'mode = "1920x1080@60.001"' && pass_msg
+
+it "the generated Lua calls parse"
+if ! command -v luac >/dev/null 2>&1; then
+  pass_msg
+else
+  ok=1
+  while IFS= read -r code; do
+    printf 'local hl\n%s\n' "$code" >"$WORK/check.lua"
+    luac -p "$WORK/check.lua" >/dev/null 2>&1 || ok=0
+  done < <(grep -oE 'hl\.(monitor|device)\(.*\)' "$WORK/calls" 2>/dev/null)
+  (( ok )) && [[ -s $WORK/calls ]] && pass_msg || fail "a generated Lua call does not parse"
+fi
+
+it "a docked convertible rotates its internal panel, not the external monitor"
+reset; cp "$WORK/monitors.dual.json" "$WORK/monitors.json"
+( sleep 0.7; pose 9 -1 -2; sleep 1.2 ) &
+TMO=3 rot; wait
+assert_contains "$WORK/calls" 'output = "eDP-1"' \
+  && assert_not_contains "$WORK/calls" 'output = "DP-2"' && pass_msg
+
+it "a pre-Lua build is driven through hyprctl keyword"
+reset
+( sleep 0.7; pose 9 -1 -2; sleep 1.2 ) &
+TMO=3 rotlegacy; wait
+assert_contains "$WORK/legacy-calls" 'monitor eDP-1,1920x1080@60.001,0x0,1,transform,1' \
+  && assert_contains "$WORK/legacy-calls" 'device[finger]:transform 1' \
+  && assert_contains "$WORK/legacy-calls" 'device[pen]:transform 1' \
+  && assert_not_contains "$WORK/legacy-calls" 'pen-pad' && pass_msg
+
+it "a rejected write is retried, never counted as applied"
+reset; : >"$WORK/eval.reject"
+( sleep 0.7; pose 9 -1 -2; sleep 1.6 ) &
+TMO=3 AUTOROTATE_RETRY=0.2 rot; wait
+rm -f "$WORK/eval.reject"
+n="$(grep -c 'hl.monitor' "$WORK/calls" 2>/dev/null || true)"
+(( n >= 2 )) && pass_msg || fail "the rejected rotation was attempted ${n:-0} time(s)"
 
 it "rotation switched off, the device turned, switched on again: it catches up"
 reset

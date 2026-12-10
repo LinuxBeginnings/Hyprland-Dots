@@ -12,6 +12,9 @@
 Reads the accelerometer (directly from sysfs; iio-sensor-proxy is the fallback) and rotates the screen, the touchscreen and the pen together.
 On a laptop with a tablet-mode switch (e.g. Lenovo Yoga) it rotates only in tablet / tent mode, so tilting the lid of an ordinary
 laptop never turns the desktop. On a PC without an accelerometer it exits at once.
+Only the internal panel rotates when an external monitor is attached, so a docked convertible does not turn its desk display;
+AUTOROTATE_OUTPUT="eDP-1,DP-2" names the outputs to rotate instead. Every Hyprland write is checked for its `ok` reply: a
+rejected write is retried, never counted as applied.
 
   autorotate.py           run the daemon (the autorotate.service user unit runs this; a second copy exits at once)
   autorotate.py status    prints "on" or "off" (exit status 0 / 1): whether rotation follows the sensor
@@ -41,6 +44,13 @@ STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.
 OFF_FLAG = os.path.join(STATE, "off")
 # iio-sensor-proxy orientation -> Hyprland monitor transform (0 normal, 1 = 90, 2 = 180, 3 = 270)
 TRANSFORM = {"normal": 0, "left-up": 1, "bottom-up": 2, "right-up": 3}
+# The internal panels a convertible has; an external monitor keeps its orientation.
+INTERNAL_OUTPUT = re.compile(r"^(eDP|LVDS|DSI|DPI)-\d+", re.I)
+
+
+def env_true(name):
+    """A switch, with the spellings people actually put in an env file: unset/0/false/no/off are off."""
+    return os.environ.get(name, "").strip().lower() not in ("", "0", "false", "no", "off")
 
 
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "autorotate")
@@ -106,7 +116,7 @@ def set_enabled(on):
 
 def tablet_mode():
     """True / False from the tablet-mode switch; None when there is none (then rotation is always allowed)."""
-    if os.environ.get("AUTOROTATE_ALWAYS"):
+    if env_true("AUTOROTATE_ALWAYS"):
         return None
     try:
         devices = open("/proc/bus/input/devices").read()
@@ -145,25 +155,58 @@ def real_mode(m):
 
 class Hyprland:
     def __init__(self):
-        # Hyprland with a Lua config answers "unknown request" to the old `keyword` command
-        self.lua = "unknown request" in run("hyprctl", "keyword", "monitor", "")
+        # 0.57 answers only `eval`; `keyword` is rejected yet still exits 0, and the message it prints differs between builds.
+        # Probe for the write path that works instead of matching one of those messages.
+        self.lua = run("hyprctl", "eval", "return 0").strip() == "ok"
+
+    @staticmethod
+    def _write(*args):
+        """Exactly `ok` is a successful write. hyprctl exits 0 for a rejected one, so its exit status is not evidence."""
+        return run("hyprctl", *args).strip() == "ok"
+
+    @staticmethod
+    def outputs():
+        """The outputs to rotate: the internal panel by default, so an external monitor is left alone.
+        AUTOROTATE_OUTPUT=name[,name] picks outputs explicitly; an unrecognised panel name falls back to all of them."""
+        try:
+            monitors = json.loads(run("hyprctl", "monitors", "-j") or "[]")
+        except ValueError:
+            return []
+        picked = [n.strip() for n in os.environ.get("AUTOROTATE_OUTPUT", "").split(",") if n.strip()]
+        if picked:
+            return [m for m in monitors if m.get("name") in picked]
+        internal = [m for m in monitors if INTERNAL_OUTPUT.match(m.get("name", ""))]
+        return internal or monitors
 
     def apply(self, t):
-        for m in json.loads(run("hyprctl", "monitors", "-j") or "[]"):
+        targets = self.outputs()
+        if not targets:
+            return False                                       # Hyprland is restarting: nothing to apply to yet
+        for m in targets:
             mode, pos = real_mode(m), f"{m['x']}x{m['y']}"
             if self.lua:
-                run("hyprctl", "eval", f'hl.monitor({{output="{m["name"]}", mode="{mode}", position="{pos}", scale={m["scale"]}, transform={t}}})')
+                code = "hl.monitor({ output = %s, mode = %s, position = %s, scale = %s, transform = %d })" % (
+                    json.dumps(m["name"]), json.dumps(mode), json.dumps(pos), json.dumps(str(m["scale"])), t)
+                ok = self._write("eval", code)
             else:
-                run("hyprctl", "keyword", "monitor", f"{m['name']},{mode},{pos},{m['scale']},transform,{t}")
-        devices = json.loads(run("hyprctl", "devices", "-j") or "{}")
+                ok = self._write("keyword", "monitor", f"{m['name']},{mode},{pos},{m['scale']},transform,{t}")
+            if not ok:
+                return False
+        try:
+            devices = json.loads(run("hyprctl", "devices", "-j") or "{}")
+        except ValueError:
+            return False
         for dev in devices.get("touch", []) + devices.get("tablets", []):
             name = dev.get("name")
             if not name or "pad" in name.lower():            # the pen's button pad has no coordinates to rotate
                 continue
             if self.lua:
-                run("hyprctl", "eval", f'hl.device({{name="{name}", transform={t}}})')
+                ok = self._write("eval", "hl.device({ name = %s, transform = %d })" % (json.dumps(name), t))
             else:
-                run("hyprctl", "keyword", f"device[{name}]:transform", str(t))
+                ok = self._write("keyword", f"device[{name}]:transform", str(t))
+            if not ok:
+                return False
+        return True
 
 
 class DirectAccel:
@@ -172,7 +215,7 @@ class DirectAccel:
     CENTRE = {0: 0, 1: 90, 2: 180, 3: -90}                    # angle of gravity seen in the screen plane per orientation (see TRANSFORM)
 
     def __init__(self):
-        self.dir = None if os.environ.get("AUTOROTATE_USE_PROXY") else next(     # AUTOROTATE_USE_PROXY=1: always use iio-sensor-proxy
+        self.dir = None if env_true("AUTOROTATE_USE_PROXY") else next(          # AUTOROTATE_USE_PROXY=1: always use iio-sensor-proxy
             (d for d in sorted(glob.glob(os.environ.get("AUTOROTATE_IIO_GLOB", "/sys/bus/iio/devices/iio:device*")))
              if all(os.path.exists(f"{d}/in_accel_{a}_raw") for a in "xyz")), None)
         if not self.dir:
@@ -267,7 +310,8 @@ def daemon():
             print("autorotate: iio-sensor-proxy is not installed", file=sys.stderr)
             return 1
         source = SensorProxy()
-    applied = None
+    applied, retry_at = None, 0.0
+    retry = float(os.environ.get("AUTOROTATE_RETRY", "5"))
     while not getattr(source, "no_sensor", False):
         # State-driven, so folding into tablet mode or switching rotation back on rotates at once, not at the next sensor event:
         # off = the screen stays as it is; laptop mode = upright; tablet / tent mode = follow the sensor.
@@ -278,9 +322,12 @@ def daemon():
             else:
                 want = source.poll()
                 delay = 0.05 if isinstance(source, DirectAccel) else 0.15      # sample fast only while rotation can happen
-            if want is not None and want != applied and not (applied is None and want == 0):
-                hypr.apply(want)
-                applied = want
+            if want is not None and want != applied and not (applied is None and want == 0) and time.time() >= retry_at:
+                if hypr.apply(want):
+                    applied = want
+                else:
+                    retry_at = time.time() + retry             # Hyprland is restarting or refused it: back off, then try again
+                    print("autorotate: Hyprland rejected the rotation; retrying", file=sys.stderr)
             elif applied is None and want is not None:
                 applied = want
         time.sleep(delay)

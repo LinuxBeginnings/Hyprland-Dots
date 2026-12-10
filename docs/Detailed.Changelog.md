@@ -484,6 +484,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - Opt-in: `copy.sh` enables it on a Lenovo Yoga, otherwise asks (default No);
     `--autorotate` / `--no-autorotate` answer it up front
   - Runs as the `autorotate.service` user unit and finds the running Hyprland itself
+  - Only the internal panel rotates when an external monitor is attached;
+    `AUTOROTATE_OUTPUT` names the outputs to rotate instead
+  - Every write is checked for Hyprland's `ok` reply and retried, so a rejected
+    rotation is never reported as applied
   - `AutoRotate.py toggle` freezes and resumes rotation
 - Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
   - Opening a video fullscreen blanked the display for 5+ seconds on 2K+ panels
