@@ -10,6 +10,7 @@
 #
 #   AutoRotate-diags.sh                collect into ~/Documents/AutoRotate-<datetime>.log
 #   AutoRotate-diags.sh --rotate-test  also turn the panel through 0/90/180/270 and back
+#   AutoRotate-diags.sh --sample 10    also record the accelerometer while the device is turned
 #
 # It records the Hyprland write path (eval vs keyword), the opt-in and freeze
 # state, the service, the accelerometer (including its udev ACCEL_MOUNT_MATRIX)
@@ -24,28 +25,43 @@ set -uo pipefail
 SELF="${0##*/}"
 VERSION=1
 ROTATE_TEST=0
+SAMPLE_SECONDS=0
 
 usage() {
   cat <<EOF
-Usage: $SELF [--rotate-test] [--help]
+Usage: $SELF [--rotate-test] [--sample SECONDS] [--help]
 
 Collects auto-rotation diagnostics into \$HOME/Documents/AutoRotate-<datetime>.log
 (override the directory with AUTOROTATE_DIAGS_DIR).
 
-  --rotate-test   After the report, rotate the internal panel through 0, 90,
-                  180 and 270 degrees, then put it back the way it was.
-                  Briefly turns the screen; nothing else is changed.
-  -h, --help      Show this message.
+  --rotate-test     After the report, rotate the internal panel through 0, 90,
+                    180 and 270 degrees, then put it back the way it was.
+                    Briefly turns the screen; nothing else is changed.
+  --sample SECONDS  After the report, record the accelerometer for that long
+                    while you turn the device through its four positions, then
+                    print the mean vector per orientation and the angle the
+                    axis map expects. Read-only, but needs you at the device.
+  -h, --help        Show this message.
 
 Sections: session and distro, Hyprland monitors/devices, the opt-in and freeze
 state, the user service, the accelerometer and tablet switch, dependencies, the
-test suite, and the journal. Missing tools are reported as missing.
+test suite, the journal, and the optional rotation/sample tests above.
+Missing tools are reported as missing.
 EOF
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --rotate-test) ROTATE_TEST=1 ;;
+    --sample)
+      if [ $# -lt 2 ]; then
+        printf '%s: --sample needs a number of seconds\n' "$SELF" >&2
+        exit 2
+      fi
+      SAMPLE_SECONDS="$2"
+      shift
+      ;;
+    --sample=*) SAMPLE_SECONDS="${1#*=}" ;;
     -h | --help) usage; exit 0 ;;
     *)
       printf '%s: unknown option %s (try --help)\n' "$SELF" "$1" >&2
@@ -54,6 +70,14 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+
+case "$SAMPLE_SECONDS" in
+  '' | *[!0-9]*)
+    printf '%s: --sample wants whole seconds, got %s\n' "$SELF" "$SAMPLE_SECONDS" >&2
+    exit 2
+    ;;
+esac
+[ "$SAMPLE_SECONDS" -gt 120 ] && SAMPLE_SECONDS=120
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
@@ -361,6 +385,84 @@ print("final monitors:")
 print(json.dumps([{"name": m["name"], "transform": m.get("transform", 0),
                    "width": m.get("width"), "height": m.get("height"),
                    "refreshRate": m.get("refreshRate")} for m in ar.Hyprland.outputs()], indent=2))
+PY
+fi
+
+section "Sensor sample"
+if [ "$SAMPLE_SECONDS" -lt 1 ]; then
+  note "not run (pass --sample <seconds> and turn the device through left, right, upside down and flat)"
+elif [ ! -f "$ROTATE" ]; then
+  note "cannot run: AutoRotate.py not found"
+elif ! have python3; then
+  note "cannot run: python3 is not available"
+else
+  printf '\n$ sampling the accelerometer for %ss; turn the device now\n' "$SAMPLE_SECONDS"
+  python3 - "$ROTATE" "$SAMPLE_SECONDS" <<'PY' 2>&1
+import importlib.util, math, sys, time
+from collections import Counter
+
+# Import AutoRotate.py itself, so the sample uses the channel, scale, mount
+# matrix and smoothing the daemon uses. Reading only: nothing is written.
+seconds = float(sys.argv[2])
+spec = importlib.util.spec_from_file_location("autorotate_module", sys.argv[1])
+ar = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ar)
+
+src = ar.DirectAccel()
+if not src.dir:
+    print("no accelerometer that this user can read: no in_accel_* channels in sysfs")
+    print("(if iio-sensor-proxy is the only reader here, AUTOROTATE_USE_PROXY=1 uses monitor-sensor")
+    print(" instead; it reports an orientation and no raw vectors, so nothing can be sampled)")
+    raise SystemExit(0)
+print(f"sensor: {src.dir} (in_accel_*_{src.channel}, scale {src.scale})")
+print(f"mount matrix: {src.matrix}")
+print("t(s)      x       y       z      |g|  sector")
+
+rows = []
+rate = 20.0
+start = time.monotonic()
+next_print = 0.0
+while True:
+    now = time.monotonic() - start
+    if now >= seconds:
+        break
+    v = src.read()                 # gravity, already through ACCEL_MOUNT_MATRIX
+    sector = src.poll()            # what the daemon would apply right now
+    if v is not None:
+        rows.append((v, sector))
+        if now >= next_print:
+            x, y, z = v
+            print(f"{now:5.2f}  {x:+7.2f} {y:+7.2f} {z:+7.2f} {math.sqrt(x * x + y * y + z * z):5.2f}  {sector}")
+            next_print = now + 0.5
+    time.sleep(1.0 / rate)
+
+if not rows:
+    print("no samples: the sensor files could not be read")
+    raise SystemExit(0)
+
+print(f"\nsamples: {len(rows)} in {seconds:.0f}s")
+seen = Counter(s for _, s in rows)
+print("sector counts: " + "  ".join(f"{k}={seen[k]}" for k in sorted(seen) if k is not None))
+for axis, i in (("x", 0), ("y", 1), ("z", 2)):
+    vals = [v[i] for v, _ in rows]
+    print(f"  {axis}: min {min(vals):+.2f}  max {max(vals):+.2f}  mean {sum(vals) / len(vals):+.2f}")
+
+print("\nper sector: mean vector, the angle gravity makes, and the angle CENTRE expects:")
+for sector in sorted(k for k in seen if k is not None):
+    vals = [v for v, s in rows if s == sector]
+    mx = sum(v[0] for v in vals) / len(vals)
+    my = sum(v[1] for v in vals) / len(vals)
+    mz = sum(v[2] for v in vals) / len(vals)
+    angle = math.degrees(math.atan2(mx, -my)) if math.hypot(mx, my) else float("nan")
+    print(f"  sector {sector}: x={mx:+.2f} y={my:+.2f} z={mz:+.2f}  "
+          f"measured {angle:+7.1f}deg  CENTRE {ar.DirectAccel.CENTRE[sector]:+d}deg  (n={len(vals)})")
+
+if len([k for k in seen if k is not None]) <= 1:
+    print("\nnote: only one orientation was reached. If the device really was turned, the axes or")
+    print("ACCEL_MOUNT_MATRIX are wrong for this model, or the sensor is mounted differently.")
+else:
+    print("\nA sector whose measured angle is far from its CENTRE, or a sector reached while the")
+    print("device is somewhere else, is the axis mapping: CENTRE or ACCEL_MOUNT_MATRIX.")
 PY
 fi
 

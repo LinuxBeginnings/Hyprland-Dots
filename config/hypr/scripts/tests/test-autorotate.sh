@@ -318,6 +318,24 @@ n=$(grep -c 'hl.monitor' "$WORK/calls" 2>/dev/null || true)
 (( n >= 5 )) || { ok=0; fail "the panel was written ${n:-0} time(s), expected at least 5"; }
 (( ok )) && pass_msg
 
+it "diags: --sample records the sensor and reports the per-sector math"
+reset; pose 0 -9 -2
+DIAG_HOME3="$WORK/diag-home-sample"
+rm -rf "$DIAG_HOME3"; mkdir -p "$DIAG_HOME3"
+AUTOROTATE_DIAGS_SELFTEST=0 AUTOROTATE_IIO_GLOB="$WORK/iio/dev*" HOME="$DIAG_HOME3" \
+  XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/state" PATH="$WORK/bin:$PATH" \
+  bash "$HERE/../AutoRotate-diags.sh" --sample 1 >/dev/null 2>&1
+s_log=$(find "$DIAG_HOME3/Documents" -maxdepth 1 -name 'AutoRotate-*.log' 2>/dev/null | head -n 1)
+ok=1
+[ -f "$s_log" ] || { ok=0; fail "no log was written"; }
+for want in 'sensor: ' 'mount matrix:' 'samples: ' 'sector counts:' 'per sector:' 'CENTRE '; do
+  grep -qF -- "$want" "$s_log" 2>/dev/null || { ok=0; fail "the sample log is missing '$want'"; }
+done
+# The fake sensor has to be the one read, not whatever the host exposes.
+grep -qF 'no accelerometer that this user can read' "$s_log" 2>/dev/null \
+  && { ok=0; fail "the fake sensor was not used"; }
+(( ok )) && pass_msg
+
 it "proxy fallback: a missing stdbuf is reported, not raised"
 # A PATH with the fakes and nothing else, so `stdbuf` is genuinely absent while
 # `hyprctl` and `monitor-sensor` are found. AUTOROTATE_USE_PROXY forces the fallback.

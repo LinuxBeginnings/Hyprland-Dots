@@ -520,6 +520,9 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - Runs `tests/test-autorotate.sh` (no hardware needed) and appends 100 journal lines
   - `--rotate-test` turns the panel through 0/90/180/270 and back through
     `AutoRotate.py` itself, so mode, position and scale follow the daemon's path
+  - `--sample <seconds>` records the accelerometer while the device is turned
+    through its positions, with per-sector mean vectors and the angle `CENTRE`
+    expects, which is what separates an axis-sign bug from a mount-matrix one
   - `AUTOROTATE_DIAGS_DIR` moves the log; `AUTOROTATE_DIAGS_SELFTEST=0` skips the suite
 - Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
   - Opening a video fullscreen blanked the display for 5+ seconds on 2K+ panels
