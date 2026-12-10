@@ -287,7 +287,18 @@ fi
 # A PATH without lnav, so the editor branch is reached on a host that has it
 # installed as well as on one that does not.
 mkdir -p "$WORK/nolnav"
-ln -sf /usr/bin/* "$WORK/nolnav/" 2>/dev/null
+# Built from every directory on PATH, not /usr/bin: NixOS has no /usr/bin, so a
+# copy of that glob leaves the script without mktemp, date and the rest and the
+# viewer path dies before it can fall back to the editor.
+old_ifs=$IFS
+IFS=:
+for dir in $PATH; do
+  [ -d "$dir" ] || continue
+  for f in "$dir"/*; do
+    [ -f "$f" ] && [ -x "$f" ] && ln -sf "$f" "$WORK/nolnav/" 2>/dev/null
+  done
+done
+IFS=$old_ifs
 rm -f "$WORK/nolnav/lnav" "$WORK/nolnav/docker" "$WORK/nolnav/kitty" "$WORK/nolnav/myedit"
 ln -sf "$WORK/bin/docker" "$WORK/bin/kitty" "$WORK/bin/myedit" "$WORK/bin/notify-send" "$WORK/nolnav/"
 it "container logs use \$EDITOR when it is the chosen viewer"

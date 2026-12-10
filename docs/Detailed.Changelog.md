@@ -6,6 +6,13 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- Test suites no longer hardcode `/bin/true` or `/usr/bin` — `test-monitor-watcher.sh`, `test-qs-network.sh`
+  - NixOS provides neither `/bin/true` nor `/usr/bin`, so two suites failed on it and on nothing else
+  - `test-monitor-watcher.sh` named `/bin/true` as its always-matching `pgrep`; it passes `true` instead
+  - `test-qs-network.sh` built its lnav-free `PATH` by copying `/usr/bin/*`, which links nothing on NixOS and leaves the script without `mktemp` and `date`; it now links every directory on `PATH`
+  - Effect: `run-all.sh` reports 1189 checks, 0 failed on a NixOS host that previously reported 2 failed
+  - `test-monitor-watcher.sh` and `test-qs-network.sh` pass in full
+
 - Butterpal extraction failures now notify and log details before fallback — `WallustSwww.sh`, `WallustConfig.sh`
   - `butterpal --json` errors were redirected to `/dev/null` leaving no diagnostic record
   - A failed Butterpal extraction now captures stderr to `~/.cache/butterpal/butterpal.log`
