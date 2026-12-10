@@ -6,13 +6,20 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- The sensor-proxy fallback reports a missing `stdbuf` instead of crashing — `AutoRotate.py`
+  - `SensorProxy` started `stdbuf -oL monitor-sensor --accel` without a guard
+  - A host without coreutils' `stdbuf` got a `FileNotFoundError` traceback in
+    `journalctl` instead of a message, and the daemon had already given up
+  - `stdbuf` is checked before the `Popen`, and an `OSError` is reported the same way
+  - Only reached when the direct sysfs read finds no accelerometer channels
+  - `tests/test-autorotate.sh` runs the proxy path with `stdbuf` off `PATH`
+
 - Test suites no longer hardcode `/bin/true` or `/usr/bin` — `test-monitor-watcher.sh`, `test-qs-network.sh`
   - NixOS provides neither `/bin/true` nor `/usr/bin`, so two suites failed on it and on nothing else
   - `test-monitor-watcher.sh` named `/bin/true` as its always-matching `pgrep`; it passes `true` instead
   - `test-qs-network.sh` built its lnav-free `PATH` by copying `/usr/bin/*`, which links nothing on NixOS and leaves the script without `mktemp` and `date`; it now links every directory on `PATH`
   - Effect: `run-all.sh` reports 1189 checks, 0 failed on a NixOS host that previously reported 2 failed
   - `test-monitor-watcher.sh` and `test-qs-network.sh` pass in full
-
 - Butterpal extraction failures now notify and log details before fallback — `WallustSwww.sh`, `WallustConfig.sh`
   - `butterpal --json` errors were redirected to `/dev/null` leaving no diagnostic record
   - A failed Butterpal extraction now captures stderr to `~/.cache/butterpal/butterpal.log`
@@ -484,6 +491,45 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Optional screen auto-rotation for convertibles and tablets — `AutoRotate.py`, `autorotate.service`, `copy.sh`
+  - Screen, touchscreen and pen turn together; on laptops with a tablet-mode
+    switch (Lenovo Yoga) only in tablet and tent mode
+  - Reads the accelerometer directly from sysfs (`*_raw`, or the already-scaled
+    `*_input` channels on sensors that have no raw ones); `iio-sensor-proxy` is the fallback
+  - Opt-in: `copy.sh` asks on a Lenovo Yoga with Yes as the default, otherwise
+    with No; `--autorotate` / `--no-autorotate` answer it up front, and
+    `--no-autorotate` disables an existing unit on an upgrade
+  - Runs as the `autorotate.service` user unit and finds the running Hyprland itself
+  - A Waybar toggle in the laptop group and `SUPER ALT T` freeze or resume
+    rotation; the Waybar module stays hidden until the opt-in exists
+  - The Control Center's Toggles page reports the state and switches it, reading
+    the opt-in and state files rather than starting the daemon
+  - Only the internal panel rotates when an external monitor is attached;
+    `AUTOROTATE_OUTPUT` names the outputs to rotate instead
+  - Every write is checked for Hyprland's `ok` reply and retried, so a rejected
+    rotation is never reported as applied
+  - `AutoRotate.py toggle` freezes and resumes rotation
+
+- Auto-rotation diagnostics gather hardware, state and logs into one file — `AutoRotate-diags.sh`
+  - Writes `~/Documents/AutoRotate-<datetime>.log` and creates the directory if it is missing
+  - Records the Hyprland write path (`eval` vs `keyword`), monitors, devices,
+    the opt-in and freeze state, the daemon and the user service
+  - Dumps every IIO accelerometer channel with its `ACCEL_MOUNT_MATRIX`, the
+    tablet/switches input block and the live `SW_TABLET_MODE` bits
+  - Reports missing dependencies instead of failing, and skips access it does not have
+  - Runs `tests/test-autorotate.sh` (no hardware needed) and appends 100 journal lines
+  - `--rotate-test` turns the panel through 0/90/180/270 and back through
+    `AutoRotate.py` itself, so mode, position and scale follow the daemon's path
+  - `--sample <seconds>` records the accelerometer while the device is turned
+    through its positions, with per-sector mean vectors and the angle `CENTRE`
+    expects, which is what separates an axis-sign bug from a mount-matrix one
+  - `AUTOROTATE_DIAGS_DIR` moves the log; `AUTOROTATE_DIAGS_SELFTEST=0` skips the suite
+
+- Both user guides gain a "When something goes wrong" table — `KoolDots-UserGuide.md`, `KoolDots-UserGuide.es.md`
+  - Section 10 in English and Spanish, with its table of contents entry
+  - The first row is `AutoRotate-diags.sh` (and `--sample`), the one that needs a log for triage
+  - The rest point at `hyprctl configerrors`, the keybind search, the Waybar restart and the upgrade HOWTO
+  - Until now the guides only linked the per-topic HOWTOs and had no place to look when something failed
 - Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
   - Opening a video fullscreen blanked the display for 5+ seconds on 2K+ panels
   - Nothing crashed: the display was renegotiating its picture mode

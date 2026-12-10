@@ -192,6 +192,7 @@ run_engine() {
       KOOLDOTS_ENGINE_PY="$SCRIPT_DIR/KoolSettingsEngine.py" \
       KOOLDOTS_BACKUP_DIR="$STATE/hypr/backups" \
       KOOLDOTS_ERROR_LOG="$STATE/hypr/kooldots-settings-errors.log" \
+      XDG_CONFIG_HOME="$INST/.config" \
       XDG_STATE_HOME="$STATE" \
       bash "$ENGINE" "$@"
 }
@@ -458,5 +459,56 @@ toggles_json=$(run_engine get-toggles)
 assert_contains "$toggles_json" '"clock_format":' "clock_format missing"
 assert_contains "$toggles_json" '"game_mode":' "game_mode missing"
 assert_contains "$toggles_json" '"weather_units":' "weather_units missing" && pass_msg
+
+it "get-toggles reads the auto-rotation opt-in"
+mkdir -p "$INST/autorotate"; touch "$INST/autorotate/enabled"
+toggles_json=$(run_engine get-toggles)
+rm -f "$INST/autorotate/enabled"
+assert_contains "$toggles_json" '"autorotate_installed": true' "installed opt-in not reported"
+assert_contains "$toggles_json" '"autorotate_enabled": true' "auto-rotation should default to on" && pass_msg
+
+it "set-toggle autorotate refuses when it is not installed"
+auto_out=$(run_engine set-toggle autorotate)
+assert_contains "$auto_out" '"toggled": false' "toggled without the opt-in"
+assert_contains "$auto_out" 'not enabled' "the reason is missing" && pass_msg
+
+# --- 13. Control Center Wiring -------------------------------------------------
+# The QML switchboard and this engine are two files that have to agree, and
+# neither breaks loudly when they drift: a card whose setToggle() name has no
+# case in set_toggle() does nothing when clicked, and a card reading a key
+# get-toggles does not report renders as blank or "Inactive". Relative on
+# purpose, so it resolves in a checkout and in an installed copy.
+CONTROL_CENTER="$(cd -- "$HERE/../../../quickshell/control-center" 2>/dev/null && pwd || true)"
+TOGGLES_QML="$CONTROL_CENTER/views/TogglesView.qml"
+
+if [ -n "$CONTROL_CENTER" ] && [ -f "$TOGGLES_QML" ]; then
+  it "every toggle the Control Center offers is handled by set-toggle"
+  unhandled=""
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    grep -qE "^[[:space:]]*${name}\)" "$ENGINE" || unhandled="$unhandled $name"
+  done < <(grep -oE 'backend\.setToggle\("[a-z_]+"\)' "$TOGGLES_QML" \
+             | sed -E 's/.*\("([a-z_]+)"\)/\1/' | sort -u)
+  if [ -n "$unhandled" ]; then
+    fail "TogglesView.qml calls set-toggle for names the engine ignores:$unhandled"
+  else
+    pass_msg
+  fi
+
+  it "every toggle state the Control Center reads is reported by get-toggles"
+  toggles_live=$(run_engine get-toggles)
+  unreported=""
+  while IFS= read -r key; do
+    [ -n "$key" ] || continue
+    [[ $toggles_live == *"\"$key\":"* ]] || unreported="$unreported $key"
+  done < <(grep -oE 'backend\.toggles\.[a-z_]+' "$TOGGLES_QML" | sed 's/.*\.//' | sort -u)
+  if [ -n "$unreported" ]; then
+    fail "TogglesView.qml reads keys get-toggles never reports:$unreported"
+  else
+    pass_msg
+  fi
+else
+  printf 'skip Control Center wiring checks (control-center not found)\n'
+fi
 
 summary "test-control-center-engine"

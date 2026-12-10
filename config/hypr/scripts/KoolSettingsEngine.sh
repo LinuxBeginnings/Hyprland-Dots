@@ -634,6 +634,15 @@ set_toggle() {
         printf '{"toggled": true, "name": "wobble"}\n'
       fi
       ;;
+    autorotate)
+      if [[ -x "$SCRIPTS_DIR/AutoRotateToggle.sh" ]]; then
+        if "$SCRIPTS_DIR/AutoRotateToggle.sh" toggle >/dev/null 2>&1; then
+          printf '{"toggled": true, "name": "autorotate"}\n'
+        else
+          printf '{"toggled": false, "error": "Auto-rotation is not enabled on this computer"}\n'
+        fi
+      fi
+      ;;
     *)
       printf '{"toggled": false, "error": "Unknown toggle"}\n'
       ;;

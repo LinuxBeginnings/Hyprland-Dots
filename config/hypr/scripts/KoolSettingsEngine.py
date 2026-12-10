@@ -1154,6 +1154,15 @@ def _game_mode():
         return False
 
 
+def _autorotate():
+    """(installed, on) for AutoRotate.py. The opt-in file installs it; the state
+    flag freezes it. Both are read, no daemon or hyprctl call needed."""
+    config = os.path.dirname(hypr_dir())
+    installed = os.path.isfile(os.path.join(config, "autorotate", "enabled"))
+    state = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
+    return installed, installed and not os.path.exists(os.path.join(state, "autorotate", "off"))
+
+
 def cmd_toggles():
     weather = "metric"
     env = target_path("user_env.lua")
@@ -1170,11 +1179,14 @@ def cmd_toggles():
         parsed = parse_config_file(deco)
         wobble = bool(parsed.get("decoration.wobble.enabled", False))
 
+    autorotate_installed, autorotate_on = _autorotate()
     return {
         "weather_units": weather,
         "wobble_enabled": wobble,
         "clock_format": _clock_format(),
         "game_mode": _game_mode(),
+        "autorotate_installed": autorotate_installed,
+        "autorotate_enabled": autorotate_on,
     }
 
 

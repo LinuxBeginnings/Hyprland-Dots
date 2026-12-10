@@ -240,7 +240,62 @@ Item {
                 }
             }
 
-            // Toggle 5: Rainbow Borders mode menu
+            // Toggle 5: Screen auto-rotation (convertibles; hidden until installed)
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: theme ? theme.surface : "#1c1c20"
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 14
+
+                    Text {
+                        text: "⟳"
+                        font.pixelSize: 28
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Screen Auto-Rotation"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
+                        Text {
+                            text: !(backend && backend.toggles.autorotate_installed)
+                                ? "Not enabled — run copy.sh --autorotate"
+                                : (backend.toggles.autorotate_enabled ? "On — follows the device" : "Off — frozen")
+                            font.pixelSize: 11
+                            color: backend && backend.toggles.autorotate_enabled ? (theme ? theme.good : "#a6e3a1") : (theme ? theme.muted : "#888888")
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 30
+                        radius: 6
+                        opacity: backend && backend.toggles.autorotate_installed ? 1.0 : 0.5
+                        color: t6Mouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                        border.width: 1
+                        border.color: theme ? theme.accent : "#cba6f7"
+                        Text { anchors.centerIn: parent; text: "Toggle ⟳"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
+                        MouseArea {
+                            id: t6Mouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: backend && backend.toggles.autorotate_installed
+                            onClicked: {
+                                if (backend) backend.setToggle("autorotate");
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Toggle 6: Rainbow Borders mode menu
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true

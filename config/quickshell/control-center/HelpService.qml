@@ -44,7 +44,7 @@ Item {
             "title": "Quick Toggles Switchboard",
             "file": "Kool Quick Settings & Environmental Toggles",
             "summary": "Fast toggles for desktop utilities and visual modes.",
-            "description": "Switch between configuration presets without opening text files:\n\n• Waybar Weather Units: Toggle Celsius (°C) and Fahrenheit (°F).\n• Waybar Clock: Switch between 12-hour and 24-hour time.\n• Game Mode: Instantly disable blur, rounding, and animations to maximize FPS.\n• Window Wobble: Toggle live window transformation physics.\n• Rainbow Borders: Cycle border styles (Off, Original, Wallust, Gradient Flow)."
+            "description": "Switch between configuration presets without opening text files:\n\n• Waybar Weather Units: Toggle Celsius (°C) and Fahrenheit (°F).\n• Waybar Clock: Switch between 12-hour and 24-hour time.\n• Game Mode: Instantly disable blur, rounding, and animations to maximize FPS.\n• Window Wobble: Toggle live window transformation physics.\n• Screen Auto-Rotation: Freeze or resume rotation on convertibles (Yoga); hidden until it is enabled.\n• Rainbow Borders: Cycle border styles (Off, Original, Wallust, Gradient Flow)."
         },
         "monitors": {
             "title": "Monitors & Display Profiles",

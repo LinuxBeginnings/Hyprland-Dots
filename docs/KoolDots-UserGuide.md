@@ -43,6 +43,7 @@ A practical guide to the default keybindings and to the files in
 7. [Applying, checking and undoing changes](#7-applying-checking-and-undoing-changes)
 8. [The network / Bluetooth panel](#8-the-network--bluetooth-panel)
 9. [Further reading](#9-further-reading)
+10. [When something goes wrong](#10-when-something-goes-wrong)
 
 ---
 
@@ -1042,6 +1043,7 @@ Per-file HOWTOs live in `docs/`:
 | Defaults                         | [`HOWTO-user_defaults.lua.md`](./HOWTO-user_defaults.lua.md)                                                     |
 | Monitors                         | [`HOWTO-monitors.lua.md`](./HOWTO-monitors.lua.md)                                                               |
 | Display layouts                  | [`README-display-layouts.md`](../README-display-layouts.md)                                                      |
+| Screen auto-rotation             | [`HOWTO-autorotate.md`](./HOWTO-autorotate.md)                                                                   |
 | Submaps                          | [`HOWTO-Use-Submap-template.md`](./HOWTO-Use-Submap-template.md)                                                 |
 | Waybar modules and icons         | [`HOWTO-Add-New-Application-Icons-ModulesWorkspaces.md`](./HOWTO-Add-New-Application-Icons-ModulesWorkspaces.md) |
 | Themes and icons                 | [`HOWTO-Override-Theme-and-Icons.md`](./HOWTO-Override-Theme-and-Icons.md)                                       |
@@ -1058,3 +1060,17 @@ Online:
 - Changelogs: <https://github.com/LinuxBeginnings/Hyprland-Dots/wiki/Changelogs>
 - FAQ (NVIDIA): <https://github.com/LinuxBeginnings/Hyprland-Dots/wiki/FAQ_NVIDIA>
 - Hyprland's own documentation: <https://wiki.hypr.land/>
+
+---
+
+## 10. When something goes wrong
+
+| Symptom | What to run |
+| --- | --- |
+| The screen does not rotate, or turns the wrong way | `~/.config/hypr/scripts/AutoRotate-diags.sh` writes one log to `~/Documents/`; add `--sample 10` and turn the device while it records |
+| Hyprland ignored a config edit | `hyprctl configerrors` |
+| A keybind does nothing | `SUPER + SHIFT + K`, or `hyprctl binds` |
+| A Waybar module is missing or blank | `~/.config/hypr/scripts/WaybarStartup.sh --restart` |
+| An upgrade left something behind | [`HOWTO-Upgrade-Dotfiles.md`](./HOWTO-Upgrade-Dotfiles.md) |
+
+Every HOWTO in [Further reading](#9-further-reading) ends with its own troubleshooting section.
