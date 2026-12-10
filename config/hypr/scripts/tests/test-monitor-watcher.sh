@@ -547,7 +547,10 @@ pass_msg
 
 it "a running nwg-displays counts as paused"
 # Launched by the user it leaves no pause file behind, so it is found by name.
-st=$(run_watcher events-burst.txt "MW_NWG_PROC=nwg-displays" "MW_PGREP=/bin/true")
+# The fake pgrep has to answer "running" for any name. /bin/true is not a
+# thing on NixOS (no /bin, only /nix/store), so name the PATH lookup instead:
+# `true -x <name>` still exits 0, which is what a match looks like here.
+st=$(run_watcher events-burst.txt "MW_NWG_PROC=nwg-displays" "MW_PGREP=true")
 assert_status 0 "$st" "watcher exit"
 [[ $(profile_calls) == 0 ]] || fail "expected no calls while nwg-displays runs, got $(profile_calls)"
 assert_contains "$SANDBOX/watcher.log" "nwg-displays is running" && pass_msg

@@ -6,6 +6,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- Test suites no longer hardcode `/bin/true` or `/usr/bin` — `test-monitor-watcher.sh`, `test-qs-network.sh`
+
 - Butterpal extraction failures now notify and log details before fallback — `WallustSwww.sh`, `WallustConfig.sh`
 
 - The clipmanager test suite no longer hangs on inherited terminal stdin — tests/test-clipmanager-keybinds.sh
