@@ -192,6 +192,7 @@ run_engine() {
       KOOLDOTS_ENGINE_PY="$SCRIPT_DIR/KoolSettingsEngine.py" \
       KOOLDOTS_BACKUP_DIR="$STATE/hypr/backups" \
       KOOLDOTS_ERROR_LOG="$STATE/hypr/kooldots-settings-errors.log" \
+      XDG_CONFIG_HOME="$INST/.config" \
       XDG_STATE_HOME="$STATE" \
       bash "$ENGINE" "$@"
 }
@@ -458,5 +459,17 @@ toggles_json=$(run_engine get-toggles)
 assert_contains "$toggles_json" '"clock_format":' "clock_format missing"
 assert_contains "$toggles_json" '"game_mode":' "game_mode missing"
 assert_contains "$toggles_json" '"weather_units":' "weather_units missing" && pass_msg
+
+it "get-toggles reads the auto-rotation opt-in"
+mkdir -p "$INST/autorotate"; touch "$INST/autorotate/enabled"
+toggles_json=$(run_engine get-toggles)
+rm -f "$INST/autorotate/enabled"
+assert_contains "$toggles_json" '"autorotate_installed": true' "installed opt-in not reported"
+assert_contains "$toggles_json" '"autorotate_enabled": true' "auto-rotation should default to on" && pass_msg
+
+it "set-toggle autorotate refuses when it is not installed"
+auto_out=$(run_engine set-toggle autorotate)
+assert_contains "$auto_out" '"toggled": false' "toggled without the opt-in"
+assert_contains "$auto_out" 'not enabled' "the reason is missing" && pass_msg
 
 summary "test-control-center-engine"

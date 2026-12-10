@@ -215,15 +215,24 @@ class DirectAccel:
     CENTRE = {0: 0, 1: 90, 2: 180, 3: -90}                    # angle of gravity seen in the screen plane per orientation (see TRANSFORM)
 
     def __init__(self):
-        self.dir = None if env_true("AUTOROTATE_USE_PROXY") else next(          # AUTOROTATE_USE_PROXY=1: always use iio-sensor-proxy
-            (d for d in sorted(glob.glob(os.environ.get("AUTOROTATE_IIO_GLOB", "/sys/bus/iio/devices/iio:device*")))
-             if all(os.path.exists(f"{d}/in_accel_{a}_raw") for a in "xyz")), None)
+        self.dir, self.channel, self.scale = None, None, 1.0
+        if not env_true("AUTOROTATE_USE_PROXY"):                              # AUTOROTATE_USE_PROXY=1: always use iio-sensor-proxy
+            for d in sorted(glob.glob(os.environ.get("AUTOROTATE_IIO_GLOB", "/sys/bus/iio/devices/iio:device*"))):
+                # `*_raw` is what most sensors expose and needs in_accel_scale; a few expose only
+                # `*_input`, which the kernel already scaled. Prefer raw, fall back to input.
+                for channel in ("raw", "input"):
+                    if all(os.path.exists(f"{d}/in_accel_{a}_{channel}") for a in "xyz"):
+                        self.dir, self.channel = d, channel
+                        break
+                if self.dir:
+                    break
         if not self.dir:
             return
-        try:
-            self.scale = float(open(f"{self.dir}/in_accel_scale").read())
-        except (OSError, ValueError):
-            self.scale = 1.0
+        if self.channel == "raw":
+            try:
+                self.scale = float(open(f"{self.dir}/in_accel_scale").read())
+            except (OSError, ValueError):
+                self.scale = 1.0
         self.matrix = [1, 0, 0, 0, 1, 0, 0, 0, 1]             # how the sensor is mounted (udev ACCEL_MOUNT_MATRIX), identity when unset
         m = re.search(r"ACCEL_MOUNT_MATRIX=(.*)", run("udevadm", "info", "-q", "property", "-p", self.dir.replace("/sys", "", 1)))
         if m:
@@ -237,7 +246,7 @@ class DirectAccel:
 
     def read(self):
         try:
-            raw = [int(open(f"{self.dir}/in_accel_{a}_raw").read()) * self.scale for a in "xyz"]
+            raw = [float(open(f"{self.dir}/in_accel_{a}_{self.channel}").read()) * self.scale for a in "xyz"]
         except (OSError, ValueError):
             return None
         mx = self.matrix

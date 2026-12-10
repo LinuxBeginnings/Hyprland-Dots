@@ -1042,6 +1042,7 @@ Per-file HOWTOs live in `docs/`:
 | Defaults                         | [`HOWTO-user_defaults.lua.md`](./HOWTO-user_defaults.lua.md)                                                     |
 | Monitors                         | [`HOWTO-monitors.lua.md`](./HOWTO-monitors.lua.md)                                                               |
 | Display layouts                  | [`README-display-layouts.md`](../README-display-layouts.md)                                                      |
+| Screen auto-rotation             | [`HOWTO-autorotate.md`](./HOWTO-autorotate.md)                                                                   |
 | Submaps                          | [`HOWTO-Use-Submap-template.md`](./HOWTO-Use-Submap-template.md)                                                 |
 | Waybar modules and icons         | [`HOWTO-Add-New-Application-Icons-ModulesWorkspaces.md`](./HOWTO-Add-New-Application-Icons-ModulesWorkspaces.md) |
 | Themes and icons                 | [`HOWTO-Override-Theme-and-Icons.md`](./HOWTO-Override-Theme-and-Icons.md)                                       |

@@ -1074,6 +1074,7 @@ Las guías HOWTO por archivo están en `docs/`:
 | Valores predeterminados                | [`HOWTO-user_defaults.lua.md`](./HOWTO-user_defaults.lua.md)                                                     |
 | Monitores                              | [`HOWTO-monitors.lua.md`](./HOWTO-monitors.lua.md)                                                               |
 | Disposiciones de pantalla              | [`README-display-layouts.md`](../README-display-layouts.md)                                                      |
+| Rotación automática de pantalla        | [`HOWTO-autorotate.md`](./HOWTO-autorotate.md)                                                                   |
 | Submapas                               | [`HOWTO-Use-Submap-template.md`](./HOWTO-Use-Submap-template.md)                                                 |
 | Módulos e iconos de Waybar             | [`HOWTO-Add-New-Application-Icons-ModulesWorkspaces.md`](./HOWTO-Add-New-Application-Icons-ModulesWorkspaces.md) |
 | Temas e iconos                         | [`HOWTO-Override-Theme-and-Icons.md`](./HOWTO-Override-Theme-and-Icons.md)                                       |

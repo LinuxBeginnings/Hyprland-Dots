@@ -82,7 +82,7 @@ chmod +x "$WORK/bin/notify-send" "$WORK/bin/pkill"
 pose() { printf '%s' "$1" >"$WORK/iio/dev0/in_accel_x_raw"; printf '%s' "$2" >"$WORK/iio/dev0/in_accel_y_raw"; printf '%s' "$3" >"$WORK/iio/dev0/in_accel_z_raw"; }
 rot() {   # the daemon against the fakes, for $TMO seconds
   XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/state" HYPRLAND_INSTANCE_SIGNATURE=test AUTOROTATE_ALWAYS=1 \
-    AUTOROTATE_RETRY="${AUTOROTATE_RETRY:-5}" AUTOROTATE_IIO_GLOB="$WORK/iio/dev*" PATH="$WORK/bin:$PATH" \
+    AUTOROTATE_RETRY="${AUTOROTATE_RETRY:-5}" AUTOROTATE_IIO_GLOB="${AUTOROTATE_IIO_GLOB:-$WORK/iio/dev*}" PATH="$WORK/bin:$PATH" \
     timeout "${TMO:-6}" python3 -I "$ROT"
 }
 rotlegacy() {   # the same daemon against a build that only knows `keyword`
@@ -106,6 +106,15 @@ assert_contains "$WORK/calls" 'hl.device({ name = "finger", transform = 1 })' \
 
 it "rotating from a rotated state never asks for a bogus mode"
 assert_not_contains "$WORK/calls" '1080x1920' && assert_contains "$WORK/calls" 'mode = "1920x1080@60.001"' && pass_msg
+
+it "a sensor that only exposes already-scaled input channels is read too"
+mkdir -p "$WORK/ii2/dev0"
+for a in x y z; do echo 0 >"$WORK/ii2/dev0/in_accel_${a}_input"; done
+pose2() { printf '%s' "$1" >"$WORK/ii2/dev0/in_accel_x_input"; printf '%s' "$2" >"$WORK/ii2/dev0/in_accel_y_input"; printf '%s' "$3" >"$WORK/ii2/dev0/in_accel_z_input"; }
+reset; pose2 0 -9.81 -2
+( sleep 0.7; pose2 9.81 -0.1 -2; sleep 1.2 ) &
+AUTOROTATE_IIO_GLOB="$WORK/ii2/dev*" TMO=3 rot; wait
+[[ "$(transforms)" == 1 ]] && pass_msg || fail "input-only sensor produced '$(transforms)', expected 1"
 
 it "the generated Lua calls parse"
 if ! command -v luac >/dev/null 2>&1; then
