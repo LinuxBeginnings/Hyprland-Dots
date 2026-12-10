@@ -270,4 +270,70 @@ rm -f "$TOGGLE_CFG/autorotate/enabled"; : >"$WORK/notify"; : >"$WORK/pkill"
 tog toggle && fail "toggle succeeded without the opt-in"
 grep -q 'Not enabled' "$WORK/notify" && [[ ! -s "$WORK/pkill" ]] && pass_msg || fail "no notification, or Waybar was signalled"
 
+# --- diagnostics -----------------------------------------------------------------------------------
+# The suite runs the diagnostics too, so the diagnostics must not run the suite
+# back. Setting this here covers every run, including the one this suite starts.
+export AUTOROTATE_DIAGS_SELFTEST=0
+
+it "diags: writes a dated log under Documents and covers every triage section"
+DIAG_HOME="$WORK/diag-home"
+rm -rf "$DIAG_HOME"; mkdir -p "$DIAG_HOME"
+AUTOROTATE_DIAGS_SELFTEST=0 HOME="$DIAG_HOME" XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/state" \
+  PATH="$WORK/bin:$PATH" bash "$HERE/../AutoRotate-diags.sh" >/dev/null 2>&1
+# ~/Documents does not exist in a fresh HOME: the run has to create it.
+diag_log=$(find "$DIAG_HOME/Documents" -maxdepth 1 -name 'AutoRotate-*.log' 2>/dev/null | head -n 1)
+if [ ! -f "$diag_log" ]; then
+  fail "no ~/Documents/AutoRotate-*.log was written"
+else
+  ok=1
+  for want in 'auto-rotation diagnostics' '===== Auto-rotation state' \
+              '===== Accelerometer and tablet switch' '===== Summary' '===== Done' \
+              'write path:' 'opt-in ' 'eDP-1'; do
+    grep -qF -- "$want" "$diag_log" || { ok=0; fail "the log is missing '$want'"; }
+  done
+  (( ok )) && pass_msg
+fi
+
+it "diags: --help explains itself and an unknown option is refused"
+help_out=$(bash "$HERE/../AutoRotate-diags.sh" --help 2>&1); s1=$?
+bash "$HERE/../AutoRotate-diags.sh" --nonsense >/dev/null 2>&1; s2=$?
+[[ $s1 -eq 0 && $help_out == *"Usage:"* && $s2 -eq 2 ]] && pass_msg \
+  || fail "--help exited $s1 (expected 0), unknown option exited $s2 (expected 2)"
+
+it "diags: --rotate-test turns the panel and puts it back"
+reset
+DIAG_HOME2="$WORK/diag-home-rotate"
+rm -rf "$DIAG_HOME2"; mkdir -p "$DIAG_HOME2"
+AUTOROTATE_DIAGS_SELFTEST=0 AUTOROTATE_DIAGS_ROTATE_PAUSE=0 HOME="$DIAG_HOME2" \
+  XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/state" PATH="$WORK/bin:$PATH" \
+  bash "$HERE/../AutoRotate-diags.sh" --rotate-test >/dev/null 2>&1
+rot_log=$(find "$DIAG_HOME2/Documents" -maxdepth 1 -name 'AutoRotate-*.log' 2>/dev/null | head -n 1)
+ok=1
+[ -f "$rot_log" ] || { ok=0; fail "no log was written"; }
+for want in 'transform 0: ok' 'transform 1: ok' 'transform 2: ok' 'transform 3: ok' 'restore: ok'; do
+  grep -qF -- "$want" "$rot_log" 2>/dev/null || { ok=0; fail "the rotate test log is missing '$want'"; }
+done
+# Four turns plus the restore, all through AutoRotate's own write path.
+n=$(grep -c 'hl.monitor' "$WORK/calls" 2>/dev/null || true)
+(( n >= 5 )) || { ok=0; fail "the panel was written ${n:-0} time(s), expected at least 5"; }
+(( ok )) && pass_msg
+
+it "proxy fallback: a missing stdbuf is reported, not raised"
+# A PATH with the fakes and nothing else, so `stdbuf` is genuinely absent while
+# `hyprctl` and `monitor-sensor` are found. AUTOROTATE_USE_PROXY forces the fallback.
+mkdir -p "$WORK/bin-nostdbuf"
+ln -sf "$(command -v python3)" "$WORK/bin-nostdbuf/python3"
+cp "$WORK/bin/hyprctl" "$WORK/bin-nostdbuf/hyprctl"
+cat >"$WORK/bin-nostdbuf/monitor-sensor" <<'SH'
+#!/bin/sh
+sleep 5
+SH
+chmod +x "$WORK/bin-nostdbuf/monitor-sensor" "$WORK/bin-nostdbuf/hyprctl"
+tmo=$(command -v timeout)
+proxy_err=$(XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/state" HYPRLAND_INSTANCE_SIGNATURE=test \
+  AUTOROTATE_USE_PROXY=1 AUTOROTATE_IIO_GLOB="$WORK/no-such-dir/dev*" PATH="$WORK/bin-nostdbuf" \
+  "$tmo" 20 python3 -I "$ROT" 2>&1 >/dev/null); st=$?
+[[ $st -eq 0 && $proxy_err == *"stdbuf is not installed"* ]] && pass_msg \
+  || fail "proxy fallback exited $st with '$proxy_err', expected a stdbuf message and 0"
+
 summary "test-autorotate"

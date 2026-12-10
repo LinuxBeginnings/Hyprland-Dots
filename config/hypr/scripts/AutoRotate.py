@@ -281,7 +281,19 @@ class SensorProxy:
 
     def __init__(self):
         self.orientation, self.no_sensor = None, False
-        self.proc = subprocess.Popen(["stdbuf", "-oL", "monitor-sensor", "--accel"], stdout=subprocess.PIPE, text=True)
+        # stdbuf keeps monitor-sensor's lines coming while it runs; without it the
+        # output is block-buffered through the pipe and orientation would arrive
+        # seconds late or not at all. Say so instead of raising from Popen.
+        if not shutil.which("stdbuf"):
+            print("autorotate: stdbuf is not installed (coreutils): cannot read iio-sensor-proxy", file=sys.stderr)
+            self.no_sensor = True
+            return
+        try:
+            self.proc = subprocess.Popen(["stdbuf", "-oL", "monitor-sensor", "--accel"], stdout=subprocess.PIPE, text=True)
+        except OSError as exc:
+            print(f"autorotate: cannot start monitor-sensor: {exc}", file=sys.stderr)
+            self.no_sensor = True
+            return
         atexit.register(self.proc.terminate)                  # no orphaned monitor-sensor when the daemon is stopped
         threading.Thread(target=self._read, daemon=True).start()
 

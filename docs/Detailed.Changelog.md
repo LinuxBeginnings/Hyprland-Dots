@@ -6,6 +6,14 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- The sensor-proxy fallback reports a missing `stdbuf` instead of crashing — `AutoRotate.py`
+  - `SensorProxy` started `stdbuf -oL monitor-sensor --accel` without a guard
+  - A host without coreutils' `stdbuf` got a `FileNotFoundError` traceback in
+    `journalctl` instead of a message, and the daemon had already given up
+  - `stdbuf` is checked before the `Popen`, and an `OSError` is reported the same way
+  - Only reached when the direct sysfs read finds no accelerometer channels
+  - `tests/test-autorotate.sh` runs the proxy path with `stdbuf` off `PATH`
+
 - Butterpal extraction failures now notify and log details before fallback — `WallustSwww.sh`, `WallustConfig.sh`
   - `butterpal --json` errors were redirected to `/dev/null` leaving no diagnostic record
   - A failed Butterpal extraction now captures stderr to `~/.cache/butterpal/butterpal.log`
@@ -495,6 +503,18 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - Every write is checked for Hyprland's `ok` reply and retried, so a rejected
     rotation is never reported as applied
   - `AutoRotate.py toggle` freezes and resumes rotation
+
+- Auto-rotation diagnostics gather hardware, state and logs into one file — `AutoRotate-diags.sh`
+  - Writes `~/Documents/AutoRotate-<datetime>.log` and creates the directory if it is missing
+  - Records the Hyprland write path (`eval` vs `keyword`), monitors, devices,
+    the opt-in and freeze state, the daemon and the user service
+  - Dumps every IIO accelerometer channel with its `ACCEL_MOUNT_MATRIX`, the
+    tablet/switches input block and the live `SW_TABLET_MODE` bits
+  - Reports missing dependencies instead of failing, and skips access it does not have
+  - Runs `tests/test-autorotate.sh` (no hardware needed) and appends 100 journal lines
+  - `--rotate-test` turns the panel through 0/90/180/270 and back through
+    `AutoRotate.py` itself, so mode, position and scale follow the daemon's path
+  - `AUTOROTATE_DIAGS_DIR` moves the log; `AUTOROTATE_DIAGS_SELFTEST=0` skips the suite
 - Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
   - Opening a video fullscreen blanked the display for 5+ seconds on 2K+ panels
   - Nothing crashed: the display was renegotiating its picture mode

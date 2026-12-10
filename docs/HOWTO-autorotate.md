@@ -105,6 +105,12 @@ journalctl --user -u autorotate -n 50
 - **An external monitor turned too:** it should not; check `AUTOROTATE_OUTPUT`.
   Only the internal panel is rotated by default.
 
+**Reporting a problem:** run `~/.config/hypr/scripts/AutoRotate-diags.sh`. It
+writes `~/Documents/AutoRotate-<datetime>.log` with the accelerometer, the
+tablet-mode switch, the service state and the test suite, and `--rotate-test`
+turns the panel through 0/90/180/270 and back so a wrong direction is visible in
+the log. Attach that file to the issue.
+
 The accelerometer must be readable by the user. If it is not, install
 `iio-sensor-proxy` and set `AUTOROTATE_USE_PROXY=1`; the daemon then uses
 `monitor-sensor` instead of `sysfs`.

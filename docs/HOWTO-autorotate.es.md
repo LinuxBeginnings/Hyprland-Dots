@@ -105,6 +105,12 @@ journalctl --user -u autorotate -n 50
 - **También giró un monitor externo:** no debería; revisar `AUTOROTATE_OUTPUT`.
   Por defecto solo gira el panel interno.
 
+**Para informar un problema:** ejecutar `~/.config/hypr/scripts/AutoRotate-diags.sh`.
+Escribe `~/Documents/AutoRotate-<datetime>.log` con el acelerómetro, el
+interruptor de modo tablet, el estado del servicio y la suite de pruebas, y
+`--rotate-test` gira el panel por 0/90/180/270 y lo devuelve, para que una
+dirección equivocada quede en el registro. Adjuntar ese archivo al informe.
+
 El usuario debe poder leer el acelerómetro. Si no puede, instalar
 `iio-sensor-proxy` y definir `AUTOROTATE_USE_PROXY=1`; el demonio usará
 `monitor-sensor` en vez de `sysfs`.

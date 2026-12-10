@@ -6,6 +6,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- The sensor-proxy fallback reports a missing `stdbuf` instead of crashing — `AutoRotate.py`
+
 - Butterpal extraction failures now notify and log details before fallback — `WallustSwww.sh`, `WallustConfig.sh`
 
 - The clipmanager test suite no longer hangs on inherited terminal stdin — tests/test-clipmanager-keybinds.sh
@@ -140,6 +142,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 - Optional screen auto-rotation for convertibles and tablets — `AutoRotate.py`, `autorotate.service`, `copy.sh`
 - Auto-rotation toggles from Waybar and `SUPER ALT T` — `AutoRotateToggle.sh`
 - Control Center toggles screen auto-rotation — `KoolSettingsEngine.sh`, `TogglesView.qml`
+- Auto-rotation diagnostics gather hardware, state and logs into one file — `AutoRotate-diags.sh`
 - Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
 - `patches/95-fullscreen-delay-block.sh` gives old installs the delay block
 - `CTRL SHIFT W` opens the legacy wallpaper menu — `system_keybinds.lua`
