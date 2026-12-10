@@ -186,6 +186,22 @@
 	"escape": false
 },
 
+// Screen auto-rotation (convertibles). Hidden until the opt-in exists, so the
+// icon only appears on machines that run autorotate.service.
+"custom/autorotate": {
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/scripts/AutoRotateToggle.sh status",
+	"exec-if": "test -f $HOME/.config/autorotate/enabled",
+	// AutoRotateToggle.sh pushes RTMIN+10 when the state changes.
+	"signal": 10,
+	"interval": 60,
+	"format": "{text}",
+	"hide-empty-text": true,
+	"on-click": "$HOME/.config/hypr/scripts/AutoRotateToggle.sh toggle",
+	"tooltip": true,
+	"escape": false
+},
+
 "custom/lock": {
 	"format": "󰌾",
 	"on-click": "$HOME/.config/hypr/scripts/LockScreen.sh",

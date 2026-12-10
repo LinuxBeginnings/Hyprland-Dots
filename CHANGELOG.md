@@ -138,6 +138,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 ## Added:
 
 - Optional screen auto-rotation for convertibles and tablets — `AutoRotate.py`, `autorotate.service`, `copy.sh`
+- Auto-rotation toggles from Waybar and `SUPER ALT T` — `AutoRotateToggle.sh`
 - Opt-in fix for the fullscreen video delay — `Toggle-FullScreen-delay.sh`, `HOWTO-fix-fullscreen-delay.md`
 - `patches/95-fullscreen-delay-block.sh` gives old installs the delay block
 - `CTRL SHIFT W` opens the legacy wallpaper menu — `system_keybinds.lua`

@@ -481,9 +481,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - Screen, touchscreen and pen turn together; on laptops with a tablet-mode
     switch (Lenovo Yoga) only in tablet and tent mode
   - Reads the accelerometer directly from sysfs, `iio-sensor-proxy` is the fallback
-  - Opt-in: `copy.sh` enables it on a Lenovo Yoga, otherwise asks (default No);
-    `--autorotate` / `--no-autorotate` answer it up front
+  - Opt-in: `copy.sh` asks on a Lenovo Yoga with Yes as the default, otherwise
+    with No; `--autorotate` / `--no-autorotate` answer it up front, and
+    `--no-autorotate` disables an existing unit on an upgrade
   - Runs as the `autorotate.service` user unit and finds the running Hyprland itself
+  - A Waybar toggle in the laptop group and `SUPER ALT T` freeze or resume
+    rotation; the Waybar module stays hidden until the opt-in exists
   - Only the internal panel rotates when an external monitor is attached;
     `AUTOROTATE_OUTPUT` names the outputs to rotate instead
   - Every write is checked for Hyprland's `ok` reply and retried, so a rejected

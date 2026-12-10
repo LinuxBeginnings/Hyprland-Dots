@@ -19,6 +19,7 @@ HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./lib_test.sh
 source "$HERE/lib_test.sh"
 ROT="$HERE/../AutoRotate.py"
+TOGGLE="$HERE/../AutoRotateToggle.sh"
 UNIT="$HERE/../../../systemd/user/autorotate.service"
 WORK="$(mktemp -d)"; trap 'rm -rf -- "$WORK"' EXIT
 
@@ -69,6 +70,15 @@ case "$1" in
 esac
 SH
 chmod +x "$WORK/bin/hyprctl" "$WORK/bin-legacy/hyprctl"
+cat >"$WORK/bin/notify-send" <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >>"$WORK/notify"
+SH
+cat >"$WORK/bin/pkill" <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >>"$WORK/pkill"
+SH
+chmod +x "$WORK/bin/notify-send" "$WORK/bin/pkill"
 pose() { printf '%s' "$1" >"$WORK/iio/dev0/in_accel_x_raw"; printf '%s' "$2" >"$WORK/iio/dev0/in_accel_y_raw"; printf '%s' "$3" >"$WORK/iio/dev0/in_accel_z_raw"; }
 rot() {   # the daemon against the fakes, for $TMO seconds
   XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/state" HYPRLAND_INSTANCE_SIGNATURE=test AUTOROTATE_ALWAYS=1 \
@@ -167,9 +177,16 @@ source "$HERE/../../../../scripts/lib_prompts.sh"
 ask() { : >"$WORK/svc"; rm -rf "$WORK/cfg/autorotate"; PATH="$WORK/bin:$PATH" XDG_CONFIG_HOME="$WORK/cfg" AUTOROTATE_DMI_DIR="$WORK/dmi" "$@" 2>/dev/null; }
 enabled() { grep -q 'enable --now autorotate.service' "$WORK/svc" && [[ -e "$WORK/cfg/autorotate/enabled" ]]; }
 
-it "prompt: a Lenovo Yoga is enabled without asking"
-dmi LENOVO "Yoga 9 15IMH5"; AUTOROTATE="" EXPRESS_MODE=0 RUN_MODE="" ask prompt_autorotate "$WORK/log" </dev/null
-enabled && pass_msg || fail "not enabled on a Yoga"
+it "prompt: a Lenovo Yoga is asked with Yes as the default (Enter, no terminal, n)"
+dmi LENOVO "Yoga 9 15IMH5"
+ok=1
+AUTOROTATE="" EXPRESS_MODE=0 RUN_MODE="" ask prompt_autorotate "$WORK/log" <<<""
+enabled || { ok=0; fail "Enter on a Yoga did not enable it"; }
+AUTOROTATE="" EXPRESS_MODE=0 RUN_MODE="" ask prompt_autorotate "$WORK/log" </dev/null
+enabled || { ok=0; fail "no terminal on a Yoga did not enable it"; }
+AUTOROTATE="" EXPRESS_MODE=0 RUN_MODE="" ask prompt_autorotate "$WORK/log" <<<"n"
+if enabled || [[ -s "$WORK/svc" ]]; then ok=0; fail "n on a Yoga still enabled it"; fi
+(( ok )) && pass_msg
 
 it "prompt: any other computer defaults to No (Enter, no terminal, n)"
 dmi LENOVO "ThinkPad T14"
@@ -196,5 +213,52 @@ AUTOROTATE="" EXPRESS_MODE=1 RUN_MODE="express" ask prompt_autorotate "$WORK/log
 [[ ! -s "$WORK/svc" ]] || fail "express mode touched systemd"
 AUTOROTATE="" EXPRESS_MODE=0 RUN_MODE="upgrade" ask prompt_autorotate "$WORK/log" </dev/null
 [[ ! -s "$WORK/svc" ]] && pass_msg || fail "upgrade mode touched systemd"
+
+it "prompt: --no-autorotate on an upgrade disables an existing unit"
+dmi LENOVO "Yoga 9 15IMH5"
+AUTOROTATE=0 EXPRESS_MODE=0 RUN_MODE=upgrade ask prompt_autorotate "$WORK/log" </dev/null
+assert_contains "$WORK/svc" 'disable --now autorotate.service' && pass_msg || fail "--no-autorotate left the unit enabled"
+
+it "on/off/toggle succeed; only status puts the state in its exit code"
+mkdir -p "$WORK/cli-state"
+cli() { XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/cli-state" python3 -I "$ROT" "$@"; }
+cli off >/dev/null; s1=$?
+cli status >/dev/null; s2=$?
+cli on >/dev/null; s3=$?
+cli status >/dev/null; s4=$?
+[[ $s1 -eq 0 && $s2 -eq 1 && $s3 -eq 0 && $s4 -eq 0 ]] && pass_msg \
+  || fail "exit codes off=$s1 off-status=$s2 on=$s3 on-status=$s4, expected 0 1 0 0"
+
+# --- Waybar toggle and keybind -------------------------------------------------------------------
+it "waybar module and keybind point at the toggle script"
+assert_contains "$HERE/../../waybar/ModulesCustom" '"custom/autorotate"' \
+  && assert_contains "$HERE/../../waybar/ModulesGroups" '"custom/autorotate"' \
+  && assert_contains "$HERE/../../configs/system_keybinds.lua" 'AutoRotateToggle.sh toggle' \
+  && [[ -x "$TOGGLE" ]] && pass_msg || fail "waybar module or keybind is not wired"
+
+TOGGLE_CFG="$WORK/toggle"
+mkdir -p "$TOGGLE_CFG/hypr/scripts" "$TOGGLE_CFG/autorotate" "$WORK/tstate"
+cp "$ROT" "$TOGGLE_CFG/hypr/scripts/"
+tog() { XDG_CONFIG_HOME="$TOGGLE_CFG" XDG_STATE_HOME="$WORK/tstate" PATH="$WORK/bin:$PATH" "$TOGGLE" "$@"; }
+
+it "toggle: hidden until the opt-in exists, then on/off and RTMIN+10"
+rm -f "$TOGGLE_CFG/autorotate/enabled"
+ok=1
+[[ "$(tog status)" == *'"text":""'* ]] || { ok=0; fail "status without the opt-in was not empty"; }
+touch "$TOGGLE_CFG/autorotate/enabled"
+[[ "$(tog status)" == *'"class":"on"'* ]] || { ok=0; fail "fresh status was not on"; }
+: >"$WORK/pkill"; : >"$WORK/notify"
+tog off
+[[ "$(tog status)" == *'"class":"off"'* ]] || { ok=0; fail "off did not stick"; }
+grep -q -- '-RTMIN+10 waybar' "$WORK/pkill" || { ok=0; fail "off did not signal Waybar"; }
+[[ -s "$WORK/notify" ]] || { ok=0; fail "off did not notify"; }
+tog toggle
+[[ "$(tog status)" == *'"class":"on"'* ]] || { ok=0; fail "toggle did not resume it"; }
+(( ok )) && pass_msg
+
+it "toggle: refuses to switch when not opted in"
+rm -f "$TOGGLE_CFG/autorotate/enabled"; : >"$WORK/notify"; : >"$WORK/pkill"
+tog toggle && fail "toggle succeeded without the opt-in"
+grep -q 'Not enabled' "$WORK/notify" && [[ ! -s "$WORK/pkill" ]] && pass_msg || fail "no notification, or Waybar was signalled"
 
 summary "test-autorotate"

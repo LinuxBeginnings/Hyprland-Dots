@@ -52,6 +52,7 @@
 	"modules": [
 		"backlight",
 		"battery",
+		"custom/autorotate",
 	]
 },
 "group/audio": {

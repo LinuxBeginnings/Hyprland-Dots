@@ -615,6 +615,12 @@ bind(
   exec_cmd("$HOME/.config/hypr/scripts/Hyprsunset.sh toggle"),
   { description = "Toggle Hyprsunset - night light" }
 )
+bind(
+  "SUPER ALT",
+  "T",
+  exec_cmd("$HOME/.config/hypr/scripts/AutoRotateToggle.sh toggle"),
+  { description = "toggle screen auto-rotation" }
+)
 bind("SUPER SHIFT", "M", exec_cmd("$HOME/.config/hypr/UserScripts/RofiBeats.sh"), { description = "online music" })
 -- The Quickshell carousel where it can run, the rofi menu where it cannot.
 -- QsWallpaper.sh picks the one that is available, so neither distro loses the

@@ -352,7 +352,8 @@ def main(argv):
         print(__doc__)
         return 0 if cmd in ("-h", "--help", "help") else 2
     print("on" if enabled() else "off")
-    return 0 if enabled() else 1
+    # Only `status` encodes the state in its exit code; a successful `off` is not a failure.
+    return (0 if enabled() else 1) if cmd == "status" else 0
 
 
 if __name__ == "__main__":
