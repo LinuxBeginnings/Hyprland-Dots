@@ -111,6 +111,13 @@ tablet-mode switch, the service state and the test suite, and `--rotate-test`
 turns the panel through 0/90/180/270 and back so a wrong direction is visible in
 the log. Attach that file to the issue.
 
+**Reading the sample.** `--sample` prints one row per orientation it saw.
+`measured` is the angle gravity makes in the screen plane and `CENTRE` is what
+`AutoRotate.py` expects for that orientation (`0deg`, `90deg`, `180deg`,
+`-90deg`); on a healthy machine they agree within a few degrees. A large gap
+means the axis mapping is wrong for that model, and only one orientation being
+reached while the device really was turned means the mount matrix is.
+
 The accelerometer must be readable by the user. If it is not, install
 `iio-sensor-proxy` and set `AUTOROTATE_USE_PROXY=1`; the daemon then uses
 `monitor-sensor` instead of `sysfs`.

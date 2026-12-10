@@ -111,6 +111,14 @@ interruptor de modo tablet, el estado del servicio y la suite de pruebas, y
 `--rotate-test` gira el panel por 0/90/180/270 y lo devuelve, para que una
 dirección equivocada quede en el registro. Adjuntar ese archivo al informe.
 
+**Cómo leer la muestra.** `--sample` imprime una fila por cada orientación que
+vio. `measured` es el ángulo que forma la gravedad en el plano de la pantalla y
+`CENTRE` es el que `AutoRotate.py` espera para esa orientación (`0deg`, `90deg`,
+`180deg`, `-90deg`); en una máquina sana coinciden con pocos grados de
+diferencia. Una diferencia grande significa que la correspondencia de ejes es
+incorrecta para ese modelo, y que solo se alcance una orientación mientras el
+dispositivo sí se giró significa que el problema es la matriz de montaje.
+
 El usuario debe poder leer el acelerómetro. Si no puede, instalar
 `iio-sensor-proxy` y definir `AUTOROTATE_USE_PROXY=1`; el demonio usará
 `monitor-sensor` en vez de `sysfs`.
