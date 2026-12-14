@@ -489,7 +489,37 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - The panel is an overlay surface, so it covered the window it launched
   - It closes first now, and the window floats centred under its own class
 
+- Deleting the active Waybar layout no longer reports a missing file — `KoolSettingsEngine.sh`, `Backend.qml`
+  - The delete removed the file and repointed `config`, then the editor reloaded
+    the name it had just deleted and showed `Config file not found`
+  - The delete had worked: restarting the editor showed the file gone
+  - `delete_waybar_config` repairs `config` after the removal, so a symlink that
+    was already dangling is fixed too
+  - `get_waybar_layout` with no name answers `TOP-Default`, or the first layout,
+    when the symlink resolves to a file that is not there
+  - `Backend.qml` reloads through the symlink after a delete, never by the
+    deleted name
+  - `test-control-center-engine.sh` pins both the delete and the dangling link
+
 ## Added:
+
+- The Waybar editor can rename and delete layouts — `WaybarView.qml`, `KoolSettingsEngine.sh`
+  - `Rename` and `Delete` sit on the bottom bar, after `Edit`, in the Waybar tab only
+  - `ActionButtons.qml` gained opt-in `canRename` and `canDelete` flags, so the
+    other five tabs keep the bar they had
+  - Both act on the layout loaded in the arranger, not on a config-drawer pick,
+    which the drawer has already cleared
+  - Rename refuses an empty name, a name with `/`, and a name another layout
+    already uses; the confirm button stays disabled and says why
+  - `rename_waybar_config` checks the same rules again and replies without
+    touching the file, so the editor cannot overwrite a layout
+  - Renaming the active layout moves `config` with it and restarts Waybar
+  - Delete asks for confirmation, keeps a copy in `backups/`, and removes the
+    file and its `.bak`
+  - Deleting the active layout points `config` at `TOP-Default` (else the next
+    layout), restarts Waybar and reloads; the last layout cannot be deleted
+  - `test-control-center-engine.sh` covers the refusals, both symlink moves,
+    the fallback and the restart
 
 - Optional screen auto-rotation for convertibles and tablets — `AutoRotate.py`, `autorotate.service`, `copy.sh`
   - Screen, touchscreen and pen turn together; on laptops with a tablet-mode

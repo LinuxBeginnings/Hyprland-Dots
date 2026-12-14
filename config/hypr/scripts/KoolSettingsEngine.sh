@@ -900,6 +900,21 @@ get_waybar_layout() {
       target_name="TOP-Default"
       target_path="$WAYBAR_CONFIGS/TOP-Default"
     fi
+
+    # A dangling `config` symlink resolves to a name that is no longer on disk,
+    # which is what a delete used to leave behind. Answer with a layout that
+    # exists instead of failing the reload.
+    if [[ ! -f "$target_path" ]]; then
+      if [[ -f "$WAYBAR_CONFIGS/TOP-Default" ]]; then
+        target_name="TOP-Default"
+        target_path="$WAYBAR_CONFIGS/TOP-Default"
+      else
+        target_path="$(find "$WAYBAR_CONFIGS" -maxdepth 1 -type f ! -name '*.bak' 2>/dev/null | sort | head -n 1)"
+        if [[ -n "$target_path" ]]; then
+          target_name="$(basename "$target_path")"
+        fi
+      fi
+    fi
   elif [[ -f "$target_name" ]]; then
     target_path="$target_name"
     target_name="$(basename "$target_path")"
@@ -1112,6 +1127,142 @@ EOF
   fi
 
   printf '{"saved": true, "name": "%s", "path": "%s", "activated": %s}\n' "$config_name" "$config_path" "$activate"
+}
+
+# Rename and delete work on the file name alone, so both guard that name here
+# rather than trusting the caller: a rename must not land on a layout that
+# already exists, and a delete must leave at least one layout behind. Both also
+# repair the `config` symlink when the active layout goes away. A symlink left
+# pointing at a removed file is what made the editor answer "Config file not
+# found" until it was restarted.
+waybar_name_is_safe() {
+  local name="${1:-}"
+  [[ -n "$name" ]] || return 1
+  [[ "$name" == */* || "$name" == "." || "$name" == ".." ]] && return 1
+  return 0
+}
+
+waybar_active_path() {
+  local link="$WAYBAR_DIR/config"
+  if [[ -L "$link" || -f "$link" ]]; then
+    readlink -f "$link" 2>/dev/null || printf '%s\n' "$link"
+  fi
+}
+
+waybar_layout_count() {
+  find "$WAYBAR_CONFIGS" -maxdepth 1 -type f ! -name '*.bak' 2>/dev/null | wc -l | tr -d ' '
+}
+
+# The layout the bar should fall back to once the current one is gone.
+waybar_fallback_name() {
+  if [[ -f "$WAYBAR_CONFIGS/TOP-Default" ]]; then
+    printf '%s\n' "TOP-Default"
+    return 0
+  fi
+  local first
+  first="$(find "$WAYBAR_CONFIGS" -maxdepth 1 -type f ! -name '*.bak' 2>/dev/null | sort | head -n 1)"
+  if [[ -n "$first" ]]; then
+    basename "$first"
+  fi
+}
+
+rename_waybar_config() {
+  local old_name="${1:-}"
+  local new_name="${2:-}"
+
+  if ! waybar_name_is_safe "$old_name"; then
+    printf '{"renamed": false, "error": "No layout name given"}\n'
+    return 1
+  fi
+  if ! waybar_name_is_safe "$new_name"; then
+    printf '{"renamed": false, "error": "A name cannot be empty or contain /"}\n'
+    return 1
+  fi
+
+  local old_path="$WAYBAR_CONFIGS/$old_name"
+  local new_path="$WAYBAR_CONFIGS/$new_name"
+
+  if [[ ! -f "$old_path" ]]; then
+    printf '{"renamed": false, "error": "Config file not found: %s"}\n' "$old_name"
+    return 1
+  fi
+  if [[ "$old_name" == "$new_name" ]]; then
+    printf '{"renamed": false, "error": "The new name is the same as the old one"}\n'
+    return 1
+  fi
+
+  # The one rule the UI cannot enforce on its own: never overwrite a layout.
+  if [[ -e "$new_path" || -L "$new_path" ]]; then
+    printf '{"renamed": false, "error": "A layout named %s already exists"}\n' "$new_name"
+    return 1
+  fi
+
+  local active_path was_active="false"
+  active_path="$(waybar_active_path)"
+  if [[ -n "$active_path" && "$active_path" == "$old_path" ]]; then
+    was_active="true"
+  fi
+
+  create_backup "$old_path"
+  mv -- "$old_path" "$new_path"
+  if [[ -f "${old_path}.bak" ]]; then
+    mv -- "${old_path}.bak" "${new_path}.bak"
+  fi
+
+  if [[ "$was_active" == "true" ]]; then
+    ln -sfn "$new_path" "$WAYBAR_DIR/config"
+    restart_waybar
+  fi
+
+  printf '{"renamed": true, "name": "%s", "old": "%s", "path": "%s", "was_active": %s}\n' \
+    "$new_name" "$old_name" "$new_path" "$was_active"
+}
+
+delete_waybar_config() {
+  local name="${1:-}"
+
+  if ! waybar_name_is_safe "$name"; then
+    printf '{"deleted": false, "error": "No layout name given"}\n'
+    return 1
+  fi
+
+  local path="$WAYBAR_CONFIGS/$name"
+  if [[ ! -f "$path" ]]; then
+    printf '{"deleted": false, "error": "Config file not found: %s"}\n' "$name"
+    return 1
+  fi
+
+  if [[ "$(waybar_layout_count)" -le 1 ]]; then
+    printf '{"deleted": false, "error": "Cannot delete the last layout"}\n'
+    return 1
+  fi
+
+  local active_path was_active="false"
+  active_path="$(waybar_active_path)"
+  if [[ -n "$active_path" && "$active_path" == "$path" ]]; then
+    was_active="true"
+  fi
+
+  create_backup "$path"
+  rm -f -- "$path" "${path}.bak"
+
+  # Point `config` at a layout that still exists. Checked after the removal, so
+  # it also covers a symlink that was already dangling before this ran.
+  local fallback=""
+  local link_target
+  link_target="$(waybar_active_path)"
+  if [[ -z "$link_target" || ! -f "$link_target" ]]; then
+    fallback="$(waybar_fallback_name)"
+    if [[ -n "$fallback" ]]; then
+      ln -sfn "$WAYBAR_CONFIGS/$fallback" "$WAYBAR_DIR/config"
+      if [[ "$was_active" == "true" ]]; then
+        restart_waybar
+      fi
+    fi
+  fi
+
+  printf '{"deleted": true, "name": "%s", "was_active": %s, "fallback": "%s"}\n' \
+    "$name" "$was_active" "$fallback"
 }
 
 find_waybar_module_source() {
@@ -1377,6 +1528,12 @@ main() {
     save-waybar|save-waybar-layout)
       save_waybar_layout "$@"
       ;;
+    rename-waybar|rename-waybar-config)
+      rename_waybar_config "${1:-}" "${2:-}"
+      ;;
+    delete-waybar|delete-waybar-config)
+      delete_waybar_config "${1:-}"
+      ;;
     validate-waybar|validate-waybar-syntax)
       validate_waybar_syntax "${1:-}"
       ;;
@@ -1399,7 +1556,7 @@ main() {
       reload_hyprland
       ;;
     *)
-      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|list-startup|get-toggles|set-toggle|list-waybar|get-waybar|clone-waybar|save-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
+      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|list-startup|get-toggles|set-toggle|list-waybar|get-waybar|clone-waybar|save-waybar|rename-waybar|delete-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
       exit 1
       ;;
   esac

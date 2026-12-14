@@ -13,12 +13,18 @@ Item {
     property bool canRevert: true
     property bool canEdit: true
     property bool canRefresh: false
+    // Opt-in, so the views that have nothing to rename or delete keep the bar
+    // they had.
+    property bool canRename: false
+    property bool canDelete: false
 
     signal applyClicked()
     signal validateClicked()
     signal revertClicked()
     signal editClicked()
     signal refreshClicked()
+    signal renameClicked()
+    signal deleteClicked()
     signal closeClicked()
 
     implicitHeight: 44
@@ -125,6 +131,86 @@ Item {
                         }
                         actionsBar.editClicked();
                     }
+                }
+            }
+
+            // Rename Button
+            Rectangle {
+                visible: actionsBar.canRename
+                implicitWidth: renameContent.implicitWidth + 20
+                implicitHeight: 30
+                radius: 6
+                color: renameMouse.containsMouse ? (theme ? theme.hover : "#2f2f35") : "transparent"
+                border.width: 1
+                border.color: theme ? theme.info : "#89b4fa"
+
+                RowLayout {
+                    id: renameContent
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Text {
+                        text: "󰑕"
+                        font.family: theme ? theme.iconFont : "sans-serif"
+                        font.pixelSize: 11
+                        color: theme ? theme.info : "#89b4fa"
+                    }
+
+                    Text {
+                        text: "Rename"
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: theme ? theme.info : "#89b4fa"
+                    }
+                }
+
+                MouseArea {
+                    id: renameMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: actionsBar.renameClicked()
+                }
+            }
+
+            // Delete Button
+            Rectangle {
+                visible: actionsBar.canDelete
+                implicitWidth: deleteContent.implicitWidth + 20
+                implicitHeight: 30
+                radius: 6
+                color: deleteMouse.containsMouse ? (theme ? theme.hover : "#2f2f35") : "transparent"
+                border.width: 1
+                border.color: theme ? theme.bad : "#f38ba8"
+
+                RowLayout {
+                    id: deleteContent
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Text {
+                        text: "󰆴"
+                        font.family: theme ? theme.iconFont : "sans-serif"
+                        font.pixelSize: 11
+                        color: theme ? theme.bad : "#f38ba8"
+                    }
+
+                    Text {
+                        text: "Delete"
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: theme ? theme.bad : "#f38ba8"
+                    }
+                }
+
+                MouseArea {
+                    id: deleteMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: actionsBar.deleteClicked()
                 }
             }
 

@@ -373,6 +373,101 @@ echo "{ broken: json," > "$bad_cfg"
 bad_check=$(run_engine validate-waybar-syntax "$bad_cfg" || true)
 assert_contains "$bad_check" '"valid": false' "invalid syntax should be rejected" && pass_msg
 
+# --- 9b. Rename & Delete Layouts ----------------------------------------------
+it "refuses to rename a layout onto a name that already exists"
+seed_test_env
+cp "$HYPR/waybar/configs/TOP-Default" "$HYPR/waybar/configs/keep-me"
+overwrite_out=$(run_engine rename-waybar-config "keep-me" "TOP-Default" || true)
+assert_contains "$overwrite_out" '"renamed": false' "an existing layout was allowed to be replaced"
+assert_contains "$overwrite_out" 'already exists' "the refusal does not say why"
+assert_contains "$HYPR/waybar/configs/TOP-Default" '"modules-center": ["clock"]' \
+  "the existing layout was overwritten" && pass_msg
+
+it "refuses a rename that names a path"
+path_out=$(run_engine rename-waybar-config "keep-me" "../escape" || true)
+assert_contains "$path_out" '"renamed": false' "a name containing / was accepted" && pass_msg
+
+it "renames a layout and frees the old name"
+rename_out=$(run_engine rename-waybar-config "keep-me" "renamed-copy")
+assert_contains "$rename_out" '"renamed": true' "the rename failed"
+assert_contains "$rename_out" '"name": "renamed-copy"' "the reply names the wrong file"
+if [[ -f "$HYPR/waybar/configs/renamed-copy" ]]; then
+  pass_msg
+else
+  fail "the renamed file was not created"
+fi
+if [[ -e "$HYPR/waybar/configs/keep-me" ]]; then
+  fail "the old name is still on disk"
+fi
+
+it "moves the config symlink and restarts waybar when the active layout is renamed"
+seed_test_env
+run_engine save-waybar-layout "victim" '["hyprland/window"]' '["clock"]' '["tray"]' >/dev/null
+: >"$WAYBAR_LOG"
+rename_active=$(run_engine rename-waybar-config "victim" "renamed-active")
+assert_contains "$rename_active" '"was_active": true' "the rename did not report the active layout"
+assert_eq "symlink follows the renamed layout" \
+  "$HYPR/waybar/configs/renamed-active" "$(readlink -f "$HYPR/waybar/config")"
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  [ -s "$WAYBAR_LOG" ] && break
+  sleep 0.2
+done
+assert_contains "$WAYBAR_LOG" '--restart' \
+  "waybar was not restarted after renaming the active layout" && pass_msg
+
+it "deletes a layout that is not in use and leaves the symlink alone"
+seed_test_env
+cp "$HYPR/waybar/configs/TOP-Default" "$HYPR/waybar/configs/spare"
+delete_out=$(run_engine delete-waybar-config "spare")
+assert_contains "$delete_out" '"deleted": true' "the delete failed"
+assert_contains "$delete_out" '"was_active": false' "a spare layout reported as active"
+if [[ -e "$HYPR/waybar/configs/spare" ]]; then
+  fail "the deleted file is still on disk"
+fi
+assert_eq "the symlink still points at the active layout" \
+  "$HYPR/waybar/configs/TOP-Default" "$(readlink -f "$HYPR/waybar/config")" && pass_msg
+
+it "deletes the active layout, repoints config, and reloads by symlink"
+seed_test_env
+run_engine save-waybar-layout "victim2" '["hyprland/window"]' '["clock"]' '["tray"]' >/dev/null
+: >"$WAYBAR_LOG"
+delete_active=$(run_engine delete-waybar-config "victim2")
+assert_contains "$delete_active" '"deleted": true' "the delete failed"
+assert_contains "$delete_active" '"was_active": true' "the active layout was not reported"
+assert_contains "$delete_active" '"fallback": "TOP-Default"' "the fallback is missing"
+assert_eq "config points at the fallback" \
+  "$HYPR/waybar/configs/TOP-Default" "$(readlink -f "$HYPR/waybar/config")"
+# The reload asks for no name, exactly as the editor does after a delete.
+reload_out=$(run_engine get-waybar-layout "")
+assert_not_contains "$reload_out" '"error"' "the reload after a delete asked for a missing file"
+assert_contains "$reload_out" '"name": "TOP-Default"' "the reload answered the wrong layout"
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  [ -s "$WAYBAR_LOG" ] && break
+  sleep 0.2
+done
+assert_contains "$WAYBAR_LOG" '--restart' \
+  "waybar was not restarted after deleting the active layout" && pass_msg
+
+it "reloads an existing layout when the config symlink dangles"
+# The state this guards against: `config` points at a file that is gone, so a
+# reload by name answers "Config file not found" over a delete that worked.
+seed_test_env
+ln -sfn "$HYPR/waybar/configs/gone" "$HYPR/waybar/config"
+dangling_out=$(run_engine get-waybar-layout "")
+assert_not_contains "$dangling_out" '"error"' "a dangling symlink still fails the reload"
+assert_contains "$dangling_out" '"name": "TOP-Default"' "the fallback layout was not used" && pass_msg
+
+it "refuses to delete the last remaining layout"
+seed_test_env
+last_out=$(run_engine delete-waybar-config "TOP-Default" || true)
+assert_contains "$last_out" '"deleted": false' "the last layout was deleted"
+assert_contains "$last_out" 'last layout' "the refusal does not say why"
+if [[ -f "$HYPR/waybar/configs/TOP-Default" ]]; then
+  pass_msg
+else
+  fail "the last layout is gone"
+fi
+
 # --- 10. Settings Model (defaults + overrides) --------------------------------
 seed_test_env
 

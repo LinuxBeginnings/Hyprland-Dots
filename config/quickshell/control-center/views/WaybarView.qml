@@ -25,6 +25,14 @@ Item {
     property string moduleSearchQuery: ""
     property bool showConfigSelector: false
 
+    // Rename and delete act on the layout the arranger has loaded, not on a
+    // selection in the config drawer: that drawer closes on a pick, so there
+    // is no lasting selection to act on.
+    property bool showRenameModal: false
+    property string renameSourceName: ""
+    property string renameName: ""
+    property bool showDeleteModal: false
+
     // The row the shared context menu acts on. The menu itself lives outside the
     // delegates, so a model change cannot destroy the object that owns the
     // handler it is running.
@@ -61,6 +69,39 @@ Item {
         if (n.indexOf("idle") !== -1) return "󰒲";
         if (n.indexOf("group") !== -1) return "󰅩";
         return "󰐤";
+    }
+
+    function openRenameModal() {
+        if (!backend || !backend.waybarLayout || !backend.waybarLayout.name) return;
+        renameSourceName = backend.waybarLayout.name;
+        renameName = backend.waybarLayout.name;
+        showRenameModal = true;
+    }
+
+    // Empty string means the name is usable. The engine checks the same rules
+    // again; this copy only keeps the confirm button honest while typing.
+    function renameNameError() {
+        var name = (renameName || "").trim();
+        if (!name) return "Enter a name";
+        if (name.indexOf("/") !== -1) return "A name cannot contain a slash";
+        if (name === renameSourceName) return "Enter a different name";
+        var list = (backend && backend.waybarConfigs) ? backend.waybarConfigs : [];
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].name === name) return "A layout named " + name + " already exists";
+        }
+        return "";
+    }
+
+    function applyRename() {
+        if (renameNameError().length > 0) return;
+        if (backend) backend.renameWaybarConfig(renameSourceName, (renameName || "").trim());
+        showRenameModal = false;
+    }
+
+    function applyDelete() {
+        var name = backend && backend.waybarLayout ? backend.waybarLayout.name : "";
+        showDeleteModal = false;
+        if (name && backend) backend.deleteWaybarConfig(name);
     }
 
     function syncFromBackend() {
@@ -898,6 +939,10 @@ Item {
             canApply: true
             canRevert: true
             canEdit: true
+            canRename: backend && backend.waybarLayout && backend.waybarLayout.name.length > 0
+            canDelete: backend && backend.waybarLayout && backend.waybarLayout.name.length > 0
+            onRenameClicked: wbView.openRenameModal()
+            onDeleteClicked: wbView.showDeleteModal = true
             onApplyClicked: {
                 if (backend && backend.waybarLayout) {
                     var targetName = backend.waybarLayout.name;
@@ -979,6 +1024,213 @@ Item {
             theme: wbView.theme
             text: "Remove from Waybar"
             onTriggered: wbView.removeModule(wbView.menuColumn, wbView.menuIndex)
+        }
+    }
+
+    // Modal: Rename Layout
+    Rectangle {
+        id: renameModal
+        visible: wbView.showRenameModal
+        anchors.fill: parent
+        color: Qt.rgba(0, 0, 0, 0.7)
+        z: 100
+
+        onVisibleChanged: {
+            if (!visible) return;
+            renameInput.text = wbView.renameName;
+            renameInput.forceActiveFocus();
+            renameInput.selectAll();
+        }
+
+        MouseArea { anchors.fill: parent; onClicked: {} } // block clicks
+
+        Rectangle {
+            width: 480
+            implicitHeight: renameCol.implicitHeight + 36
+            anchors.centerIn: parent
+            radius: 10
+            color: theme ? theme.surface : "#1c1c20"
+            border.width: 1
+            border.color: theme ? theme.info : "#89b4fa"
+
+            ColumnLayout {
+                id: renameCol
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 12
+
+                Text {
+                    text: "󰑕 Rename Waybar Layout"
+                    font.pixelSize: 15
+                    font.bold: true
+                    color: theme ? theme.text : "#ffffff"
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "Renaming " + wbView.renameSourceName + ". An existing layout is never replaced."
+                    font.pixelSize: 11
+                    color: theme ? theme.muted : "#888888"
+                    wrapMode: Text.WordWrap
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    radius: 6
+                    color: theme ? theme.surfaceAlt : "#24242a"
+                    border.width: 1
+                    border.color: wbView.renameNameError().length > 0
+                        ? (theme ? theme.bad : "#f38ba8")
+                        : (theme ? theme.info : "#89b4fa")
+
+                    TextInput {
+                        id: renameInput
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        font.family: theme ? theme.fontFamily : "monospace"
+                        font.pixelSize: 12
+                        color: theme ? theme.text : "#ffffff"
+                        selectByMouse: true
+                        onTextChanged: wbView.renameName = text
+                        onAccepted: wbView.applyRename()
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    visible: wbView.renameNameError().length > 0
+                    text: wbView.renameNameError()
+                    font.pixelSize: 11
+                    color: theme ? theme.bad : "#f38ba8"
+                    wrapMode: Text.WordWrap
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 30
+                        radius: 6
+                        color: cancelRenameM.containsMouse ? (theme ? theme.hover : "#2c2c34") : "transparent"
+                        border.width: 1
+                        border.color: theme ? theme.border : "#35353d"
+                        Text { anchors.centerIn: parent; text: "Cancel"; font.pixelSize: 11; color: theme ? theme.text : "#ffffff" }
+                        MouseArea {
+                            id: cancelRenameM
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: wbView.showRenameModal = false
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 90
+                        implicitHeight: 30
+                        radius: 6
+                        color: theme ? theme.info : "#89b4fa"
+                        opacity: wbView.renameNameError().length > 0 ? 0.5 : 1.0
+                        Text { anchors.centerIn: parent; text: "Rename"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accentInk : "#111111" }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: wbView.renameNameError().length === 0
+                            onClicked: wbView.applyRename()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Modal: Delete Layout
+    Rectangle {
+        visible: wbView.showDeleteModal
+        anchors.fill: parent
+        color: Qt.rgba(0, 0, 0, 0.7)
+        z: 100
+
+        MouseArea { anchors.fill: parent; onClicked: {} } // block clicks
+
+        Rectangle {
+            width: 460
+            implicitHeight: deleteCol.implicitHeight + 36
+            anchors.centerIn: parent
+            radius: 10
+            color: theme ? theme.surface : "#1c1c20"
+            border.width: 1
+            border.color: theme ? theme.bad : "#f38ba8"
+
+            ColumnLayout {
+                id: deleteCol
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 12
+
+                Text {
+                    text: "󰆴 Delete Waybar Layout"
+                    font.pixelSize: 15
+                    font.bold: true
+                    color: theme ? theme.bad : "#f38ba8"
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "Delete " + (backend && backend.waybarLayout ? backend.waybarLayout.name : "this layout") + "?"
+                    font.pixelSize: 12
+                    font.bold: true
+                    color: theme ? theme.text : "#ffffff"
+                    wrapMode: Text.WordWrap
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "A copy is saved in the backup folder first. If this is the layout in use, Waybar switches to another one."
+                    font.pixelSize: 11
+                    color: theme ? theme.muted : "#888888"
+                    wrapMode: Text.WordWrap
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 30
+                        radius: 6
+                        color: cancelDeleteM.containsMouse ? (theme ? theme.hover : "#2c2c34") : "transparent"
+                        border.width: 1
+                        border.color: theme ? theme.border : "#35353d"
+                        Text { anchors.centerIn: parent; text: "Cancel"; font.pixelSize: 11; color: theme ? theme.text : "#ffffff" }
+                        MouseArea {
+                            id: cancelDeleteM
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: wbView.showDeleteModal = false
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 90
+                        implicitHeight: 30
+                        radius: 6
+                        color: theme ? theme.bad : "#f38ba8"
+                        Text { anchors.centerIn: parent; text: "Delete"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accentInk : "#111111" }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: wbView.applyDelete()
+                        }
+                    }
+                }
+            }
         }
     }
 

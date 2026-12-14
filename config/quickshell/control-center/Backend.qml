@@ -203,6 +203,22 @@ Item {
         saveWaybarProcess.running = true;
     }
 
+    function renameWaybarConfig(oldName, newName) {
+        backend.busy = true;
+        backend.statusMessage = "Renaming Waybar layout...";
+        backend.statusType = "normal";
+        renameWaybarProcess.command = [backend.script, "rename-waybar-config", oldName || "", newName || ""];
+        renameWaybarProcess.running = true;
+    }
+
+    function deleteWaybarConfig(cfgName) {
+        backend.busy = true;
+        backend.statusMessage = "Deleting Waybar layout...";
+        backend.statusType = "normal";
+        deleteWaybarProcess.command = [backend.script, "delete-waybar-config", cfgName || ""];
+        deleteWaybarProcess.running = true;
+    }
+
     function validateWaybarSyntax(configNameOrPath) {
         backend.busy = true;
         var p = configNameOrPath;
@@ -606,6 +622,55 @@ Item {
                         backend.hasError = true;
                         backend.lastErrorMessage = res.error || "Syntax check failed";
                         backend.lastErrorTarget = res.name || "waybar config";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: renameWaybarProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.renamed) {
+                        backend.statusMessage = "Renamed layout to: " + res.name;
+                        backend.statusType = "success";
+                        backend.fetchWaybarConfigs();
+                        backend.loadWaybarLayout(res.name);
+                    } else {
+                        backend.statusMessage = "Rename failed: " + (res.error || "Unknown error");
+                        backend.statusType = "error";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: deleteWaybarProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.deleted) {
+                        backend.statusMessage = (res.was_active && res.fallback)
+                            ? "Deleted " + res.name + ". Active layout is now " + res.fallback
+                            : "Deleted layout: " + res.name;
+                        backend.statusType = "success";
+                        // The deleted layout may be the one on screen, so ask
+                        // for no name: the engine resolves the `config`
+                        // symlink, which it has already repaired. Asking for
+                        // the deleted name is what raised "Config file not
+                        // found" over a delete that had in fact worked.
+                        backend.fetchWaybarConfigs();
+                        backend.loadWaybarLayout("");
+                    } else {
+                        backend.statusMessage = "Delete failed: " + (res.error || "Unknown error");
+                        backend.statusType = "error";
                     }
                 } catch (e) {}
             }

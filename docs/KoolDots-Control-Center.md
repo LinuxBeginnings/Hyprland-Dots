@@ -94,7 +94,7 @@ hl.config({
 - `list-rules`, `apply-rule`, `delete-rule`
 - `list-startup`, `apply-startup`
 - `get-toggles`, `set-toggle`, `list-monitors`
-- `list-waybar-configs`, `get-waybar-layout`, `clone-waybar-config`, `save-waybar-layout`, `validate-waybar-syntax`, `find-waybar-module`
+- `list-waybar-configs`, `get-waybar-layout`, `clone-waybar-config`, `save-waybar-layout`, `rename-waybar-config`, `delete-waybar-config`, `validate-waybar-syntax`, `find-waybar-module`
 - `revert`, `validate`, `edit-file`, `copy-error`, `reload`
 
 ---
@@ -140,6 +140,13 @@ The **Waybar Visual Editor** (`WaybarView.qml`) allows full visual customization
 4. **Pre-flight Syntax Validation & Instant Apply**:
    - Modifications are validated for clean JSONC syntax before saving.
    - Applying switches the `~/.config/hypr/waybar/config` symlink and seamlessly restarts Waybar.
+
+5. **Rename & Delete Layouts**:
+   - `Rename` and `Delete` sit on the bottom bar and act on the layout currently loaded in the arranger.
+   - Rename refuses a name that a layout already uses, and a name that contains `/`. The engine checks both again, so an existing file is never replaced.
+   - Renaming the layout in use moves the `config` symlink with it and restarts Waybar.
+   - Delete asks for confirmation, then keeps a copy in the backup folder before it removes the file and its `.bak`.
+   - Deleting the layout in use points `config` at `TOP-Default` (or the next layout), restarts Waybar, and reloads through the symlink. The last remaining layout cannot be deleted.
 
 ---
 
