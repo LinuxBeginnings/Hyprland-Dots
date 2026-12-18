@@ -503,6 +503,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- GTK themes and icons are installed by default on install and upgrade — `copy.sh`, `lib_apps.sh`
+  - GTK themes and icons (`Flat-Remix-GTK-Blue-Dark`, `Bibata-Modern-Ice`) were previously an opt-in installer choice
+  - Upgrades never received them if skipped or when running `copy.sh` directly
+  - `install_gtk_themes` automatically clones and extracts them to `~/.icons` and `~/.themes`
+  - Existing installations are detected and skipped unless forced
+
 - The Waybar editor can rename and delete layouts — `WaybarView.qml`, `KoolSettingsEngine.sh`
   - `Rename` and `Delete` sit on the bottom bar, after `Edit`, in the Waybar tab only
   - `ActionButtons.qml` gained opt-in `canRename` and `canDelete` flags, so the

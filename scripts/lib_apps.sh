@@ -560,3 +560,57 @@ ensure_oh_my_zsh() {
     return 1
   fi
 }
+
+# Install GTK themes and icons by default (~/.themes and ~/.icons)
+# Sourced from https://github.com/LinuxBeginnings/GTK-themes-icons.git
+install_gtk_themes() {
+  local log="${1:-/dev/null}"
+  local repo_url="${GTK_THEMES_REPO:-https://github.com/LinuxBeginnings/GTK-themes-icons.git}"
+
+  if [ "${GTK_THEMES_FORCE_UPDATE:-0}" -ne 1 ]; then
+    if [ -d "$HOME/.themes/Flat-Remix-GTK-Blue-Dark" ] && \
+       [ -d "$HOME/.icons/Bibata-Modern-Ice" ] && \
+       [ -d "$HOME/.icons/Flat-Remix-Blue-Dark" ]; then
+      echo "${INFO:-[INFO]} GTK themes and icons already installed." 2>&1 | tee -a "$log"
+      return 0
+    fi
+  fi
+
+  if ! command -v git >/dev/null 2>&1; then
+    echo "${WARN:-[WARN]} git not found; skipping GTK themes installation." 2>&1 | tee -a "$log"
+    return 1
+  fi
+  if ! command -v tar >/dev/null 2>&1; then
+    echo "${WARN:-[WARN]} tar not found; skipping GTK themes installation." 2>&1 | tee -a "$log"
+    return 1
+  fi
+  if ! command -v unzip >/dev/null 2>&1; then
+    echo "${WARN:-[WARN]} unzip not found; skipping GTK themes installation." 2>&1 | tee -a "$log"
+    return 1
+  fi
+
+  echo "${INFO:-[INFO]} Installing GTK themes and icons from ${SKY_BLUE:-}${repo_url}${RESET:-}..." 2>&1 | tee -a "$log"
+
+  local clone_dir
+  clone_dir=$(mktemp -d "${TMPDIR:-/tmp}/gtk-themes.XXXXXX") || return 1
+
+  if git clone --depth 1 --single-branch "$repo_url" "$clone_dir/GTK-themes-icons" 2>&1 | tee -a "$log"; then
+    if [ -f "$clone_dir/GTK-themes-icons/auto-extract.sh" ]; then
+      chmod +x "$clone_dir/GTK-themes-icons/auto-extract.sh" 2>/dev/null || true
+      if (cd "$clone_dir/GTK-themes-icons" && bash ./auto-extract.sh >>"$log" 2>&1); then
+        echo "${OK:-[OK]} Extracted GTK Themes & Icons to ~/.icons & ~/.themes directories" 2>&1 | tee -a "$log"
+        rm -rf "$clone_dir"
+        return 0
+      else
+        echo "${ERROR:-[ERROR]} Extracting GTK themes failed; check $log" 2>&1 | tee -a "$log"
+      fi
+    else
+      echo "${ERROR:-[ERROR]} auto-extract.sh missing from GTK themes repository." 2>&1 | tee -a "$log"
+    fi
+  else
+    echo "${WARN:-[WARN]} Download failed for GTK themes and icons." 2>&1 | tee -a "$log"
+  fi
+
+  rm -rf "$clone_dir"
+  return 1
+}
