@@ -345,6 +345,110 @@ Item {
                     }
                 }
             }
+
+            // Toggle 7: Hyprland update banner (ecosystem.no_update_news)
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: theme ? theme.surface : "#1c1c20"
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 14
+
+                    Text {
+                        text: "󰋼"
+                        font.family: theme ? theme.iconFont : "sans-serif"
+                        font.pixelSize: 28
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Hyprland Update Banner"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
+                        Text {
+                            text: "Status: " + (backend && backend.toggles.update_news_enabled ? "Enabled" : "Disabled")
+                            font.pixelSize: 11
+                            color: theme ? theme.muted : "#888888"
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 30
+                        radius: 6
+                        color: t7Mouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                        border.width: 1
+                        border.color: theme ? theme.accent : "#cba6f7"
+                        Text { anchors.centerIn: parent; text: "Toggle"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
+                        MouseArea {
+                            id: t7Mouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (backend) backend.setToggle("update_news");
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Toggle 8: Hyprland support request (ecosystem.no_donation_nag)
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: theme ? theme.surface : "#1c1c20"
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 14
+
+                    Text {
+                        text: "󰋑"
+                        font.family: theme ? theme.iconFont : "sans-serif"
+                        font.pixelSize: 28
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Hyprland Support Request"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
+                        Text {
+                            text: "Status: " + (backend && backend.toggles.donation_nag_enabled ? "Enabled" : "Disabled")
+                            font.pixelSize: 11
+                            color: theme ? theme.muted : "#888888"
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 30
+                        radius: 6
+                        color: t8Mouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                        border.width: 1
+                        border.color: theme ? theme.accent : "#cba6f7"
+                        Text { anchors.centerIn: parent; text: "Toggle"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
+                        MouseArea {
+                            id: t8Mouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (backend) backend.setToggle("donation_nag");
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

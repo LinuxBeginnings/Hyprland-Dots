@@ -195,6 +195,15 @@ safe_gesture({
 })
 
 hl.config({
+  ecosystem = {
+    -- Hyprland's two nagware banners: the new-version notice on start and the
+    -- request for support. Both ship disabled; set either to false to show it.
+    no_update_news = true,
+    no_donation_nag = true,
+  },
+})
+
+hl.config({
   misc = {
     force_default_wallpaper = 0,
     disable_hyprland_logo = true,

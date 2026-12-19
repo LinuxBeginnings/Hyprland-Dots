@@ -605,6 +605,20 @@ print(json.dumps({
 "
 }
 
+toggle_nag() {
+  local name="$1"
+  local rendered rendered_out
+  if ! rendered=$(run_engine_py toggle-nag "$name"); then
+    printf '{"toggled": false, "error": "Settings engine failed"}\n'
+    return 1
+  fi
+  if rendered_out=$(_install_rendered "$rendered"); then
+    printf '{"toggled": true, "name": "%s"}\n' "$name"
+  else
+    printf '{"toggled": false, "error": "Could not save the toggle"}\n'
+  fi
+}
+
 set_toggle() {
   local name="$1"
   local val="${2:-}"
@@ -642,6 +656,12 @@ set_toggle() {
           printf '{"toggled": false, "error": "Auto-rotation is not enabled on this computer"}\n'
         fi
       fi
+      ;;
+    update_news)
+      toggle_nag "update_news"
+      ;;
+    donation_nag)
+      toggle_nag "donation_nag"
       ;;
     *)
       printf '{"toggled": false, "error": "Unknown toggle"}\n'

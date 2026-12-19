@@ -156,6 +156,12 @@ hl.config({
     vrr = 0,
   },
 })
+hl.config({
+  ecosystem = {
+    no_update_news = true,
+    no_donation_nag = true,
+  },
+})
 LUA
   cat >"$HYPR/lua/decorations.lua" <<'LUA'
 hl.config({
@@ -566,6 +572,30 @@ it "set-toggle autorotate refuses when it is not installed"
 auto_out=$(run_engine set-toggle autorotate)
 assert_contains "$auto_out" '"toggled": false' "toggled without the opt-in"
 assert_contains "$auto_out" 'not enabled' "the reason is missing" && pass_msg
+
+it "get-toggles reports both Hyprland banners disabled by default"
+toggles_default=$(run_engine get-toggles)
+assert_contains "$toggles_default" '"update_news_enabled": false' "update banner should be disabled by default"
+assert_contains "$toggles_default" '"donation_nag_enabled": false' "support request should be disabled by default" && pass_msg
+
+it "set-toggle update_news enables the banner through a managed override"
+upd_out=$(run_engine set-toggle update_news)
+assert_contains "$upd_out" '"toggled": true' "update_news toggle failed"
+assert_contains "$UC/user_settings.lua" 'no_update_news = false' "override not written"
+toggles_upd=$(run_engine get-toggles)
+assert_contains "$toggles_upd" '"update_news_enabled": true' "update banner state did not change" && pass_msg
+
+it "set-toggle donation_nag enables the support request through a managed override"
+nag_out=$(run_engine set-toggle donation_nag)
+assert_contains "$nag_out" '"toggled": true' "donation_nag toggle failed"
+assert_contains "$UC/user_settings.lua" 'no_donation_nag = false' "override not written"
+toggles_nag=$(run_engine get-toggles)
+assert_contains "$toggles_nag" '"donation_nag_enabled": true' "support request state did not change" && pass_msg
+
+it "set-toggle returns a banner to its shipped default"
+run_engine set-toggle update_news >/dev/null
+toggles_back=$(run_engine get-toggles)
+assert_contains "$toggles_back" '"update_news_enabled": false' "update banner was not restored" && pass_msg
 
 # --- 13. Control Center Wiring -------------------------------------------------
 # The QML switchboard and this engine are two files that have to agree, and

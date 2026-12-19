@@ -531,6 +531,8 @@ LABELS = {
     "scrolling.fullscreen_on_one_column": "Fullscreen On One Column",
     "scrolling.direction": "Scroll Direction",
     "scrolling.follow_focus": "Follow Focus",
+    "ecosystem.no_update_news": "Hide Update News Banner",
+    "ecosystem.no_donation_nag": "Hide Support Request",
     "misc.disable_hyprland_logo": "Disable Hyprland Logo",
     "misc.disable_splash_rendering": "Disable Splash Rendering",
     "misc.vrr": "Variable Refresh Rate",
@@ -1179,6 +1181,12 @@ def cmd_toggles():
         parsed = parse_config_file(deco)
         wobble = bool(parsed.get("decoration.wobble.enabled", False))
 
+    nag = {}
+    nag.update(parse_config_file(defaults_path("settings.lua")))
+    nag.update(parse_config_file(target_path(TARGET_SETTINGS)))
+    update_news_enabled = not bool(nag.get("ecosystem.no_update_news", False))
+    donation_nag_enabled = not bool(nag.get("ecosystem.no_donation_nag", False))
+
     autorotate_installed, autorotate_on = _autorotate()
     return {
         "weather_units": weather,
@@ -1187,7 +1195,28 @@ def cmd_toggles():
         "game_mode": _game_mode(),
         "autorotate_installed": autorotate_installed,
         "autorotate_enabled": autorotate_on,
+        "update_news_enabled": update_news_enabled,
+        "donation_nag_enabled": donation_nag_enabled,
     }
+
+
+NAG_TOGGLES = {
+    "update_news": "ecosystem.no_update_news",
+    "donation_nag": "ecosystem.no_donation_nag",
+}
+
+
+def cmd_toggle_nag(name):
+    """Flip one Hyprland nag banner by writing it into the managed block."""
+    key = NAG_TOGGLES.get(name)
+    if not key:
+        return {"files": [], "errors": ["Unknown toggle: %s" % name]}
+    merged = {}
+    merged.update(parse_config_file(defaults_path("settings.lua")))
+    merged.update(parse_config_file(target_path(TARGET_SETTINGS)))
+    new_value = not bool(merged.get(key, False))
+    return cmd_apply(json.dumps([{"target": TARGET_SETTINGS, "key": key,
+                                  "value": new_value}]))
 
 
 # ------------------------------------------------------------------------------
@@ -1252,6 +1281,8 @@ def main(argv):
         print(json.dumps(cmd_monitors()))
     elif cmd == "toggles":
         print(json.dumps(cmd_toggles()))
+    elif cmd == "toggle-nag":
+        print(json.dumps(cmd_toggle_nag(argv[2] if len(argv) > 2 else "")))
     elif cmd == "startup-list":
         print(json.dumps(cmd_startup_list()))
     elif cmd == "startup-render":
@@ -1262,7 +1293,7 @@ def main(argv):
         print(json.dumps(cmd_delete_keybind(argv[2] if len(argv) > 2 else "")))
     else:
         sys.stderr.write("Usage: KoolSettingsEngine.py <info|distro|settings|apply|reset|"
-                         "monitors|toggles|startup-list|startup-render|delete-rule|"
+                         "monitors|toggles|toggle-nag|startup-list|startup-render|delete-rule|"
                          "delete-keybind>\n")
         return 1
     return 0

@@ -28,7 +28,9 @@ Item {
     property var startupApps: []
     property var toggles: ({
         "weather_units": "metric",
-        "wobble_enabled": false
+        "wobble_enabled": false,
+        "update_news_enabled": false,
+        "donation_nag_enabled": false
     })
 
     // Waybar Visual Editor state

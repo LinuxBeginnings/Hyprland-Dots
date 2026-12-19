@@ -15,7 +15,7 @@ It provides a unified, structured interface for managing all modular configurati
   - `[ ⚙ Settings ]` — Modular system settings covering input, touchpad, window decorations, blur, wobble, and defaults.
   - `[ 🪟 Window Rules ]` — Rule inspector, enable/disable toggles, interactive rule builder, and validator.
   - `[ 🚀 Startup ]` — Autostart commands and system daemons manager.
-  - `[ 🎚 Toggles ]` — Quick switchboard for weather units, clock format, game mode, and window wobble.
+  - `[ 🎚 Toggles ]` — Quick switchboard for weather units, clock format, game mode, window wobble, and Hyprland banners.
   - `[ 🖥 Monitors ]` — Display layout profiles, multi-monitor visualizer, and resolution overview.
   - `[ 📊 Waybar Editor ]` — Phase 2 visual 3-column Waybar module arranger with bar preview, clone incrementing, and syntax checks.
 
