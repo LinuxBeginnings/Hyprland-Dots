@@ -143,7 +143,6 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 ## Added:
 
 - Control Center toggles hide the Hyprland update and support banners — `KoolSettingsEngine.py`, `TogglesView.qml`
-- GTK themes and icons are installed by default on install and upgrade — `copy.sh`, `lib_apps.sh`
 - Optional screen auto-rotation for convertibles and tablets — `AutoRotate.py`, `autorotate.service`, `copy.sh`
 - Auto-rotation toggles from Waybar and `SUPER ALT T` — `AutoRotateToggle.sh`
 - Control Center toggles screen auto-rotation — `KoolSettingsEngine.sh`, `TogglesView.qml`
