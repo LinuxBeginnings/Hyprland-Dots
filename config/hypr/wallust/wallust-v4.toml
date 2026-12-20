@@ -57,3 +57,6 @@ nwg-dock.target = '~/.config/nwg-dock-hyprland/wallust/colors-wallust.css'
 
 btop.template = 'colors-btop.theme'
 btop.target = '~/.config/btop/themes/wallust.theme'
+
+hyprtoolkit.template = 'colors-hyprtoolkit.conf'
+hyprtoolkit.target = '~/.config/hypr/hyprtoolkit.conf'

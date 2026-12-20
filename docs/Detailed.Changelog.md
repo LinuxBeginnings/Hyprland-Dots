@@ -503,6 +503,20 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Hyprlauncher menu themed by Wallust with rounded corners, icons and terminal commands — `hyprlauncher.conf`, `hyprtoolkit.conf`, `HyprLauncher.sh`
+  - `hyprlauncher.conf` enables `show_apps_on_open`, desktop icons and `desktop_terminal = kitty`
+  - `ui:window_size` is `462 608`, 20% wider and 35% taller than `385 450`
+  - Hyprtoolkit font sizes are 50% larger: `h1_size = 29`, `h2_size = 23`,
+    `h3_size = 20`, `font_size = 18`, `small_font_size = 15`
+  - `cache:enabled` sorts commonly used apps above others; installed apps show on open
+  - `SUPER SHIFT D` opens `HyprLauncher.sh`; `SUPER D` stays the default Rofi drun launcher
+  - `templates/colors-hyprtoolkit.conf` is a new Wallust template for `hyprtoolkit.conf`
+    with palette colors, `rounding_large = 16` and `rounding_small = 10`
+  - `wallust.toml` and `wallust-v4.toml` write `~/.config/hypr/hyprtoolkit.conf`
+  - `HyprLauncher.sh` toggles hyprlauncher and generates terminal-command desktop
+    entries from `hyprlauncher-commands.conf`, then falls back to rofi when
+    hyprlauncher is missing
+  - The dock launcher and session startup use `HyprLauncher.sh`
 - Control Center toggles hide the Hyprland update and support banners — `KoolSettingsEngine.py`, `TogglesView.qml`
   - Hyprland ships two nag banners: `ecosystem.no_update_news` on start and `ecosystem.no_donation_nag` for support
   - Both ship disabled in `lua/settings.lua` (`no_update_news = true`, `no_donation_nag = true`)

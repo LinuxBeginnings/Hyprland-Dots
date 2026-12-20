@@ -453,6 +453,12 @@ bind(
   ),
   { description = "app launcher" }
 )
+bind(
+  "SUPER SHIFT",
+  "D",
+  exec_cmd("$HOME/.config/hypr/scripts/HyprLauncher.sh"),
+  { description = "Hyprlauncher app launcher" }
+)
 bind("SUPER", "B", exec_cmd('xdg-open "https://"'), { description = "open default browser" })
 bind("SUPER", "A", exec_cmd("$HOME/.config/hypr/scripts/OverviewToggle.sh"), { description = "desktop overview" })
 bind("SUPER CTRL", "A", exec_cmd("pkill rofi || true && ags -t 'overview'"), { description = "Ags overview" })

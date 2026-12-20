@@ -64,6 +64,8 @@ local startup_commands = {
   -- LuaConfigWatch.sh watches the loaded directories and pokes the entrypoint.
   scriptsDir .. "/LuaConfigWatch.sh",
   scriptsDir .. "/Hyprsunset.sh init",
+  -- Warm the hyprlauncher daemon so the first open is instant.
+  scriptsDir .. "/HyprLauncher.sh --daemon",
   -- NOTE: Dropterminal is currently certified only with kitty. Not all terminals behave correctly as a dropdown.
   scriptsDir .. "/Dropterminal.sh --startup kitty",
   -- Clipboard history: one supervised watcher handles every offered type

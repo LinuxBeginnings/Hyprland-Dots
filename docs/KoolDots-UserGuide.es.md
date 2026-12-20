@@ -198,6 +198,7 @@ dígito no se produce sin Shift.
 | Teclas                   | Acción                            |
 | ------------------------ | --------------------------------- |
 | `SUPER + D`              | Lanzador de aplicaciones (rofi drun) |
+| `SUPER + SHIFT + D`      | Hyprlauncher (tema Wallust)       |
 | `SUPER + Return`         | Terminal                          |
 | `SUPER + E`              | Gestor de archivos                |
 | `SUPER + B`              | Navegador predeterminado          |

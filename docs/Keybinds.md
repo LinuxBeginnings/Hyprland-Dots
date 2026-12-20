@@ -15,7 +15,8 @@ is active rather than what this file says.
   - Group active cycle (`changegroupactive f/b`) and workspace cycle (`workspace e+1/e-1`)
 
 ## Launcher / App Shortcuts
-- `SUPER + D` — App launcher (Rofi drun, filebrowser, run, window)
+- `SUPER + D` — App launcher (Rofi drun)
+- `SUPER + SHIFT + D` — Hyprlauncher menu (Wallust theme, most-used sort, Rofi fallback)
 - `SUPER + Return` — Terminal (`LaunchTerminal.sh '$term'`)
 - `SUPER + SHIFT + Return` — Dropdown terminal (`Dropterminal.sh kitty`)
 - `SUPER + E` — File manager (`LaunchFileManager.sh '$files' '$term'`)

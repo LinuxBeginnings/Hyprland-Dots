@@ -119,7 +119,7 @@ A continuación se presentan ejemplos que comparan la configuración predetermin
 | Acción / Función | Predeterminado del sistema (`system_keybinds.lua`) | Cómo modificar en `user_keybinds.lua` |
 |---|---|---|
 | **Lanzador de terminal** | `SUPER + Return` ejecuta `$term` (Kitty) | `unbind("SUPER", "Return")`<br>`bind("SUPER", "Return", exec_cmd("ghostty"))` |
-| **Lanzador de aplicaciones** | `SUPER + D` ejecuta Rofi Drun | `unbind("SUPER", "D")`<br>`bind("SUPER", "SPACE", exec_cmd("rofi -show drun"))` |
+| **Lanzador de aplicaciones** | `SUPER + SHIFT + D` ejecuta `HyprLauncher.sh` (Hyprlauncher, Rofi como respaldo); `SUPER + D` sigue siendo Rofi drun | `unbind("SUPER SHIFT", "D")`<br>`bind("SUPER", "SPACE", exec_cmd("rofi -show drun"))` |
 | **Administrador de archivos** | `SUPER + E` ejecuta `$files` (Thunar) | `unbind("SUPER", "E")`<br>`bind("SUPER", "E", exec_cmd("nautilus"))` |
 | **Cerrar ventana activa** | `SUPER + Q` despacha `killactive` | `unbind("SUPER", "Q")`<br>`bind("SUPER", "C", dispatch("killactive"))` |
 | **Alternar pantalla completa** | `SUPER + SHIFT + F` (completa), `SUPER + F` (maximizar) | `unbind("SUPER", "F")`<br>`bind("SUPER", "F", dispatch("fullscreen", ""))` |

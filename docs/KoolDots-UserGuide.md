@@ -189,6 +189,7 @@ works on layouts where the digit is not produced unshifted.
 | Keys                     | Action                      |
 | ------------------------ | --------------------------- |
 | `SUPER + D`              | App launcher (rofi drun)    |
+| `SUPER + SHIFT + D`      | Hyprlauncher (Wallust theme)|
 | `SUPER + Return`         | Terminal                    |
 | `SUPER + E`              | File manager                |
 | `SUPER + B`              | Default browser             |

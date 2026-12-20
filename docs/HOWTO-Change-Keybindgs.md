@@ -119,7 +119,7 @@ Here are common examples comparing the system default in `system_keybinds.lua` w
 | Action / Feature | System Default (`system_keybinds.lua`) | How to Override in `user_keybinds.lua` |
 |---|---|---|
 | **Terminal Launcher** | `SUPER + Return` launches `$term` (Kitty) | `unbind("SUPER", "Return")`<br>`bind("SUPER", "Return", exec_cmd("ghostty"))` |
-| **App Launcher** | `SUPER + D` launches Rofi Drun | `unbind("SUPER", "D")`<br>`bind("SUPER", "SPACE", exec_cmd("rofi -show drun"))` |
+| **App Launcher** | `SUPER + SHIFT + D` runs `HyprLauncher.sh` (Hyprlauncher, Rofi fallback); `SUPER + D` stays Rofi drun | `unbind("SUPER SHIFT", "D")`<br>`bind("SUPER", "SPACE", exec_cmd("rofi -show drun"))` |
 | **File Manager** | `SUPER + E` launches `$files` (Thunar) | `unbind("SUPER", "E")`<br>`bind("SUPER", "E", exec_cmd("nautilus"))` |
 | **Close Active Window** | `SUPER + Q` dispatches `killactive` | `unbind("SUPER", "Q")`<br>`bind("SUPER", "C", dispatch("killactive"))` |
 | **Toggle Fullscreen** | `SUPER + SHIFT + F` (fullscreen), `SUPER + F` (maximize) | `unbind("SUPER", "F")`<br>`bind("SUPER", "F", dispatch("fullscreen", ""))` |

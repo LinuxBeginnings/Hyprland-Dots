@@ -142,6 +142,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Hyprlauncher menu follows Wallust with rounded corners, icons and terminal commands — `HyprLauncher.sh`
+- Hyprlauncher uses a larger font, sorts by most used and opens on `SUPER SHIFT D` — `hyprlauncher.conf`
 - Control Center toggles hide the Hyprland update and support banners — `KoolSettingsEngine.py`, `TogglesView.qml`
 - Optional screen auto-rotation for convertibles and tablets — `AutoRotate.py`, `autorotate.service`, `copy.sh`
 - Auto-rotation toggles from Waybar and `SUPER ALT T` — `AutoRotateToggle.sh`
