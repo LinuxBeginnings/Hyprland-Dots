@@ -488,6 +488,35 @@ assert_contains "$settings_json" '"target": "user_decorations.lua"' "decorations
 it "marks an untouched setting as not overridden"
 assert_contains "$settings_json" '"overridden": false' "defaults should not read as overridden" && pass_msg
 
+it "reads EDITOR and VISUAL defaults from the session environment"
+seed_test_env
+cat >"$UC/user_defaults.lua" <<'LUA'
+-- User defaults overrides template.
+KOOLDOTS_DEFAULTS = KOOLDOTS_DEFAULTS or {}
+-- KOOLDOTS_DEFAULTS.edit = "nvim"
+-- KOOLDOTS_DEFAULTS.visual = "nvim"
+LUA
+rm -f "$UC/user_env.lua" "$SYS/system_env.lua"
+env_settings=$(EDITOR=env-nvim VISUAL=env-code run_engine get-settings)
+assert_contains "$env_settings" '"value": "env-nvim", "default": "env-nvim"' \
+  "EDITOR from the environment was not used"
+assert_contains "$env_settings" '"value": "env-code", "default": "env-code"' \
+  "VISUAL from the environment was not used" && pass_msg
+
+it "reads EDITOR and VISUAL from user_env.lua and system_env.lua"
+cat >"$SYS/system_env.lua" <<'LUA'
+hl.env("EDITOR", "system-editor")
+hl.env("VISUAL", "system-visual")
+LUA
+cat >"$UC/user_env.lua" <<'LUA'
+hl.env("EDITOR", "user-editor")
+LUA
+env_settings=$(EDITOR=shell-editor VISUAL=shell-visual run_engine get-settings)
+assert_contains "$env_settings" '"value": "user-editor", "default": "user-editor"' \
+  "EDITOR from user_env.lua was not used"
+assert_contains "$env_settings" '"value": "system-visual", "default": "system-visual"' \
+  "VISUAL from system_env.lua was not used" && pass_msg
+
 it "applies a setting into a managed block and marks it overridden"
 apply_out=$(run_engine apply-settings '[{"target":"user_settings.lua","key":"input.kb_layout","value":"fr"}]')
 assert_contains "$apply_out" '"applied": true' "apply-settings failed"

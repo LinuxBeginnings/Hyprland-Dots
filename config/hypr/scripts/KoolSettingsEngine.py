@@ -456,11 +456,48 @@ EXTRA_DEFAULTS = {
 }
 
 
+def parse_env_assignments(path, names):
+    """Return literal `hl.env("NAME", "value")` entries for the given names."""
+    out = {}
+    if not os.path.isfile(path):
+        return out
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+        text = strip_comments(f.read())
+    for m in re.finditer(
+            r"hl\.env\(\s*[\"']([A-Za-z0-9_]+)[\"']\s*,\s*[\"']([^\"']*)[\"']", text):
+        if m.group(1) in names:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def env_file_defaults():
+    """EDITOR/VISUAL configured in system_env.lua and user_env.lua."""
+    values = {}
+    system_env = os.path.join(hypr_dir(), "configs", "system_env.lua")
+    user_env = target_path("user_env.lua")
+    for path in (system_env, user_env):
+        values.update(parse_env_assignments(path, ("EDITOR", "VISUAL")))
+    return values
+
+
 def extra_defaults():
-    """Shipped defaults, with editor choices resolved from the environment."""
+    """Shipped defaults, with editor choices resolved from the environment.
+
+    The order matches the rest of the dotfiles: user_env.lua overrides
+    system_env.lua, which overrides the session environment.
+    """
     defaults = dict(EXTRA_DEFAULTS)
-    defaults["KOOLDOTS_DEFAULTS.edit"] = os.environ.get("EDITOR", "").strip() or "nano"
-    defaults["KOOLDOTS_DEFAULTS.visual"] = os.environ.get("VISUAL", "").strip()
+    env_values = env_file_defaults()
+    if "EDITOR" in env_values:
+        edit = env_values["EDITOR"]
+    else:
+        edit = os.environ.get("EDITOR", "")
+    if "VISUAL" in env_values:
+        visual = env_values["VISUAL"]
+    else:
+        visual = os.environ.get("VISUAL", "")
+    defaults["KOOLDOTS_DEFAULTS.edit"] = edit.strip() or "nano"
+    defaults["KOOLDOTS_DEFAULTS.visual"] = visual.strip()
     return defaults
 
 

@@ -185,13 +185,21 @@ apply_editor_selection_to_userconfigs() {
 
   for lf in "${lua_defaults_files[@]}"; do
     if [ -n "$editor" ]; then
-      if grep -q 'KOOLDOTS_DEFAULTS\.edit' "$lf"; then
-        sed -i "s/^[[:space:]]*KOOLDOTS_DEFAULTS\.edit[[:space:]]*=.*/KOOLDOTS_DEFAULTS.edit = \"$editor\"/" "$lf"
+      if grep -qE '^[[:space:]]*KOOLDOTS_DEFAULTS\.edit[[:space:]]*=' "$lf"; then
+        sed -i -E "s|^[[:space:]]*KOOLDOTS_DEFAULTS\.edit[[:space:]]*=.*|KOOLDOTS_DEFAULTS.edit = \"$editor\"|" "$lf"
+      elif grep -qE '^[[:space:]]*--[[:space:]]*KOOLDOTS_DEFAULTS\.edit[[:space:]]*=' "$lf"; then
+        sed -i -E "s|^[[:space:]]*--[[:space:]]*KOOLDOTS_DEFAULTS\.edit[[:space:]]*=.*|KOOLDOTS_DEFAULTS.edit = \"$editor\"|" "$lf"
+      else
+        printf 'KOOLDOTS_DEFAULTS.edit = "%s"\n' "$editor" >> "$lf"
       fi
     fi
     if [ -n "$visual" ]; then
-      if grep -q 'KOOLDOTS_DEFAULTS\.visual' "$lf"; then
-        sed -i "s/^[[:space:]]*KOOLDOTS_DEFAULTS\.visual[[:space:]]*=.*/KOOLDOTS_DEFAULTS.visual = \"$visual\"/" "$lf"
+      if grep -qE '^[[:space:]]*KOOLDOTS_DEFAULTS\.visual[[:space:]]*=' "$lf"; then
+        sed -i -E "s|^[[:space:]]*KOOLDOTS_DEFAULTS\.visual[[:space:]]*=.*|KOOLDOTS_DEFAULTS.visual = \"$visual\"|" "$lf"
+      elif grep -qE '^[[:space:]]*--[[:space:]]*KOOLDOTS_DEFAULTS\.visual[[:space:]]*=' "$lf"; then
+        sed -i -E "s|^[[:space:]]*--[[:space:]]*KOOLDOTS_DEFAULTS\.visual[[:space:]]*=.*|KOOLDOTS_DEFAULTS.visual = \"$visual\"|" "$lf"
+      else
+        printf 'KOOLDOTS_DEFAULTS.visual = "%s"\n' "$visual" >> "$lf"
       fi
     fi
   done

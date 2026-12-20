@@ -6,6 +6,15 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- Default Applications reads editor env values from user and system env files — `KoolSettingsEngine.py`, `user_defaults.lua`
+  - The Control Center only read `$EDITOR` and `$VISUAL` from its own process environment, and `lua/user_defaults.lua` pins `VISUAL` to `edit`
+  - `parse_env_assignments` now reads `hl.env()` values from `configs/system_env.lua` and `UserConfigs/user_env.lua`
+  - Precedence matches the keybinds and Quick Settings: `user_env.lua`, then `system_env.lua`, then the session env, then `nano` / empty
+  - `lua/user_defaults.lua` keeps a configured `KOOLDOTS_DEFAULTS.visual` instead of overwriting it with `edit`
+  - `tests/test-control-center-engine.sh` pins env and env-file resolution
+- Installer saves the chosen editor into `user_defaults.lua` — `lib_apps.sh`
+  - `apply_editor_selection_to_userconfigs` matched the commented example in the template with `grep`, but `sed` only replaced active lines, so nothing was written
+  - It now replaces an active line, uncomments the template example, or appends the assignment
 - Default Applications reads editor env values and saves typed edits — `KoolSettingsEngine.py`, `SettingRow.qml`
   - `EXTRA_DEFAULTS` hardcoded `edit = "nano"` and `visual = ""`, so the
     Control Center ignored `$EDITOR` and `$VISUAL`
