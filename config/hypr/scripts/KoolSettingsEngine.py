@@ -320,7 +320,7 @@ def parse_defaults_assignments(path):
         raw = m.group(2).strip().rstrip(";").strip()
         value = _literal(raw)
         if value is not None:
-            out[key] = value
+            out["KOOLDOTS_DEFAULTS." + key] = value
     return out
 
 
@@ -454,6 +454,15 @@ EXTRA_DEFAULTS = {
     "KOOLDOTS_DEFAULTS.files": "thunar",
     "KOOLDOTS_DEFAULTS.search_engine": "https://www.google.com/search?q={}",
 }
+
+
+def extra_defaults():
+    """Shipped defaults, with editor choices resolved from the environment."""
+    defaults = dict(EXTRA_DEFAULTS)
+    defaults["KOOLDOTS_DEFAULTS.edit"] = os.environ.get("EDITOR", "").strip() or "nano"
+    defaults["KOOLDOTS_DEFAULTS.visual"] = os.environ.get("VISUAL", "").strip()
+    return defaults
+
 
 LABELS = {
     "input.kb_layout": "Keyboard Layout(s)",
@@ -651,7 +660,7 @@ def load_settings():
     defaults.update(parse_config_file(defaults_path("settings.lua")))
     defaults.update(parse_config_file(defaults_path("decorations.lua")))
     defaults.update(parse_config_file(defaults_path("animations.lua")))
-    for key, value in EXTRA_DEFAULTS.items():
+    for key, value in extra_defaults().items():
         defaults.setdefault(key, value)
 
     user = {}
@@ -861,7 +870,7 @@ def cmd_apply(changes_json):
     defaults.update(parse_config_file(defaults_path("settings.lua")))
     defaults.update(parse_config_file(defaults_path("decorations.lua")))
     defaults.update(parse_config_file(defaults_path("animations.lua")))
-    for key, value in EXTRA_DEFAULTS.items():
+    for key, value in extra_defaults().items():
         defaults.setdefault(key, value)
 
     per_target = {name: dict(_overrides_for_target(name)) for name in TARGETS}

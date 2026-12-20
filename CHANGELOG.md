@@ -6,6 +6,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- Default Applications reads editor env values and saves typed edits — `KoolSettingsEngine.py`, `SettingRow.qml`
+- Default Applications in Control Center shows saved app values — `KoolSettingsEngine.py`
 - The sensor-proxy fallback reports a missing `stdbuf` instead of crashing — `AutoRotate.py`
 
 - Test suites no longer hardcode `/bin/true` or `/usr/bin` — `test-monitor-watcher.sh`, `test-qs-network.sh`
@@ -142,6 +144,9 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Waybar workspace icons show Luciole as a file manager — `ModulesWorkspaces`
+- Luciole opens as a centered floating window at 80% size — `lua/window_rules.lua`
+- Luciole file manager follows the Wallust palette live — `colors-luciole.toml`, `copy.sh`
 - Hyprlauncher menu follows Wallust with rounded corners, icons and terminal commands — `HyprLauncher.sh`
 - Hyprlauncher uses a larger font, sorts by most used and opens on `SUPER SHIFT D` — `hyprlauncher.conf`
 - Control Center toggles hide the Hyprland update and support banners — `KoolSettingsEngine.py`, `TogglesView.qml`

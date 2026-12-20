@@ -6,6 +6,25 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- Default Applications reads editor env values and saves typed edits — `KoolSettingsEngine.py`, `SettingRow.qml`
+  - `EXTRA_DEFAULTS` hardcoded `edit = "nano"` and `visual = ""`, so the
+    Control Center ignored `$EDITOR` and `$VISUAL`
+  - `extra_defaults()` now resolves those two defaults from the environment on
+    each run, matching `lua/user_defaults.lua`
+  - Text fields only emitted `valueEdited` on `editingFinished`; clicking Apply
+    changes focus only to a MouseArea, so the edit never became pending
+  - `onTextEdited` now records the typed value as it changes, so every field in
+    Default Applications can be applied
+- Default Applications in Control Center shows saved app values — `KoolSettingsEngine.py`
+  - `parse_defaults_assignments` returned keys without the `KOOLDOTS_DEFAULTS.`
+    prefix, so the settings model looked for `KOOLDOTS_DEFAULTS.files` but only
+    read the shipped `thunar` default
+  - The saved override, for example `luciole`, still worked from
+    `user_defaults.lua`, but Control Center showed the default and marked the
+    entry modified
+  - Each override also appeared as a stray setting without the prefix
+  - The parser now prefixes every assignment, so the saved value shows and stays
+    saved in Default Applications
 - The sensor-proxy fallback reports a missing `stdbuf` instead of crashing — `AutoRotate.py`
   - `SensorProxy` started `stdbuf -oL monitor-sensor --accel` without a guard
   - A host without coreutils' `stdbuf` got a `FileNotFoundError` traceback in
@@ -503,6 +522,25 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Waybar workspace icons show Luciole as a file manager — `ModulesWorkspaces`
+  - `dev.noctalia.luciole` joins the existing file manager class regex
+  - It uses the same `󰝰` glyph as Thunar, Nemo and Nautilus
+- Luciole opens as a centered floating window at 80% size — `lua/window_rules.lua`
+  - The `float-center-luciole` rule matches `^dev\.noctalia\.luciole$`
+  - It sets `float = true`, `center = true` and
+    `size = "(monitor_w*0.8) (monitor_h*0.8)"`
+- Luciole file manager follows the Wallust palette live — `colors-luciole.toml`, `copy.sh`
+  - Luciole is not GTK or Qt; it reads its own 28-role palette from
+    `$XDG_CONFIG_HOME/luciole/colors.toml` and reloads it live when it changes
+  - `templates/colors-luciole.toml` maps the Wallust palette to `[colors]` and `[dark]`
+  - `wallust.toml` and `wallust-v4.toml` write both
+    `~/.config/luciole/colors.toml` (the live palette) and
+    `~/.config/hypr/luciole/colors.toml` (the dots copy)
+  - `config/hypr/luciole/colors.toml` ships a default palette matching the dots theme
+  - `copy.sh` seeds `~/.config/luciole/colors.toml` with that default as a real
+    file, replacing the old symlink; Luciole only watches the `luciole` folder,
+    so a symlink across folders produced no event and required a restart
+    unless a real user palette already exists there
 - Hyprlauncher menu themed by Wallust with rounded corners, icons and terminal commands — `hyprlauncher.conf`, `hyprtoolkit.conf`, `HyprLauncher.sh`
   - `hyprlauncher.conf` enables `show_apps_on_open`, desktop icons and `desktop_terminal = kitty`
   - `ui:window_size` is `462 608`, 20% wider and 35% taller than `385 450`

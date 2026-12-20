@@ -296,6 +296,16 @@ apply_window_rule({
 })
 
 apply_window_rule({
+  name = "float-center-luciole",
+  match = {
+    class = "^dev\\.noctalia\\.luciole$",
+  },
+  float = true,
+  center = true,
+  size = "(monitor_w*0.8) (monitor_h*0.8)",
+})
+
+apply_window_rule({
   name = "tag-wallpaper-waytrogen",
   match = {
     class = "^([Ww]aytrogen)$",

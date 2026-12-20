@@ -283,7 +283,7 @@
 		"class<io.missioncenter.MissionCenter>": " ",
 		"title<.*Mission Center.*>": " ",
 		"class<steam>": " ",
-		"class<thunar|nemo|org.gnome.Nautilus>": "󰝰 ",	
+		"class<thunar|nemo|org.gnome.Nautilus|dev\\.noctalia\\.luciole>": "󰝰 ",	
 		"class<Gparted>":"",
 		"class<timeshift-gtk>":"󰁯",
 		"class<btrfs-assistant>":"󰁯",

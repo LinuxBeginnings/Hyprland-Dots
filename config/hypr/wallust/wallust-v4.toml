@@ -60,3 +60,9 @@ btop.target = '~/.config/btop/themes/wallust.theme'
 
 hyprtoolkit.template = 'colors-hyprtoolkit.conf'
 hyprtoolkit.target = '~/.config/hypr/hyprtoolkit.conf'
+
+luciole.template = 'colors-luciole.toml'
+luciole.target = '~/.config/luciole/colors.toml'
+
+luciole-hypr.template = 'colors-luciole.toml'
+luciole-hypr.target = '~/.config/hypr/luciole/colors.toml'

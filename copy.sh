@@ -1165,6 +1165,23 @@ fi
 
 printf "\n%.0s" {1..1}
 
+# Luciole watches ~/.config/luciole for palette changes. Wallust writes a real
+# file there; a symlink to ~/.config/hypr would send no event to that folder,
+# so open windows would only update after a restart. Seed the real file once.
+LUCIOLE_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/luciole"
+LUCIOLE_COLORS_HOST="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/luciole/colors.toml"
+if [ -f "$LUCIOLE_COLORS_HOST" ]; then
+  mkdir -p "$LUCIOLE_CFG_DIR"
+  if [ -L "$LUCIOLE_CFG_DIR/colors.toml" ]; then
+    rm -f "$LUCIOLE_CFG_DIR/colors.toml"
+  fi
+  if [ ! -e "$LUCIOLE_CFG_DIR/colors.toml" ]; then
+    cp -f "$LUCIOLE_COLORS_HOST" "$LUCIOLE_CFG_DIR/colors.toml"
+  else
+    echo "${NOTE} Existing ${YELLOW}$LUCIOLE_CFG_DIR/colors.toml${RESET} kept." | tee -a "$LOG"
+  fi
+fi
+
 # wallpaper stuff
 PICTURES_DIR="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")"
 mkdir -p "$PICTURES_DIR/wallpapers"

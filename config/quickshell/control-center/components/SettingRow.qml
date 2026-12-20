@@ -213,6 +213,17 @@ Item {
                         color: theme ? theme.text : "#ffffff"
                         clip: true
                         selectByMouse: true
+                        onTextEdited: {
+                            if (row.kind === "string") {
+                                row.valueEdited(text);
+                            } else if (row.kind === "int") {
+                                var iv = parseInt(text, 10);
+                                if (!isNaN(iv)) row.valueEdited(iv);
+                            } else if (row.kind === "float") {
+                                var fv = parseFloat(text);
+                                if (!isNaN(fv)) row.valueEdited(fv);
+                            }
+                        }
                         onEditingFinished: {
                             var raw = text;
                             if (row.kind === "int") {
