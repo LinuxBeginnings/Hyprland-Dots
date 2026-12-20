@@ -8,16 +8,16 @@
 -- Converted from config/hypr/UserConfigs/01-UserDefaults.conf (active values only).
 
 KOOLDOTS_DEFAULTS = KOOLDOTS_DEFAULTS or {}
+-- Never invent an editor here: a fake "nano" default was exported into the
+-- session env and made the Control Center show nano instead of the real EDITOR.
 local editor = os.getenv("EDITOR")
-if editor == nil or editor == "" then
-  editor = "nano"
+if editor ~= nil and editor ~= "" then
+  KOOLDOTS_DEFAULTS.edit = editor
 end
 local visual = os.getenv("VISUAL")
-if visual == nil then
-  visual = ""
+if visual ~= nil and visual ~= "" then
+  KOOLDOTS_DEFAULTS.visual = visual
 end
-KOOLDOTS_DEFAULTS.edit = editor
-KOOLDOTS_DEFAULTS.visual = visual
 KOOLDOTS_DEFAULTS.term = "kitty"
 KOOLDOTS_DEFAULTS.files = "thunar"
 KOOLDOTS_DEFAULTS.search_engine = "https://www.google.com/search?q={}"

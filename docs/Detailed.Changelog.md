@@ -6,6 +6,15 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- Default Applications shows the active editor, not `nano` — `KoolSettingsEngine.py`, `user_defaults.lua`
+  - Cause: `lua/user_defaults.lua` set `KOOLDOTS_DEFAULTS.edit` to `"nano"` whenever `EDITOR` was unset, then exported it with `hl.env("EDITOR", ...)` and pinned `VISUAL` to the same value
+  - Every child process of Hyprland, the Control Center included, therefore started with `EDITOR=nano` and `VISUAL=nano`, so the engine read `nano` from its own environment even when the user's shell had another editor
+  - `lua/user_defaults.lua` now sets `KOOLDOTS_DEFAULTS.edit` and `KOOLDOTS_DEFAULTS.visual` only from a non-empty inherited variable before the user override file loads
+  - The `hl.env()` export still runs for an explicit `KOOLDOTS_DEFAULTS.edit` or `KOOLDOTS_DEFAULTS.visual`, and does nothing when neither is set
+  - `extra_defaults()` in `KoolSettingsEngine.py` now falls back to `default_editor()`, which picks the first installed of `nvim`, `vim`, `nano` like `Kool_Quick_Settings.sh` and `edit-file` in `KoolSettingsEngine.sh`
+  - `KOOLDOTS_DEFAULTS.visual` also falls back to the resolved editor when no separate `VISUAL` is set, matching the old session pin
+  - Existing sessions keep the old `EDITOR=nano` / `VISUAL=nano` until Hyprland restarts or logs back in
+  - `tests/test-control-center-engine.sh` pins the installed-editor fallback with an `nvim` stub and no `EDITOR` or `VISUAL`
 - Default Applications reads editor env values from user and system env files — `KoolSettingsEngine.py`, `user_defaults.lua`
   - The Control Center only read `$EDITOR` and `$VISUAL` from its own process environment, and `lua/user_defaults.lua` pins `VISUAL` to `edit`
   - `parse_env_assignments` now reads `hl.env()` values from `configs/system_env.lua` and `UserConfigs/user_env.lua`

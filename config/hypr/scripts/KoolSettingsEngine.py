@@ -19,6 +19,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -480,11 +481,20 @@ def env_file_defaults():
     return values
 
 
+def default_editor():
+    """Installed fallback editor, matching Quick Settings and edit-file."""
+    for name in ("nvim", "vim", "nano"):
+        if shutil.which(name):
+            return name
+    return "nano"
+
+
 def extra_defaults():
     """Shipped defaults, with editor choices resolved from the environment.
 
-    The order matches the rest of the dotfiles: user_env.lua overrides
-    system_env.lua, which overrides the session environment.
+    The order matches the rest of the dotfiles: user_defaults.lua overrides
+    user_env.lua, which overrides system_env.lua, which overrides the session
+    environment. When none names an editor, use the first installed one.
     """
     defaults = dict(EXTRA_DEFAULTS)
     env_values = env_file_defaults()
@@ -496,8 +506,9 @@ def extra_defaults():
         visual = env_values["VISUAL"]
     else:
         visual = os.environ.get("VISUAL", "")
-    defaults["KOOLDOTS_DEFAULTS.edit"] = edit.strip() or "nano"
-    defaults["KOOLDOTS_DEFAULTS.visual"] = visual.strip()
+    edit = edit.strip() or default_editor()
+    defaults["KOOLDOTS_DEFAULTS.edit"] = edit
+    defaults["KOOLDOTS_DEFAULTS.visual"] = visual.strip() or edit
     return defaults
 
 

@@ -517,6 +517,24 @@ assert_contains "$env_settings" '"value": "user-editor", "default": "user-editor
 assert_contains "$env_settings" '"value": "system-visual", "default": "system-visual"' \
   "VISUAL from system_env.lua was not used" && pass_msg
 
+it "falls back to an installed editor instead of nano when none is set"
+seed_test_env
+rm -f "$UC/user_env.lua" "$SYS/system_env.lua"
+cat >"$UC/user_defaults.lua" <<'LUA'
+-- User defaults overrides template.
+KOOLDOTS_DEFAULTS = KOOLDOTS_DEFAULTS or {}
+LUA
+cat >"$WORK/bin/nvim" <<'EOS'
+#!/usr/bin/env bash
+exit 0
+EOS
+chmod +x "$WORK/bin/nvim"
+fallback_settings=$(EDITOR= VISUAL= run_engine get-settings)
+assert_contains "$fallback_settings" '"value": "nvim", "default": "nvim"' \
+  "installed nvim was not used as the editor fallback"
+assert_contains "$fallback_settings" '"value": "nvim", "default": "nvim"' \
+  "VISUAL did not follow the editor fallback" && pass_msg
+
 it "applies a setting into a managed block and marks it overridden"
 apply_out=$(run_engine apply-settings '[{"target":"user_settings.lua","key":"input.kb_layout","value":"fr"}]')
 assert_contains "$apply_out" '"applied": true' "apply-settings failed"
