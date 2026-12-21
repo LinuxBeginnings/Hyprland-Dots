@@ -414,9 +414,8 @@ apply_keybind() {
   reload_hyprland
   printf '{"applied": true, "chord": "%s+%s"}\n' "$mods" "$key"
 }
-
 # ------------------------------------------------------------------------------
-# Command: list-window-rules
+# Command: list-window-rules & layer-rules
 # ------------------------------------------------------------------------------
 list_window_rules() {
   local user_file="$USER_CONFIGS/user_window_rules.lua"
@@ -425,15 +424,23 @@ list_window_rules() {
     sys_file="$SCRIPT_DIR/../lua/window_rules.lua"
   fi
 
-  python3 - "$user_file" "$sys_file" << 'EOF'
+  local user_layer_file="$USER_CONFIGS/user_layer_rules.lua"
+  local sys_layer_file="$HYPR_DIR/lua/layer_rules.lua"
+  if [[ ! -f "$sys_layer_file" && -f "$SCRIPT_DIR/../lua/layer_rules.lua" ]]; then
+    sys_layer_file="$SCRIPT_DIR/../lua/layer_rules.lua"
+  fi
+
+  python3 - "$user_file" "$sys_file" "$user_layer_file" "$sys_layer_file" << 'EOF'
 import sys, os, re, json
 
 user_path = sys.argv[1]
 sys_path = sys.argv[2]
+user_layer_path = sys.argv[3]
+sys_layer_path = sys.argv[4]
 
 rules = []
 
-def parse_rules_file(path, source_tag):
+def parse_window_rules_file(path, source_tag):
     if not os.path.isfile(path):
         return []
     with open(path, 'r', encoding='utf-8') as f:
@@ -453,7 +460,7 @@ def parse_rules_file(path, source_tag):
         if match_block:
             mb = match_block.group(1)
             for k in ['class', 'title', 'initial_class', 'initial_title', 'tag']:
-                km = re.search(rf'{k}\s*=\s*["\']([^"\']+)["\']', mb)
+                km = re.search(rf'{k}\s*=\\s*["\']([^"\']+)["\']', mb)
                 if km:
                     match_obj[k] = km.group(1)
 
@@ -472,6 +479,7 @@ def parse_rules_file(path, source_tag):
 
         results.append({
             'name': name,
+            'rule_type': 'window',
             'source': source_tag,
             'enabled': True,
             'match': match_obj,
@@ -480,15 +488,63 @@ def parse_rules_file(path, source_tag):
         })
     return results
 
-rules.extend(parse_rules_file(user_path, 'user'))
-rules.extend(parse_rules_file(sys_path, 'system'))
+def parse_layer_rules_file(path, source_tag):
+    if not os.path.isfile(path):
+        return []
+    with open(path, 'r', encoding='utf-8') as f:
+        text = f.read()
+
+    results = []
+    # Match apply_layer_rule({ ... })
+    pattern = re.compile(r'apply_layer_rule\s*\(\s*\{([^}]+(?:\{[^}]*\}[^}]+)*)\}\s*\)', re.DOTALL)
+    for m in pattern.finditer(text):
+        body = m.group(1)
+        name_m = re.search(r'name\s*=\s*["\']([^"\']+)["\']', body)
+        name = name_m.group(1) if name_m else "unnamed_layer_rule"
+
+        match_obj = {}
+        match_block = re.search(r'match\s*=\s*\{([^}]+)\}', body)
+        if match_block:
+            mb = match_block.group(1)
+            km = re.search(r'namespace\s*=\s*["\']([^"\']+)["\']', mb)
+            if km:
+                match_obj['namespace'] = km.group(1)
+
+        actions = {}
+        for prop in ['blur', 'dim_around', 'xray', 'no_anim']:
+            if re.search(rf'\b{prop}\s*=\s*true', body):
+                actions[prop] = True
+            elif re.search(rf'\b{prop}\s*=\s*false', body):
+                actions[prop] = False
+
+        for prop in ['ignore_alpha', 'animation']:
+            pm = re.search(rf'\b{prop}\s*=\s*([0-9.]+|["\'][^"\']+["\'])', body)
+            if pm:
+                val = pm.group(1).strip('"\'')
+                actions[prop] = val
+
+        results.append({
+            'name': name,
+            'rule_type': 'layer',
+            'source': source_tag,
+            'enabled': True,
+            'match': match_obj,
+            'actions': actions,
+            'raw': m.group(0)
+        })
+    return results
+
+rules.extend(parse_window_rules_file(user_path, 'user'))
+rules.extend(parse_window_rules_file(sys_path, 'system'))
+rules.extend(parse_layer_rules_file(user_layer_path, 'user'))
+rules.extend(parse_layer_rules_file(sys_layer_path, 'system'))
 
 print(json.dumps(rules))
 EOF
 }
 
 # ------------------------------------------------------------------------------
-# Command: apply-window-rule
+# Command: apply-window-rule & apply-layer-rule
 # ------------------------------------------------------------------------------
 apply_window_rule() {
   local name="$1"
@@ -539,7 +595,70 @@ EOF
   fi
 
   reload_hyprland
-  printf '{"applied": true, "name": "%s"}\n' "$name"
+  printf '{"applied": true, "name": "%s", "rule_type": "window"}\n' "$name"
+}
+
+apply_layer_rule() {
+  local name="$1"
+  local match_json="$2"
+  local actions_json="$3"
+
+  local user_file="$USER_CONFIGS/user_layer_rules.lua"
+  [[ -f "$user_file" ]] || return 1
+
+  create_backup "$user_file"
+
+  local lua_rule
+  lua_rule=$(python3 - "$name" "$match_json" "$actions_json" << 'EOF'
+import sys, json
+
+name = sys.argv[1]
+match_data = json.loads(sys.argv[2])
+actions_data = json.loads(sys.argv[3])
+
+lines = []
+lines.append("apply_layer_rule({")
+lines.append(f'  name = "{name}",')
+lines.append("  match = {")
+ns = match_data.get("namespace", "")
+if ns:
+    lines.append(f'    namespace = "{ns}",')
+lines.append("  },")
+
+for k, v in actions_data.items():
+    if isinstance(v, bool):
+        lines.append(f"  {k} = {'true' if v else 'false'},")
+    elif v:
+        if k == "ignore_alpha":
+            lines.append(f"  {k} = {v},")
+        else:
+            lines.append(f'  {k} = "{v}",')
+
+lines.append("})")
+print("\n".join(lines))
+EOF
+)
+
+  printf "\n%s\n" "$lua_rule" >> "$user_file"
+
+  if ! validate_lua_syntax "$user_file" >/dev/null 2>&1; then
+    revert_file "$user_file"
+    printf '{"applied": false, "error": "Lua syntax validation failed"}\n'
+    return 1
+  fi
+
+  reload_hyprland
+  printf '{"applied": true, "name": "%s", "rule_type": "layer"}\n' "$name"
+}
+
+delete_layer_rule() {
+  local name="${1:-}"
+  local rendered
+  if ! rendered=$(run_engine_py delete-layer-rule "$name"); then
+    json_error "failed to delete layer rule"
+    return 1
+  fi
+  _install_rendered "$rendered"
 }
 
 # ------------------------------------------------------------------------------
@@ -1528,6 +1647,12 @@ main() {
     apply-rule)
       apply_window_rule "$@"
       ;;
+    apply-layer-rule)
+      apply_layer_rule "$@"
+      ;;
+    delete-layer-rule)
+      delete_layer_rule "${1:-}"
+      ;;
     list-startup)
       list_startup
       ;;
@@ -1604,7 +1729,7 @@ main() {
       reload_hyprland
       ;;
     *)
-      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|list-startup|get-settings|apply-settings|reset-setting|apply-startup|env-list|apply-env|list-monitors|get-toggles|set-toggle|list-waybar|get-waybar|clone-waybar|save-waybar|rename-waybar|delete-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
+      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|apply-layer-rule|delete-layer-rule|list-startup|get-settings|apply-settings|reset-setting|apply-startup|env-list|apply-env|list-monitors|get-toggles|set-toggle|list-waybar|get-waybar|clone-waybar|save-waybar|rename-waybar|delete-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
       exit 1
       ;;
   esac

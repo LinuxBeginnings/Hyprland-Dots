@@ -21,6 +21,7 @@ Item {
     readonly property bool readOnly: entry ? (entry.readonly || kind === "readonly") : true
     readonly property bool hasRange: entry && entry.min !== undefined && entry.max !== undefined
     readonly property var options: entry && entry.options ? entry.options : []
+    readonly property bool isUser: row.modified || row.pending || (entry && entry.overridden)
 
     implicitHeight: kind === "enum" && options.length > 4 ? 72 : 44
 
@@ -64,6 +65,26 @@ Item {
                             color: theme ? theme.text : "#ffffff"
                             elide: Text.ElideRight
                             Layout.maximumWidth: 320
+                        }
+
+                        Rectangle {
+                            implicitWidth: srcBadgeText.implicitWidth + 10
+                            implicitHeight: 16
+                            radius: 8
+                            color: row.isUser
+                                ? (theme ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.18) : "#2c1c38")
+                                : "transparent"
+                            border.width: 1
+                            border.color: row.isUser ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.border : "#45454d")
+
+                            Text {
+                                id: srcBadgeText
+                                anchors.centerIn: parent
+                                text: row.isUser ? "user" : "system"
+                                font.pixelSize: 9
+                                font.bold: true
+                                color: row.isUser ? (theme ? theme.accent : "#cba6f7") : (theme ? theme.muted : "#8a8a8a")
+                            }
                         }
 
                         Rectangle {

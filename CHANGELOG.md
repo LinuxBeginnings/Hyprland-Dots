@@ -148,6 +148,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Control Center Window Rules supports layer rules — `KoolSettingsEngine.sh`, `WindowRulesView.qml`
 - Control Center Settings lists and edits environment variables — `KoolSettingsEngine.py`, `EnvEditor.qml`
 - Waybar workspace icons show Luciole as a file manager — `ModulesWorkspaces`
 - Luciole opens as a centered floating window at 80% size — `lua/window_rules.lua`

@@ -548,6 +548,15 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Control Center Window Rules supports layer rules — `KoolSettingsEngine.sh`, `WindowRulesView.qml`
+  - Layer rules defined in `UserConfigs/user_layer_rules.lua` and `lua/layer_rules.lua`
+    were not parsed or editable from the Control Center
+  - `list-rules` now parses both `apply_window_rule` and `apply_layer_rule`, tagging
+    each rule with `rule_type: "window" | "layer"` and `source: "system" | "user"`
+  - Added `apply-layer-rule` and `delete-layer-rule` commands to `KoolSettingsEngine.sh`
+  - Window Rules tab gained a dedicated Layer Rules category filter, namespace
+    matching, and action chips for blur, xray, dim_around, ignore_alpha and animation
+  - Settings options now show explicit `system` vs `user` tags in `SettingRow.qml`
 - Control Center Settings lists and edits environment variables — `KoolSettingsEngine.py`, `EnvEditor.qml`
   - The Settings tab had no page for `UserConfigs/user_env.lua`; session variables
     were only editable by hand

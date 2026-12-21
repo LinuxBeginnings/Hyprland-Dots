@@ -134,6 +134,14 @@ Item {
         deleteRuleProcess.running = true;
     }
 
+    function deleteLayerRule(name) {
+        backend.busy = true;
+        backend.statusMessage = "Deleting layer rule...";
+        backend.statusType = "normal";
+        deleteLayerRuleProcess.command = [backend.script, "delete-layer-rule", name];
+        deleteLayerRuleProcess.running = true;
+    }
+
     function deleteKeybind(chord) {
         backend.busy = true;
         backend.statusMessage = "Deleting keybind...";
@@ -167,6 +175,17 @@ Item {
             name, JSON.stringify(matchObj), JSON.stringify(actionsObj)
         ];
         applyRuleProcess.running = true;
+    }
+
+    function applyLayerRule(name, matchObj, actionsObj) {
+        backend.busy = true;
+        backend.statusMessage = "Validating and applying layer rule...";
+        backend.statusType = "normal";
+        applyLayerRuleProcess.command = [
+            backend.script, "apply-layer-rule",
+            name, JSON.stringify(matchObj), JSON.stringify(actionsObj)
+        ];
+        applyLayerRuleProcess.running = true;
     }
 
     function setToggle(toggleName, val) {
@@ -480,6 +499,27 @@ Item {
     }
 
     Process {
+        id: deleteLayerRuleProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.applied) {
+                        backend.statusMessage = "Layer rule deleted.";
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        fetchRulesProcess.running = true;
+                    } else {
+                        backend.statusMessage = res.error || "Failed to delete layer rule";
+                        backend.statusType = "error";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
         id: deleteKeybindProcess
         stdout: StdioCollector {
             onStreamFinished: {
@@ -544,6 +584,32 @@ Item {
                         backend.hasError = true;
                         backend.lastErrorMessage = res.error || "Syntax or regex error";
                         backend.lastErrorTarget = "user_window_rules.lua";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function(code) {
+            backend.busy = false;
+        }
+    }
+
+    Process {
+        id: applyLayerRuleProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.applied) {
+                        backend.statusMessage = "Layer rule applied successfully!";
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        fetchRulesProcess.running = true;
+                    } else {
+                        backend.statusMessage = "Failed to apply layer rule: " + (res.error || "Unknown error");
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = res.error || "Syntax or regex error";
+                        backend.lastErrorTarget = "user_layer_rules.lua";
                     }
                 } catch (e) {}
             }

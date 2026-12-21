@@ -1555,6 +1555,21 @@ def cmd_toggle_nag(name):
 # ------------------------------------------------------------------------------
 # Delete helpers
 # ------------------------------------------------------------------------------
+def cmd_delete_layer_rule(name):
+    path = target_path("user_layer_rules.lua")
+    if not os.path.isfile(path):
+        return {"files": [], "errors": ["user_layer_rules.lua not found"]}
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+        text = f.read()
+    pattern = re.compile(
+        r"\n*apply_layer_rule\(\{(?:(?!apply_layer_rule\().)*?name\s*=\s*[\"']"
+        + re.escape(name) + r"[\"'].*?\n\}\)\n?", re.S)
+    new_text, count = pattern.subn("\n", text, count=1)
+    if count == 0:
+        return {"files": [], "errors": ["Layer rule not found: %s" % name]}
+    return {"files": [{"path": path, "content": new_text}], "errors": []}
+
+
 def cmd_delete_rule(name):
     path = target_path("user_window_rules.lua")
     if not os.path.isfile(path):
@@ -1626,12 +1641,14 @@ def main(argv):
         print(json.dumps(cmd_env_render(argv[2] if len(argv) > 2 else "[]")))
     elif cmd == "delete-rule":
         print(json.dumps(cmd_delete_rule(argv[2] if len(argv) > 2 else "")))
+    elif cmd == "delete-layer-rule":
+        print(json.dumps(cmd_delete_layer_rule(argv[2] if len(argv) > 2 else "")))
     elif cmd == "delete-keybind":
         print(json.dumps(cmd_delete_keybind(argv[2] if len(argv) > 2 else "")))
     else:
         sys.stderr.write("Usage: KoolSettingsEngine.py <info|distro|settings|apply|reset|"
                          "monitors|toggles|toggle-nag|startup-list|startup-render|delete-rule|"
-                         "delete-keybind|env-list|env-render>\n")
+                         "delete-layer-rule|delete-keybind|env-list|env-render>\n")
         return 1
     return 0
 

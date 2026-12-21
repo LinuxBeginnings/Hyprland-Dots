@@ -127,6 +127,16 @@ apply_window_rule({
 })
 LUA
 
+  # Seed user_layer_rules.lua
+  cat >"$UC/user_layer_rules.lua" <<'LUA'
+apply_layer_rule({
+  name = "user-layer-rofi-blur",
+  match = { namespace = "rofi" },
+  blur = true,
+  ignore_alpha = 0,
+})
+LUA
+
   # Seed user_env.lua. The examples stay commented, as they are in the shipped
   # template, and must survive every write the engine makes.
   cat >"$UC/user_env.lua" <<'LUA'
@@ -155,6 +165,15 @@ LUA
 
   # Seed the shipped defaults the settings engine reads from lua/.
   mkdir -p "$HYPR/lua"
+  cat >"$HYPR/lua/layer_rules.lua" <<'LUA'
+apply_layer_rule({
+  name = "system-layer-rofi",
+  match = { namespace = "rofi" },
+  blur = true,
+  ignore_alpha = 0,
+  animation = "slide",
+})
+LUA
   cat >"$HYPR/lua/settings.lua" <<'LUA'
 hl.config({
   input = {
@@ -268,14 +287,29 @@ LUA
 val_syn=$(run_engine validate-keybinds || true)
 assert_contains "$val_syn" '"valid": false' "syntax error should be invalid" && pass_msg
 
-# --- 4. Window Rules Listing --------------------------------------------------
+# --- 4. Window & Layer Rules Listing ------------------------------------------
 seed_test_env
 
 it "lists window rules from UserConfigs"
 rules_json=$(run_engine list-rules)
 assert_contains "$rules_json" '"name": "test-float-pavu"' "rule name missing"
+assert_contains "$rules_json" '"rule_type": "window"' "rule_type window missing"
 assert_contains "$rules_json" '"source": "user"' "user source missing"
 assert_contains "$rules_json" '"float": true' "float action missing" && pass_msg
+
+it "lists layer rules from user and system files with rule_type layer"
+assert_contains "$rules_json" '"name": "user-layer-rofi-blur"' "user layer rule missing"
+assert_contains "$rules_json" '"rule_type": "layer"' "rule_type layer missing"
+assert_contains "$rules_json" '"namespace": "rofi"' "layer rule match namespace missing"
+assert_contains "$rules_json" '"name": "system-layer-rofi"' "system layer rule missing" && pass_msg
+
+it "applies a new layer rule into user_layer_rules.lua and deletes it"
+apply_l_out=$(run_engine apply-layer-rule "user-layer-test" '{"namespace":"waybar"}' '{"blur":true,"ignore_alpha":0.25}')
+assert_contains "$apply_l_out" '"applied": true' "apply-layer-rule failed"
+assert_contains "$UC/user_layer_rules.lua" 'user-layer-test' "layer rule not written to file"
+del_l_out=$(run_engine delete-layer-rule "user-layer-test")
+assert_contains "$del_l_out" '"applied": true' "delete-layer-rule failed"
+assert_not_contains "$UC/user_layer_rules.lua" 'user-layer-test' "layer rule still in file after delete" && pass_msg
 
 # --- 5. Startup Commands Listing ----------------------------------------------
 it "lists startup commands with enabled status"
