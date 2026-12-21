@@ -54,6 +54,10 @@ Item {
     property var settingsGroups: []
     property var monitors: []
 
+    // Environment model: every hl.env() variable in effect, merged the same way.
+    property var envEntries: []
+    property string envUserFile: ""
+
     property bool busy: false
     property string statusMessage: ""
     property string statusType: "normal" // "normal", "success", "error"
@@ -68,6 +72,7 @@ Item {
         fetchStartupProcess.running = true;
         fetchTogglesProcess.running = true;
         fetchSettingsProcess.running = true;
+        fetchEnvProcess.running = true;
         fetchMonitorsProcess.running = true;
         fetchWaybarConfigsProcess.running = true;
         loadWaybarLayoutProcess.command = [backend.script, "get-waybar-layout", ""];
@@ -80,6 +85,21 @@ Item {
 
     function fetchToggles() {
         fetchTogglesProcess.running = true;
+    }
+
+    function fetchEnv() {
+        fetchEnvProcess.running = true;
+    }
+
+    // `payload` carries every variable the panel showed (known) and the ones the
+    // user file should hold (entries), so the engine can tell a deletion from a
+    // line written while the panel was open.
+    function applyEnv(payload) {
+        backend.busy = true;
+        backend.statusMessage = "Validating and applying environment variables...";
+        backend.statusType = "normal";
+        applyEnvProcess.command = [backend.script, "apply-env", JSON.stringify(payload || {})];
+        applyEnvProcess.running = true;
     }
 
     function applySettings(changes) {
@@ -312,6 +332,20 @@ Item {
     }
 
     Process {
+        id: fetchEnvProcess
+        command: [backend.script, "env-list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.entries) backend.envEntries = res.entries;
+                    if (res.user_file) backend.envUserFile = res.user_file;
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
         id: fetchMonitorsProcess
         command: [backend.script, "list-monitors"]
         stdout: StdioCollector {
@@ -365,6 +399,34 @@ Item {
                         backend.hasError = true;
                         backend.lastErrorMessage = res.error || "Reset failed";
                         backend.lastErrorTarget = "UserConfigs";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: applyEnvProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.applied) {
+                        backend.statusMessage = "Environment variables applied and Hyprland reloaded.";
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        backend.fetchEnv();
+                        // Default Applications reads EDITOR and VISUAL out of
+                        // user_env.lua, and the toggles read WEATHER_UNITS from it.
+                        backend.fetchSettings();
+                        backend.fetchToggles();
+                    } else {
+                        backend.statusMessage = res.error || "Failed to apply environment variables";
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = res.error || "Validation failed";
+                        backend.lastErrorTarget = "user_env.lua";
                     }
                 } catch (e) {}
             }

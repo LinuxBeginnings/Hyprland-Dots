@@ -127,6 +127,17 @@ apply_window_rule({
 })
 LUA
 
+  # Seed user_env.lua. The examples stay commented, as they are in the shipped
+  # template, and must survive every write the engine makes.
+  cat >"$UC/user_env.lua" <<'LUA'
+-- User environment overrides template.
+-- Examples:
+-- hl.env("GDK_SCALE", "1")
+-- hl.env("QT_SCALE_FACTOR", "1")
+
+hl.env("WEATHER_UNITS", "metric")
+LUA
+
   # Seed user_startup.lua
   cat >"$UC/user_startup.lua" <<'LUA'
 local startup_commands = {
@@ -179,6 +190,15 @@ hl.config({
     enabled = true,
   },
 })
+LUA
+  # The shipped environment file. KITTY_CONFIG_DIRECTORY is built from an
+  # expression, which the engine must list without ever rewriting it.
+  cat >"$HYPR/lua/env.lua" <<'LUA'
+hl.env("DOTS_VERSION", "3.0.0-dev")
+hl.env("GDK_BACKEND", "wayland,x11,*")
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+local configHome = os.getenv("XDG_CONFIG_HOME") or ""
+hl.env("KITTY_CONFIG_DIRECTORY", configHome .. "/hypr/UserConfigs")
 LUA
 }
 
@@ -583,6 +603,106 @@ assert_eq "target file untouched after a rejected render" "$before_bad" "$(cat "
 it "logs the rejected render to the error log"
 assert_contains "$STATE/hypr/kooldots-settings-errors.log" 'lua_syntax' "rejected render not logged" && pass_msg
 
+# --- 10b. Environment Variables -----------------------------------------------
+# The shipped values live in lua/env.lua and the user's own entries in
+# UserConfigs/user_env.lua. env-list merges the two by variable name, and
+# apply-env writes the user's entries into a managed block in that file, with a
+# switched-off variable commented out - the same shape WaybarFont.sh and copy.sh
+# write when they clear an override.
+seed_test_env
+
+it "lists the shipped environment variables and the user's own"
+env_json=$(run_engine env-list)
+assert_contains "$env_json" '"name": "GDK_BACKEND", "value": "wayland,x11,*"' "shipped value missing"
+assert_contains "$env_json" '"source": "system"' "system source missing"
+assert_contains "$env_json" '"name": "WEATHER_UNITS", "value": "metric"' "user value missing"
+assert_contains "$env_json" '"source": "user"' "user source missing" && pass_msg
+
+it "leaves the shipped template's example lines out of the list"
+assert_not_contains "$env_json" 'GDK_SCALE' "a commented example was listed as an entry" && pass_msg
+
+printf '%s' "$env_json" >"$WORK/env.json"
+assert_json_eq "$WORK/env.json" '[.entries[] | select(.name == "DOTS_VERSION")][0].readonly' true
+assert_json_eq "$WORK/env.json" '[.entries[] | select(.name == "KITTY_CONFIG_DIRECTORY")][0].readonly' true
+assert_json_eq "$WORK/env.json" '[.entries[] | select(.name == "GDK_BACKEND")][0].readonly' false
+assert_json_eq "$WORK/env.json" '[.entries[] | select(.name == "WEATHER_UNITS")][0].has_default' false
+
+it "applies an edited shipped value into the managed block"
+env_apply=$(run_engine apply-env '{"known":["GDK_BACKEND","WEATHER_UNITS"],"entries":[{"name":"GDK_BACKEND","value":"wayland","enabled":true},{"name":"WEATHER_UNITS","value":"metric","enabled":true}]}')
+assert_contains "$env_apply" '"applied": true' "apply-env failed"
+assert_contains "$UC/user_env.lua" 'KOOLDOTS CONTROL CENTER (managed)' "managed block missing"
+assert_contains "$UC/user_env.lua" 'hl.env("GDK_BACKEND", "wayland")' "the override was not written"
+assert_contains "$UC/user_env.lua" 'User environment overrides template' "the file header was lost"
+assert_contains "$UC/user_env.lua" '-- hl.env("GDK_SCALE", "1")' "the example lines were lost" && pass_msg
+
+it "reports the override against the shipped default it replaces"
+printf '%s' "$(run_engine env-list)" >"$WORK/env2.json"
+assert_json_eq "$WORK/env2.json" '[.entries[] | select(.name == "GDK_BACKEND")][0].value' wayland
+assert_json_eq "$WORK/env2.json" '[.entries[] | select(.name == "GDK_BACKEND")][0].default' 'wayland,x11,*'
+assert_json_eq "$WORK/env2.json" '[.entries[] | select(.name == "GDK_BACKEND")][0].overridden' true
+assert_json_eq "$WORK/env2.json" '[.entries[] | select(.name == "GDK_BACKEND")][0].enabled' true
+
+it "comments a switched-off line out and keeps the shipped value in effect"
+run_engine apply-env '{"known":["GDK_BACKEND","WEATHER_UNITS"],"entries":[{"name":"GDK_BACKEND","value":"wayland","enabled":false},{"name":"WEATHER_UNITS","value":"metric","enabled":true}]}' >/dev/null
+assert_contains "$UC/user_env.lua" '-- hl.env("GDK_BACKEND", "wayland")' "the line was not commented out"
+printf '%s' "$(run_engine env-list)" >"$WORK/env3.json"
+assert_json_eq "$WORK/env3.json" '[.entries[] | select(.name == "GDK_BACKEND")][0].enabled' false
+assert_json_eq "$WORK/env3.json" '[.entries[] | select(.name == "GDK_BACKEND")][0].value' wayland
+assert_json_eq "$WORK/env3.json" '[.entries[] | select(.name == "GDK_BACKEND")][0].default' 'wayland,x11,*'
+assert_json_eq "$WORK/env3.json" '[.entries[] | select(.name == "GDK_BACKEND")][0].overridden' false
+
+it "drops a deleted variable and leaves the rest of the file alone"
+run_engine apply-env '{"known":["GDK_BACKEND","WEATHER_UNITS"],"entries":[{"name":"WEATHER_UNITS","value":"metric","enabled":true}]}' >/dev/null
+assert_not_contains "$UC/user_env.lua" 'GDK_BACKEND' "the deleted variable is still in the file"
+assert_contains "$UC/user_env.lua" 'hl.env("WEATHER_UNITS", "metric")' "the kept variable was lost"
+assert_contains "$UC/user_env.lua" 'User environment overrides template' "the file header was lost" && pass_msg
+
+it "moves a hand-written line into the managed block"
+seed_test_env
+printf '\nhl.env("HAND_WRITTEN", "yes")\n' >>"$UC/user_env.lua"
+run_engine apply-env '{"known":["WEATHER_UNITS","HAND_WRITTEN"],"entries":[{"name":"WEATHER_UNITS","value":"metric","enabled":true},{"name":"HAND_WRITTEN","value":"yes","enabled":true}]}' >/dev/null
+assert_contains "$UC/user_env.lua" 'KOOLDOTS CONTROL CENTER (managed)' "managed block missing"
+assert_count 1 "$UC/user_env.lua" 'HAND_WRITTEN'
+assert_contains "$UC/user_env.lua" 'User environment overrides template' "the file header was lost" && pass_msg
+
+it "keeps a line that was written while the panel was open"
+seed_test_env
+run_engine apply-env '{"known":["WEATHER_UNITS"],"entries":[{"name":"WEATHER_UNITS","value":"metric","enabled":true}]}' >/dev/null
+printf '\nhl.env("WRITTEN_WHILE_OPEN", "1")\n' >>"$UC/user_env.lua"
+run_engine apply-env '{"known":["WEATHER_UNITS"],"entries":[{"name":"WEATHER_UNITS","value":"imperial","enabled":true}]}' >/dev/null
+assert_contains "$UC/user_env.lua" 'WRITTEN_WHILE_OPEN' "a line the panel never showed was dropped"
+assert_contains "$UC/user_env.lua" 'hl.env("WEATHER_UNITS", "imperial")' "the panel's own edit was not written" && pass_msg
+
+it "refuses an invalid variable name without touching the file"
+before_env=$(cat "$UC/user_env.lua")
+bad_env=$(run_engine apply-env '{"entries":[{"name":"2BAD","value":"x","enabled":true}]}' || true)
+assert_contains "$bad_env" '"applied": false' "an invalid name was accepted"
+assert_contains "$bad_env" 'Invalid environment variable name' "the refusal does not say why"
+assert_eq "user_env.lua untouched after a rejected name" "$before_env" "$(cat "$UC/user_env.lua")"
+
+it "refuses a write to DOTS_VERSION"
+dots_env=$(run_engine apply-env '{"entries":[{"name":"DOTS_VERSION","value":"9.9.9","enabled":true}]}' || true)
+assert_contains "$dots_env" 'read-only' "DOTS_VERSION was written" && pass_msg
+
+it "never rewrites a shipped value built from an expression"
+before_computed=$(cat "$HYPR/lua/env.lua")
+run_engine apply-env '{"known":["KITTY_CONFIG_DIRECTORY"],"entries":[{"name":"WEATHER_UNITS","value":"metric","enabled":true}]}' >/dev/null
+assert_eq "lua/env.lua untouched" "$before_computed" "$(cat "$HYPR/lua/env.lua")"
+assert_contains "$UC/user_env.lua" 'hl.env("WEATHER_UNITS", "metric")' "the user entry was not written"
+if grep -qF 'KITTY_CONFIG_DIRECTORY' "$UC/user_env.lua"; then
+  fail "a computed shipped value was copied into the user file"
+else
+  pass_msg
+fi
+
+it "the toggles follow the weather line's switch"
+seed_test_env
+run_engine apply-env '{"known":["WEATHER_UNITS"],"entries":[{"name":"WEATHER_UNITS","value":"imperial","enabled":true}]}' >/dev/null
+assert_contains "$(run_engine get-toggles)" '"weather_units": "imperial"' "an enabled line was not read"
+run_engine apply-env '{"known":["WEATHER_UNITS"],"entries":[{"name":"WEATHER_UNITS","value":"imperial","enabled":false}]}' >/dev/null
+assert_contains "$UC/user_env.lua" '-- hl.env("WEATHER_UNITS", "imperial")' "the line was not commented out"
+assert_contains "$(run_engine get-toggles)" '"weather_units": "metric"' "a switched-off line still applied" && pass_msg
+
 # --- 11. Startup Persistence --------------------------------------------------
 it "apply-startup rewrites the startup table and preserves the rest of the file"
 seed_test_env
@@ -676,6 +796,42 @@ if [ -n "$CONTROL_CENTER" ] && [ -f "$TOGGLES_QML" ]; then
   done < <(grep -oE 'backend\.toggles\.[a-z_]+' "$TOGGLES_QML" | sed 's/.*\.//' | sort -u)
   if [ -n "$unreported" ]; then
     fail "TogglesView.qml reads keys get-toggles never reports:$unreported"
+  else
+    pass_msg
+  fi
+
+  # A verb the router does not know falls through to the usage message and exits
+  # non-zero, so the panel reports "Failed to ..." over a button that looked like
+  # it worked. Every command Backend.qml sends is checked, not just the new ones.
+  it "every command the Control Center sends is routed by the engine"
+  engine_verbs=$(sed -n 's/^[[:space:]]*\([a-z|-]*[a-z]\))$/\1/p' "$ENGINE" | tr '|' '\n' | sort -u)
+  unrouted=""
+  while IFS= read -r verb; do
+    [ -n "$verb" ] || continue
+    printf '%s\n' "$engine_verbs" | grep -qx -- "$verb" || unrouted="$unrouted $verb"
+  done < <(grep -oE 'backend\.script, "[a-z-]+"' "$CONTROL_CENTER/Backend.qml" \
+             | sed -E 's/.*"([a-z-]+)"/\1/' | sort -u)
+  if [ -n "$unrouted" ]; then
+    fail "Backend.qml sends commands the engine does not route:$unrouted"
+  else
+    pass_msg
+  fi
+
+  # The Environment page renders whatever env-list reports. A field it reads and
+  # the engine does not send renders as blank or undefined.
+  it "every environment field the Environment page reads is reported by env-list"
+  env_live=$(run_engine env-list)
+  unreported=""
+  while IFS= read -r key; do
+    [ -n "$key" ] || continue
+    # `owned` is the panel's own: it starts as the engine's source, and turns on
+    # when a shipped value is edited into an override.
+    [ "$key" = "owned" ] && continue
+    [[ $env_live == *"\"$key\":"* ]] || unreported="$unreported $key"
+  done < <(grep -oE 'rowData\.[a-z_]+' "$CONTROL_CENTER/components/EnvRow.qml" \
+             | sed 's/^rowData\.//' | sort -u)
+  if [ -n "$unreported" ]; then
+    fail "EnvRow.qml reads fields env-list never reports:$unreported"
   else
     pass_msg
   fi

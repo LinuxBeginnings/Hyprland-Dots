@@ -126,7 +126,23 @@ hl.env("WAYBAR_FONT_SIZE", "16")
 
 ---
 
-## 4. Solución de problemas y verificación
+## 4. Administrar variables desde el Centro de Control
+
+La pestaña Settings del Centro de Control de KoolDots (`SUPER + SHIFT + S`) incluye una sección **Environment** que lee y escribe este archivo por usted.
+
+- Se listan todas las variables en efecto: los valores que incluye `lua/env.lua` llevan la etiqueta `system` y sus propias líneas llevan `user`.
+- Una fila `system` no tiene interruptor. `lua/env.lua` la establece en cada inicio, así que no hay nada suyo que desactivar: escriba un valor nuevo y se guardará como modificación en `user_env.lua`, tras lo cual la fila gana su interruptor, su reinicio (↺) y su borrado.
+- El interruptor es la línea misma. Apagado escribe `-- hl.env("NOMBRE", "valor")`, de modo que vuelve a aplicarse el valor del sistema, y la fila muestra a qué valor recurre.
+- `+ Add Variable` escribe una línea nueva, 🗑 elimina una y ↺ devuelve la variable al valor que incluyen los dots.
+- `Apply` escribe sus entradas en un bloque administrado al final de `user_env.lua`, verifica el archivo con `luac`, guarda una copia y recarga Hyprland. Todo lo que está encima del bloque, los ejemplos de este archivo incluidos, queda intacto.
+- `Edit user_env.lua` abre el archivo en su editor predeterminado y `Revert File` restaura la última copia de seguridad.
+- `DOTS_VERSION` es de solo lectura, y un valor construido con una expresión, como `KITTY_CONFIG_DIRECTORY`, se lista tal como está escrito.
+
+Si elimina el bloque administrado a mano, todas las variables que contiene vuelven al valor del sistema, que es también la forma más rápida de empezar de nuevo.
+
+---
+
+## 5. Solución de problemas y verificación
 
 1. **Verificar variables cargadas**:
    En la terminal, compruebe si una variable de entorno se exportó correctamente:

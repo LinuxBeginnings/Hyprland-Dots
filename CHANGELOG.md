@@ -6,6 +6,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- Default Applications dedupes Search Engine and widens string fields — `KoolSettingsEngine.py`, `SettingRow.qml`
 - Default Applications shows the active editor, not `nano` — `KoolSettingsEngine.py`, `user_defaults.lua`
 - Default Applications reads editor values from env files — `KoolSettingsEngine.py`, `user_defaults.lua`
 - Installer saves the chosen editor into `user_defaults.lua` — `lib_apps.sh`
@@ -147,6 +148,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Control Center Settings lists and edits environment variables — `KoolSettingsEngine.py`, `EnvEditor.qml`
 - Waybar workspace icons show Luciole as a file manager — `ModulesWorkspaces`
 - Luciole opens as a centered floating window at 80% size — `lua/window_rules.lua`
 - Luciole file manager follows the Wallust palette live — `colors-luciole.toml`, `copy.sh`

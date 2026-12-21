@@ -6,6 +6,14 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- Default Applications dedupes Search Engine and widens string fields — `KoolSettingsEngine.py`, `SettingRow.qml`
+  - Legacy `user_defaults.lua` files could contain both `search_engine` and
+    capitalized `Search_Engine` assignments
+  - `KoolSettingsEngine.py` now normalizes `Search_Engine` to `search_engine`
+    when parsing `user_defaults.lua`, preventing duplicate search engine entries
+  - String input fields in `SettingRow.qml` were constrained to 220px, truncating
+    URLs and paths
+  - Fields now expand with `Layout.fillWidth: true` up to 520px
 - Default Applications shows the active editor, not `nano` — `KoolSettingsEngine.py`, `user_defaults.lua`
   - Cause: `lua/user_defaults.lua` set `KOOLDOTS_DEFAULTS.edit` to `"nano"` whenever `EDITOR` was unset, then exported it with `hl.env("EDITOR", ...)` and pinned `VISUAL` to the same value
   - Every child process of Hyprland, the Control Center included, therefore started with `EDITOR=nano` and `VISUAL=nano`, so the engine read `nano` from its own environment even when the user's shell had another editor
@@ -540,6 +548,44 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Control Center Settings lists and edits environment variables — `KoolSettingsEngine.py`, `EnvEditor.qml`
+  - The Settings tab had no page for `UserConfigs/user_env.lua`; session variables
+    were only editable by hand
+  - The new `Environment` section lists every `hl.env()` variable in effect, not
+    only the ones you changed
+  - Shipped values come from `lua/env.lua` and `configs/system_env.lua` and are
+    tagged `system`; your own lines are tagged `user`
+  - A `system` row has no switch because `lua/env.lua` sets it on every start and
+    there is nothing of yours to switch off: editing the value takes it over and
+    writes the override into `user_env.lua`, after which the row gains the
+    switch, the ↺ reset and delete
+  - The switch is the line itself, so off is `-- hl.env("NAME", "value")`, the
+    shape `WaybarFont.sh` and `copy.sh` already write when they clear an override;
+    those scripts keep matching a line inside the block
+  - `env-list` merges both files by variable name and reports `value`, `default`,
+    `has_default`, `enabled`, `source`, `overridden` and `readonly`
+  - `env-render` rewrites the managed block in `user_env.lua` and folds a
+    hand-written `hl.env()` line into it, so it becomes editable and deletable
+  - Everything outside the block survives, so the shipped template's header and
+    example lines are kept
+  - A name the panel never showed is kept when it applies: it was written while
+    the panel was open, and only a name the panel showed can have been deleted
+    on purpose
+  - `DOTS_VERSION` is read-only, as is a shipped value built from an expression
+    such as `KITTY_CONFIG_DIRECTORY`, which is listed as it is written
+  - An invalid or duplicate name is refused with the reason, and the file is not
+    touched
+  - `_install_rendered` now reports the engine's own reason for a rejected
+    render, which the GUI showed as a generic failure before
+  - Applying re-reads the settings and the toggles, because Default Applications
+    reads `EDITOR`/`VISUAL` from the same file and the weather toggle reads
+    `WEATHER_UNITS` from it
+  - `EnvRow.qml` redraws from a `revision` counter rather than a rebuilt model,
+    so typing in a value field does not drop its focus
+  - `test-control-center-engine.sh` pins the merge, the override, the switch
+    falling back to the shipped value, a delete, the fold, the untouched
+    expression, both refusals and the weather toggle; the wiring checks also
+    cover every command `Backend.qml` sends and every field the page reads
 - Waybar workspace icons show Luciole as a file manager — `ModulesWorkspaces`
   - `dev.noctalia.luciole` joins the existing file manager class regex
   - It uses the same `󰝰` glyph as Thunar, Nemo and Nautilus

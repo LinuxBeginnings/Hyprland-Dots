@@ -17,6 +17,10 @@ Item {
     property string activeSubcategory: "input"
     property string searchQuery: ""
 
+    // Environment variables are not hl.config() options: they are one hl.env()
+    // statement each, drawn by EnvEditor from the engine's env-list.
+    readonly property bool isEnv: settingsView.activeSubcategory === "env"
+
     // Pending edits keyed by dotted setting key.
     property var overrides: ({})
     // Bumped whenever `overrides` changes, so bindings re-evaluate.
@@ -34,7 +38,8 @@ Item {
             { "id": "animations", "title": "Animations", "icon": "" },
             { "id": "layout", "title": "Layouts", "icon": "" },
             { "id": "misc", "title": "Misc & Advanced", "icon": "" },
-            { "id": "defaults", "title": "Default Applications", "icon": "" }
+            { "id": "defaults", "title": "Default Applications", "icon": "" },
+            { "id": "env", "title": "Environment", "icon": "" }
         ];
     }
 
@@ -57,6 +62,11 @@ Item {
 
     // Which UserConfigs file the active subcategory writes to.
     readonly property string targetFile: {
+        if (settingsView.isEnv && backend) {
+            return backend.envUserFile
+                ? backend.envUserFile
+                : backend.configHome + "/hypr/UserConfigs/user_env.lua";
+        }
         if (backend && backend.settings) {
             for (var i = 0; i < backend.settings.length; i++) {
                 if (backend.settings[i].group === settingsView.activeSubcategory) {
@@ -141,7 +151,16 @@ Item {
                 }
             }
 
+            EnvEditor {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: settingsView.isEnv
+                theme: settingsView.theme
+                backend: settingsView.backend
+            }
+
             ColumnLayout {
+                visible: !settingsView.isEnv
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 8
@@ -255,7 +274,9 @@ Item {
             }
         }
 
+        // EnvEditor brings its own bar, pointed at user_env.lua.
         ActionButtons {
+            visible: !settingsView.isEnv
             Layout.fillWidth: true
             theme: settingsView.theme
             backend: settingsView.backend

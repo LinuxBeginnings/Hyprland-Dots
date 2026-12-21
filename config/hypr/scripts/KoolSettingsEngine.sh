@@ -1354,8 +1354,11 @@ _install_rendered() {
   local tmpdir
   tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/kooldots-apply.XXXXXX")"
 
-  local manifest=""
-  if ! manifest=$(python3 - "$rendered" "$tmpdir" << 'PYEOF'
+  # The engine explains a rejection on stderr (an invalid variable name, a
+  # duplicate, a read-only key). Kept in a file so it reaches the GUI as the
+  # error instead of leaving it with a generic message.
+  local manifest="" render_err=""
+  if ! manifest=$(python3 - "$rendered" "$tmpdir" 2>"$tmpdir/render.err" << 'PYEOF'
 import json, os, sys
 
 try:
@@ -1382,8 +1385,9 @@ for entry in data.get("files", []):
 print("\n".join(lines))
 PYEOF
   ); then
+    render_err="$(cat "$tmpdir/render.err" 2>/dev/null || true)"
     rm -rf "$tmpdir"
-    json_error "${manifest:-engine failed to render the requested changes}"
+    json_error "${render_err:-${manifest:-engine failed to render the requested changes}}"
     return 1
   fi
 
@@ -1456,6 +1460,24 @@ apply_startup() {
   _install_rendered "$rendered"
 }
 
+# Environment variables: the shipped values live in lua/env.lua, and this writes
+# the user's own entries into the managed block of UserConfigs/user_env.lua. A
+# disabled entry is its statement commented out, which is what WaybarFont.sh and
+# copy.sh already write when they clear an override.
+env_list() {
+  run_engine_py env-list
+}
+
+apply_env() {
+  local payload="${1:-[]}"
+  local rendered
+  if ! rendered=$(run_engine_py env-render "$payload"); then
+    json_error "settings engine failed"
+    return 1
+  fi
+  _install_rendered "$rendered"
+}
+
 list_monitors() {
   run_engine_py monitors
 }
@@ -1521,6 +1543,12 @@ main() {
     apply-startup)
       apply_startup "${1:-[]}"
       ;;
+    env-list)
+      env_list
+      ;;
+    apply-env|env-render)
+      apply_env "${1:-[]}"
+      ;;
     list-monitors)
       list_monitors
       ;;
@@ -1576,7 +1604,7 @@ main() {
       reload_hyprland
       ;;
     *)
-      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|list-startup|get-toggles|set-toggle|list-waybar|get-waybar|clone-waybar|save-waybar|rename-waybar|delete-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
+      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|list-startup|get-settings|apply-settings|reset-setting|apply-startup|env-list|apply-env|list-monitors|get-toggles|set-toggle|list-waybar|get-waybar|clone-waybar|save-waybar|rename-waybar|delete-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
       exit 1
       ;;
   esac

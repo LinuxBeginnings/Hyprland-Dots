@@ -194,7 +194,10 @@ Item {
                 // ---- Numeric without a range, or string ----
                 Rectangle {
                     visible: ((row.kind === "int" || row.kind === "float") && !row.hasRange) || row.kind === "string"
-                    implicitWidth: 220
+                    Layout.fillWidth: row.kind === "string"
+                    Layout.maximumWidth: row.kind === "string" ? 520 : 220
+                    Layout.minimumWidth: 220
+                    implicitWidth: 320
                     implicitHeight: 26
                     radius: 4
                     color: theme ? theme.surface : "#1a1a1e"
