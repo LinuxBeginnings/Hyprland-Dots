@@ -6,6 +6,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- `copy.sh` keeps the current wallpaper and per-monitor links after an update — `copy.sh`
+  - `capture_runtime_personal_state` saved only the global `.current_wallpaper` link and `.wallpaper_current` copy
+  - `restore_runtime_personal_state` restored those, but hidden per-monitor links in `hypr/rofi/` were replaced by the repo copy
+  - Without `.current_wallpaper_<monitor>`, `QsWallpaper.sh current` returned an internal `.wallpaper_current_<monitor>` copy path
+  - The carousel could not match that path to any listed wallpaper, so it focused the first file instead of the current wallpaper
+  - Both functions now save and restore every `.wallpaper*` and `.current_wallpaper*` state file and symlink, and keep the global link on the original wallpaper path
 - Default Applications dedupes Search Engine and widens string fields — `KoolSettingsEngine.py`, `SettingRow.qml`
   - Legacy `user_defaults.lua` files could contain both `search_engine` and
     capitalized `Search_Engine` assignments

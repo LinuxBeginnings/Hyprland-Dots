@@ -6,6 +6,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- `copy.sh` keeps the current wallpaper and per-monitor links after an update — `copy.sh`
 - Default Applications dedupes Search Engine and widens string fields — `KoolSettingsEngine.py`, `SettingRow.qml`
 - Default Applications shows the active editor, not `nano` — `KoolSettingsEngine.py`, `user_defaults.lua`
 - Default Applications reads editor values from env files — `KoolSettingsEngine.py`, `user_defaults.lua`
