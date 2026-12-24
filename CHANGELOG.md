@@ -6,6 +6,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- Qt apps use Kvantum via qt6ct; QML apps like kdenlive no longer crash — `env.lua`, `lib_detect.sh`
+
 - `copy.sh` keeps the current wallpaper and per-monitor links after an update — `copy.sh`
 - Default Applications dedupes Search Engine and widens string fields — `KoolSettingsEngine.py`, `SettingRow.qml`
 - Default Applications shows the active editor, not `nano` — `KoolSettingsEngine.py`, `user_defaults.lua`

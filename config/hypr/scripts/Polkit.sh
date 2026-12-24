@@ -35,38 +35,35 @@ if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -z "${QT_QPA_PLATFORM:-}" ]; then
   export QT_QPA_PLATFORM=wayland
 fi
 
-# Avoid KDE polkit agent crashing if Kvantum QML module is missing
+# Avoid KDE polkit agent crashing if the Kvantum style plugin is missing
 if [ -z "${QT_QUICK_CONTROLS_STYLE:-}" ]; then
   export QT_QUICK_CONTROLS_STYLE=Basic
 fi
 
-# Check if kvantum is specified globally but the QML module is missing
+# Check if kvantum is specified globally but the style plugin is missing
 if [[ "${QT_STYLE_OVERRIDE:-}" == "kvantum" ]] || [[ "${QT_STYLE_OVERRIDE:-}" == "kvantum-dark" ]]; then
-  # Check common Qt5/Qt6 QML directories for the Kvantum module
-  # NOTE: script scope, not a function -> plain assignment (no `local`).
-  # Using `local` here fails with "local: can only be used in a function",
-  # leaving has_kvantum empty and skipping the Fusion fallback below.
+  # Check common Qt5/Qt6 style plugin directories for libkvantum.so
   has_kvantum=0
-  # These paths are optional, so an unmatched glob must expand to nothing
-  # rather than abort the script (zsh `nomatch`, bash `failglob`).
-  if [ -n "${ZSH_VERSION:-}" ]; then
-    setopt null_glob 2>/dev/null || true
-  else
-    shopt -s nullglob 2>/dev/null || true
-  fi
-  for d in /usr/lib*/qt*/qml /usr/lib*/*-linux-gnu/qt*/qml /usr/lib*/qml /usr/share/qt*/qml /usr/share/qml; do
-    [ -d "$d" ] || continue
-    if [ -d "$d/kvantum" ] || [ -d "$d/org/kde/kvantum" ]; then
+  for d in \
+    /usr/lib/qt6/plugins/styles \
+    /usr/lib64/qt6/plugins/styles \
+    /usr/lib/*-linux-gnu/qt6/plugins/styles \
+    /usr/lib/qt5/plugins/styles \
+    /usr/lib64/qt5/plugins/styles \
+    /usr/lib/*-linux-gnu/qt5/plugins/styles \
+    /usr/lib/qt/plugins/styles \
+    /usr/lib64/qt/plugins/styles \
+    /usr/share/qt6/plugins/styles \
+    /usr/share/qt5/plugins/styles; do
+    if [ -f "$d/libkvantum.so" ]; then
       has_kvantum=1
       break
     fi
   done
   if [ "$has_kvantum" -eq 0 ]; then
-    echo "Kvantum QML module not found. Overriding QT_STYLE_OVERRIDE for Polkit to prevent crash."
+    echo "Kvantum style plugin not found. Overriding QT_STYLE_OVERRIDE for Polkit to prevent crash."
     export QT_STYLE_OVERRIDE=Fusion
   fi
-elif [ -z "${QT_STYLE_OVERRIDE:-}" ]; then
-  export QT_STYLE_OVERRIDE=Fusion
 fi
 
 # List of potential Polkit agent file paths (preferred order)

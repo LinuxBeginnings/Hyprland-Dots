@@ -63,8 +63,8 @@ Dado que muchas variables de entorno son leídas por las aplicaciones al iniciar
 -- Forzar a las aplicaciones Qt a usar la configuración de qt6ct / qt5ct
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
--- Forzar estilo de Qt (ej. kvantum, Fusion)
-hl.env("QT_STYLE_OVERRIDE", "kvantum")
+-- No defina QT_STYLE_OVERRIDE globalmente: las aplicaciones Qt Quick lo
+-- tratan como un módulo QML y fallan. Elija el estilo en qt6ct.
 
 -- Habilitar escalado automático de pantalla en aplicaciones Qt
 hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")

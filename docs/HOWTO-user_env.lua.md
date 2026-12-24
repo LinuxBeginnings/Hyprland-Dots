@@ -63,8 +63,8 @@ Because many environment variables are read by applications at launch:
 -- Force Qt applications to use qt6ct / qt5ct theme config
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
--- Force Qt style override (e.g. kvantum, Fusion)
-hl.env("QT_STYLE_OVERRIDE", "kvantum")
+-- Do not set QT_STYLE_OVERRIDE globally: Qt Quick apps treat it as a QML
+-- module name and fail. Choose the style in qt6ct instead.
 
 -- Enable automatic screen scaling in Qt apps
 hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")

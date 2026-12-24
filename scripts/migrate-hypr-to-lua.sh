@@ -2619,10 +2619,6 @@ local function qml_module_exists(subpath)
   return false
 end
 
-local function has_kvantum_qml_module()
-  return qml_module_exists("kvantum") or qml_module_exists("org/kde/kvantum")
-end
-
 local function has_hyprland_qml_style_module()
   return qml_module_exists("org/hyprland/style")
 end
@@ -2632,12 +2628,6 @@ local function apply_qt_style_fallbacks()
     return
   end
 
-  if not has_kvantum_qml_module() then
-    local style_override = (os.getenv("QT_STYLE_OVERRIDE") or ""):lower()
-    if style_override == "kvantum" or style_override == "kvantum-dark" then
-      hl.env("QT_STYLE_OVERRIDE", "Fusion")
-    end
-  end
   if not has_hyprland_qml_style_module() then
     local quick_controls = (os.getenv("QT_QUICK_CONTROLS_STYLE") or ""):lower()
     if quick_controls == "" or quick_controls == "org.hyprland.style" then

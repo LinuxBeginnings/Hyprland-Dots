@@ -6,6 +6,14 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- Qt apps use Kvantum via qt6ct; QML apps like kdenlive no longer crash — `env.lua`, `lib_detect.sh`
+  - The previous fix set `QT_STYLE_OVERRIDE=kvantum` globally in `lua/env.lua`
+  - Qt Quick Controls treats the value of `QT_STYLE_OVERRIDE` as a QML style module, so QML apps failed with `module "kvantum" is not installed`, and `kdenlive` crashed with a segmentation fault
+  - `lua/env.lua` no longer sets `QT_STYLE_OVERRIDE`; the shipped `qt6ct.conf` already selects Kvantum with `style=kvantum`
+  - `user_overrides.lua`, the `migrate-hypr-to-lua.sh` template and `Polkit.sh` no longer force `QT_STYLE_OVERRIDE=Fusion` or `kvantum`
+  - `lib_detect.sh` no longer writes `QT_STYLE_OVERRIDE` into `lua/env.lua` or `configs/system_env.lua`
+  - Existing sessions keep the old global override until Hyprland restarts or logs back in
+
 - `copy.sh` keeps the current wallpaper and per-monitor links after an update — `copy.sh`
   - `capture_runtime_personal_state` saved only the global `.current_wallpaper` link and `.wallpaper_current` copy
   - `restore_runtime_personal_state` restored those, but hidden per-monitor links in `hypr/rofi/` were replaced by the repo copy

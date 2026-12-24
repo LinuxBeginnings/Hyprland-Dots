@@ -19,7 +19,8 @@ hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
-hl.env("QT_STYLE_OVERRIDE", "Fusion")
+-- Do not set QT_STYLE_OVERRIDE globally: Qt Quick apps treat its value as a QML
+-- style module and crash on "kvantum". qt6ct applies Kvantum via style=kvantum.
 hl.env("QT_QUICK_CONTROLS_STYLE", "Basic")
 hl.env("GDK_SCALE", "1")
 hl.env("QT_SCALE_FACTOR", "1")

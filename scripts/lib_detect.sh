@@ -74,8 +74,6 @@ adjust_qt_quick_controls_style() {
   local source_hypr_dir="config/hypr"
   local target_hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
   local style="Basic"
-  local qt_style_override="Fusion"
-  local has_kvantum_qml=0
   local set_env_lua_vars
   local _restore_nullglob=0
 
@@ -98,12 +96,6 @@ adjust_qt_quick_controls_style() {
     else
       printf '\nhl.env("QT_QUICK_CONTROLS_STYLE", "%s")\n' "$style" >>"$file"
     fi
-
-    if grep -q '^hl\.env("QT_STYLE_OVERRIDE",' "$file"; then
-      sed -i -E "s|^hl\\.env\\(\"QT_STYLE_OVERRIDE\", \".*\"\\)$|hl.env(\"QT_STYLE_OVERRIDE\", \"${qt_style_override}\")|" "$file"
-    else
-      printf 'hl.env("QT_STYLE_OVERRIDE", "%s")\n' "$qt_style_override" >>"$file"
-    fi
   }
 
   local has_hyprland_style=0
@@ -125,35 +117,13 @@ adjust_qt_quick_controls_style() {
     style="org.hyprland.style"
   fi
 
-  for d in \
-    /usr/lib*/qt*/qml \
-    /usr/lib*/*-linux-gnu/qt*/qml \
-    /usr/lib*/qml \
-    /usr/share/qt*/qml \
-    /usr/share/qml; do
-    [ -d "$d" ] || continue
-    if [ -d "$d/kvantum" ] || [ -d "$d/org/kde/kvantum" ]; then
-      has_kvantum_qml=1
-      qt_style_override="kvantum"
-      break
-    fi
-  done
-
   set_env_lua_vars "$source_hypr_dir/lua/env.lua"
-  set_env_lua_vars "$source_hypr_dir/configs/system_env.lua"
-
   set_env_lua_vars "$target_hypr_dir/lua/env.lua"
-  set_env_lua_vars "$target_hypr_dir/configs/system_env.lua"
 
   if [ "$style" = "org.hyprland.style" ]; then
     echo "${INFO:-[INFO]} hyprland Qt style module detected. Using QT_QUICK_CONTROLS_STYLE=$style" 2>&1 | tee -a "$log" || true
   else
     echo "${WARN:-[WARN]} hyprland Qt style module not found. Using QT_QUICK_CONTROLS_STYLE=Basic to avoid Qt app crashes." 2>&1 | tee -a "$log" || true
-  fi
-  if [ "$has_kvantum_qml" -eq 1 ]; then
-    echo "${INFO:-[INFO]} Kvantum QML module detected. Using QT_STYLE_OVERRIDE=kvantum" 2>&1 | tee -a "$log" || true
-  else
-    echo "${WARN:-[WARN]} Kvantum QML module not found. Using QT_STYLE_OVERRIDE=Fusion as fallback." 2>&1 | tee -a "$log" || true
   fi
 
   if [ "$_restore_nullglob" -eq 1 ]; then
