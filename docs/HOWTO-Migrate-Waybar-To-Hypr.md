@@ -26,7 +26,6 @@ user-owned file that is never overwritten on upgrade.
    | --- | --- |
    | `~/.config/swaync/style.css` | `../../.config/hypr/waybar/wallust/colors-waybar.css` |
    | `~/.config/wlogout/style.css` | `../../.config/hypr/waybar/wallust/colors-waybar.css` |
-   | `~/.config/ags/user/style.css` | `../../../.config/hypr/waybar/wallust/colors-waybar.css` |
    | `~/.config/hypr/waybar/style.css` (symlink into `style/`) | `../../../.config/hypr/waybar/wallust/colors-waybar.css` |
 
    The Waybar styles are written for the last row on purpose: at runtime they

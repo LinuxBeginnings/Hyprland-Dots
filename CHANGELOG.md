@@ -151,6 +151,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Quickshell calculator applet with four modes and two themes — `quickshell/calculator/`, `QsCalculator.sh`
+- Calculator theme slide switch selects system Wallust or Catppuccin dark — `Theme.qml`, `Panel.qml`
 - Control Center Window Rules supports layer rules — `KoolSettingsEngine.sh`, `WindowRulesView.qml`
 - Control Center Settings lists and edits environment variables — `KoolSettingsEngine.py`, `EnvEditor.qml`
 - Waybar workspace icons show Luciole as a file manager — `ModulesWorkspaces`
@@ -209,6 +211,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Updated:
 
+- `SUPER + ALT + C` opens the Quickshell calculator — `system_keybinds.lua`, `QsCalculator.sh`
+- Calculator has larger text and 3D frame and buttons — `quickshell/calculator/`
 - Trimmed `fastfetch` logos to one per distro with just distro name
 - Quickshell wallpaper app - increased hight and width
 - The minimum supported Hyprland is now 0.56 — `copy.sh`
@@ -227,6 +231,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Removed:
 
+- AGS shell config, installer option and overview fallback removed — `config/ags/`, `copy.sh`, `OverviewToggle.sh`
+- `SUPER + CTRL + A` AGS overview keybind removed — `system_keybinds.lua`
 - `hyprmod` integration, sync script and window rule removed — `HyprModSync.sh`
 - Hard coded keybard `pc105` from `config/hypr/lua/settings.lua`
 - Deprecated `dwindle.special_scale_factor` setting — `lua/workspaces.lua`, `UserConfigs/workspaces.lua`

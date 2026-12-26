@@ -27,7 +27,6 @@ archivo propiedad del usuario que nunca se sobrescribe al actualizar.
    | --- | --- |
    | `~/.config/swaync/style.css` | `../../.config/hypr/waybar/wallust/colors-waybar.css` |
    | `~/.config/wlogout/style.css` | `../../.config/hypr/waybar/wallust/colors-waybar.css` |
-   | `~/.config/ags/user/style.css` | `../../../.config/hypr/waybar/wallust/colors-waybar.css` |
    | `~/.config/hypr/waybar/style.css` (enlace simbólico a `style/`) | `../../../.config/hypr/waybar/wallust/colors-waybar.css` |
 
    Los estilos de Waybar están escritos para la última fila a propósito: en

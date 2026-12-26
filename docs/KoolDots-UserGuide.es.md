@@ -203,7 +203,6 @@ dígito no se produce sin Shift.
 | `SUPER + E`              | Gestor de archivos                |
 | `SUPER + B`              | Navegador predeterminado          |
 | `SUPER + A`              | Vista general del escritorio      |
-| `SUPER + CTRL + A`       | Vista general de AGS (shell)      |
 | `SUPER + SHIFT + Return` | Terminal desplegable              |
 | `SUPER + C`              | Gestor de sesiones SSH            |
 | `SUPER + S`              | Búsqueda web                      |

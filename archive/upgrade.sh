@@ -94,7 +94,6 @@ declare -A directories=(
     ["config/swaync/"]="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/"
     ["config/waybar/"]="${XDG_CONFIG_HOME:-$HOME/.config}/waybar/"
     ["config/cava/"]="${XDG_CONFIG_HOME:-$HOME/.config}/cava/"
-    ["config/ags/"]="${XDG_CONFIG_HOME:-$HOME/.config}/ags/"
     ["config/quickshell/"]="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/"
     ["config/fastfetch/"]="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/"
     ["config/hypr/wallust/"]="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/wallust/"

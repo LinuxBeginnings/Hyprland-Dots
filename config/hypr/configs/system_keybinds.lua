@@ -461,7 +461,6 @@ bind(
 )
 bind("SUPER", "B", exec_cmd('xdg-open "https://"'), { description = "open default browser" })
 bind("SUPER", "A", exec_cmd("$HOME/.config/hypr/scripts/OverviewToggle.sh"), { description = "desktop overview" })
-bind("SUPER CTRL", "A", exec_cmd("pkill rofi || true && ags -t 'overview'"), { description = "Ags overview" })
 bind(
   "SUPER",
   "Return",
@@ -691,7 +690,7 @@ bind(
   exec_cmd("$HOME/.config/hypr/scripts/Tak0-Per-Window-Switch.sh"),
   { description = "switch keyboard layout per-window", locked = true }
 )
-bind("SUPER ALT", "C", exec_cmd("qalculate-gtk"), { description = "calculator (Qalculate!)" })
+bind("SUPER ALT", "C", exec_cmd("$HOME/.config/hypr/scripts/QsCalculator.sh toggle"), { description = "calculator (Quickshell)" })
 bind(
   "SUPER CTRL",
   "F9",

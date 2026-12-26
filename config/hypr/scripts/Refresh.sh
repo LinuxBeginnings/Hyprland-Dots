@@ -5,13 +5,13 @@
 #  License: GNU GPLv3
 #  SPDX-License-Identifier: GPL-3.0-or-later
 # ==================================================
-# Scripts for refreshing ags, waybar, rofi, swaync, wallust
+# Scripts for refreshing waybar, rofi, swaync, wallust
 
 SCRIPTSDIR=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts
 QS_TEXTINPUT_LOG_RULE="qt.qpa.wayland.textinput.warning=false"
 
 # Kill already running processes (exclude waybar and swaync to avoid double reloads)
-_ps=(rofi ags)
+_ps=(rofi)
 for _prs in "${_ps[@]}"; do
   if pidof "${_prs}" >/dev/null; then
     pkill "${_prs}"
@@ -22,17 +22,11 @@ done
 pkill -f 'waybar-cava\..*\.conf' 2>/dev/null || true
 
 
-# quit ags & relaunch ags
-if command -v ags >/dev/null 2>&1; then
-  ags -q >/dev/null 2>&1 || true
-  ags >/dev/null 2>&1 &
-fi
-
 # quit quickshell & relaunch quickshell
 pkill qs && qs --log-rules "$QS_TEXTINPUT_LOG_RULE" &
 
 # some process to kill (exclude waybar and swaync to avoid restart loops)
-for pid in $(pidof rofi ags swaybg); do
+for pid in $(pidof rofi swaybg); do
   kill -SIGUSR1 "$pid"
   sleep 0.1
 done

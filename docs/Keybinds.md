@@ -25,7 +25,7 @@ is active rather than what this file says.
 - `SUPER + S` — Web search (`RofiSearch.sh`)
 - `SUPER + CTRL + S` — Window switcher (`rofi -show window`)
 - `SUPER + ALT + E` — Emoji menu (`RofiEmoji.sh`)
-- `SUPER + ALT + C` — Calculator (`qalculate-gtk`)
+- `SUPER + ALT + C` — Calculator (`QsCalculator.sh toggle`, Quickshell applet)
 - `SUPER + SHIFT + M` — Online music & stations (`RofiBeats.sh`)
 - `SUPER + H` — Help / cheat sheet (`KeyHints.sh`)
 - `SUPER + SHIFT + K` — Search keybinds menu (`KeyBinds.sh`, active binds)
@@ -53,7 +53,6 @@ is active rather than what this file says.
 
 ## Panels / Menus / Bar
 - `SUPER + A` — Desktop overview (`OverviewToggle.sh`)
-- `SUPER + CTRL + A` — Ags overview (`ags -t 'overview'`)
 - `SUPER + SHIFT + E` — KoolDots Control Center (`KoolControlCenter.sh`)
 - `SUPER + ALT + E` — Quick settings menu (`Kool_Quick_Settings.sh`)
 - `SUPER + CTRL + E` — Emoji menu (`RofiEmoji.sh`)

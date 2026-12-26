@@ -12,11 +12,11 @@
 # The two helpers below add one command each to user_startup.lua. They used to
 # insert it with
 #
-#   sed '/local startup_commands = {/a \  "ags",'
+#   sed '/local startup_commands = {/a \  "blueman-applet",'
 #
 # which is not anchored. Every template before v2.3.28 ships the startup block
 # commented out, so the address matched the COMMENTED `-- local startup_commands
-# = {` and the entry landed outside any table. A stray `  "ags",` at the top
+# = {` and the entry landed outside any table. A stray `  "blueman-applet",` at the top
 # level is not valid Lua: the whole file stopped parsing, lua/user_overrides.lua
 # dropped it with a single [WARN], and none of the user's startup commands ran.
 #
@@ -77,21 +77,6 @@ enable_asusctl() {
     if [ -f "$target" ] && ! startup_entry_present "$target" "rog-control-center"; then
       startup_add "$target" "rog-control-center" "$log"
     fi
-  fi
-}
-
-enable_ags() {
-  local log="$1"
-  local base="${DOTFILES_DIR:-.}"
-  local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
-  if command -v ags >/dev/null 2>&1; then
-    echo "${INFO:-[INFO]} AGS detected - enabling in startup and refresh scripts" 2>&1 | tee -a "$log"
-    local target="$cfg_home/hypr/UserConfigs/user_startup.lua"
-    if [ -f "$target" ] && ! startup_entry_present "$target" "ags"; then
-      startup_add "$target" "ags" "$log"
-    fi
-    sed -i '/#ags -q && ags &/s/^#//' "$base/config/hypr/scripts/RefreshNoWaybar.sh" 2>/dev/null || true
-    sed -i '/#ags -q && ags &/s/^#//' "$base/config/hypr/scripts/Refresh.sh" 2>/dev/null || true
   fi
 }
 

@@ -877,7 +877,6 @@ model=$(prompt_detect_model)
 prompt_keyboard_layout "$layout" "$variant" "$model" "$LOG"
 
 enable_asusctl "$LOG"
-enable_ags "$LOG"
 enable_quickshell "$LOG"
 ensure_keybinds_init "$LOG"
 if is_nixos; then
@@ -1107,44 +1106,6 @@ if [ "$EXPRESS_MODE" -eq 0 ] && [ "$WAYBAR_WEATHER_COPIED" -eq 1 ]; then
   done
 fi
 
-# ags config
-# Check if ags is installed
-if command -v ags >/dev/null 2>&1; then
-  echo -e "${NOTE} - ${YELLOW}ags${RESET} is detected as installed"
-
-  DIRPATH_AGS="${XDG_CONFIG_HOME:-$HOME/.config}/ags"
-
-  if [ ! -d "$DIRPATH_AGS" ]; then
-    echo "${INFO} - ags config not found, copying new config."
-    if [ -d "$DOTFILES_DIR/config/ags" ]; then
-      cp -r "$DOTFILES_DIR/config/ags/" "$DIRPATH_AGS" 2>&1 | tee -a "$LOG"
-    fi
-  else
-    if [ "$EXPRESS_MODE" -eq 1 ]; then
-      echo "${NOTE} Express mode: keeping existing ags config." 2>&1 | tee -a "$LOG"
-    else
-      read -p "${CAT} Do you want to overwrite your existing ${YELLOW}ags${RESET} config? [y/N] " answer_ags
-      case "$answer_ags" in
-      [Yy]*)
-        BACKUP_DIR=$(get_backup_dirname)
-        mv "$DIRPATH_AGS" "$DIRPATH_AGS-backup-$BACKUP_DIR" 2>&1 | tee -a "$LOG"
-        echo -e "${NOTE} - Backed up ags config to $DIRPATH_AGS-backup-$BACKUP_DIR"
-
-        if cp -r "$DOTFILES_DIR/config/ags/" "$DIRPATH_AGS" 2>&1 | tee -a "$LOG"; then
-          echo "${OK} - ${YELLOW}ags configs${RESET} overwritten successfully."
-        else
-          echo "${ERROR} - Failed to copy ${YELLOW}ags${RESET} config."
-          exit 1
-        fi
-        ;;
-      *)
-        echo "${NOTE} - Skipping overwrite of ags config."
-        ;;
-      esac
-    fi
-  fi
-fi
-
 printf "\\n%.0s" {1..1}
 
 # Capture installed dotfiles version at the start of the workflow so we
@@ -1152,7 +1113,7 @@ printf "\\n%.0s" {1..1}
 # version marker is copied in later.
 INSTALLED_VERSION_AT_START="$(get_installed_dotfiles_version || true)"
 
-# quickshell (ags alternative)
+# quickshell config
 DIRPATH_QS="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
 
 if [ "$RUN_MODE" = "install" ]; then
@@ -1178,7 +1139,7 @@ if [ "$RUN_MODE" = "install" ]; then
 
   # Ensure all quickshell applet subdirectories exist
   local sub
-  for sub in overview qs-hyprview network-widget keybinds wallpaper weather; do
+  for sub in overview qs-hyprview network-widget keybinds wallpaper weather calculator; do
     if [ ! -d "$DIRPATH_QS/$sub" ] && [ -d "$DOTFILES_DIR/config/quickshell/$sub" ]; then
       echo "${INFO} - Copying quickshell $sub config..." 2>&1 | tee -a "$LOG"
       cp -r "$DOTFILES_DIR/config/quickshell/$sub" "$DIRPATH_QS/" 2>&1 | tee -a "$LOG"

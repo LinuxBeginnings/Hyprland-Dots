@@ -8,13 +8,13 @@
 # Patch: repair a UserConfigs/user_startup.lua that an earlier installer run left
 # unparseable.
 #
-# enable_ags(), enable_asusctl() and enable_blueman() added their command with
+# enable_asusctl() and enable_blueman() added their command with
 #
-#   sed '/local startup_commands = {/a \  "ags",'
+#   sed '/local startup_commands = {/a \  "blueman-applet",'
 #
 # which is not anchored. Every template before v2.3.28 ships the startup block
 # commented out, so that address matched the COMMENTED `-- local startup_commands
-# = {` and the entry was inserted OUTSIDE any table. A stray `  "ags",` at the
+# = {` and the entry was inserted OUTSIDE any table. A stray `  "blueman-applet",` at the
 # top level is not valid Lua: the whole file failed to parse, lua/user_overrides
 # .lua dropped it with a single [WARN], and none of the user's startup commands
 # ran. The symptom is only ever "my autostart stopped working".

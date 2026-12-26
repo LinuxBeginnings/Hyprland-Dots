@@ -194,7 +194,6 @@ works on layouts where the digit is not produced unshifted.
 | `SUPER + E`              | File manager                |
 | `SUPER + B`              | Default browser             |
 | `SUPER + A`              | Desktop overview            |
-| `SUPER + CTRL + A`       | AGS (shell) overview        |
 | `SUPER + SHIFT + Return` | Drop-down terminal          |
 | `SUPER + C`              | SSH session manager         |
 | `SUPER + S`              | Web search                  |

@@ -9,7 +9,7 @@
 #   The app helpers in scripts/lib_apps.sh add one command each to
 #   UserConfigs/user_startup.lua. They used to insert it with an UNANCHORED
 #
-#     sed '/local startup_commands = {/a \  "ags",'
+#     sed '/local startup_commands = {/a \  "blueman-applet",'
 #
 #   Every template before v2.3.28 ships the startup block commented out, so that
 #   address matched `-- local startup_commands = {` and put the entry outside any
@@ -50,11 +50,10 @@ fi
 source "$REPO_SCRIPTS/lib_apps.sh"
 
 # The helpers gate on `command -v`, so the two applications are faked onto
-# PATH. enable_ags() also seds the Refresh scripts under $DOTFILES_DIR, which is
-# pointed at a throwaway tree so a test run cannot touch the repo.
+# PATH. DOTFILES_DIR points at a throwaway tree so a test run cannot touch the repo.
 BIN="$WORK/bin"
 mkdir -p "$BIN"
-for cmd in ags asusctl; do
+for cmd in asusctl; do
   printf '#!/usr/bin/env bash\nexit 0\n' >"$BIN/$cmd"
 done
 chmod +x "$BIN"/*
@@ -160,49 +159,42 @@ seed_current_template
 if parses "$TARGET" && no_orphan "$TARGET"; then pass_msg; else fail "the fixture itself is broken"; fi
 
 # --- the helpers on the current template ------------------------------------
-it "enable_ags adds the entry inside the live table"
-enable_ags "$LOG"
-entry_inside_table "$TARGET" '"ags",' && pass_msg || fail "the entry is not inside the table"
+it "enable_asusctl adds the entry inside the live table"
+enable_asusctl "$LOG"
+entry_inside_table "$TARGET" '"rog-control-center",' && pass_msg || fail "the entry is not inside the table"
 
 it "the file still parses and has no orphan"
 if parses "$TARGET" && no_orphan "$TARGET"; then pass_msg
-else fail "enable_ags produced a file that does not parse or has an orphan"; fi
+else fail "enable_asusctl produced a file that does not parse or has an orphan"; fi
 
-it "a second enable_ags adds nothing"
+it "a second enable_asusctl adds nothing"
 before="$(cat "$TARGET")"
-enable_ags "$LOG" >/dev/null 2>&1
+enable_asusctl "$LOG" >/dev/null 2>&1
 assert_eq "byte-identical after a second run" "$before" "$(cat "$TARGET")"
 
 # --- the helpers on the old, commented template -----------------------------
 # This is the case the bug was reported on: the table is commented out, so an
 # insert after that line lands outside any table.
-it "enable_ags on the commented template does not write an entry outside a table"
+it "enable_asusctl on the commented template does not write an entry outside a table"
 seed_old_template
-enable_ags "$LOG" >/dev/null 2>&1
+enable_asusctl "$LOG" >/dev/null 2>&1
 no_orphan "$TARGET" && pass_msg || fail "an entry line was written outside a table"
 
 it "the file still parses"
-if parses "$TARGET"; then pass_msg; else fail "enable_ags broke the commented template"; fi
+if parses "$TARGET"; then pass_msg; else fail "enable_asusctl broke the commented template"; fi
 
 it "the command is added as a live exec_once() call instead"
-assert_contains "$TARGET" 'exec_once("ags")' "the fallback entry" && pass_msg
+assert_contains "$TARGET" 'exec_once("rog-control-center")' "the fallback entry" && pass_msg
 
-it "a second enable_ags on the commented template adds nothing"
+it "a second enable_asusctl on the commented template adds nothing"
 before="$(cat "$TARGET")"
-enable_ags "$LOG" >/dev/null 2>&1
-assert_eq "byte-identical after a second run" "$before" "$(cat "$TARGET")"
-
-it "enable_asusctl takes the same fallback and keeps the file valid"
-seed_old_template
 enable_asusctl "$LOG" >/dev/null 2>&1
-if parses "$TARGET" && no_orphan "$TARGET" &&
-  grep -qF 'exec_once("rog-control-center")' "$TARGET"; then pass_msg
-else fail "enable_asusctl did not add a valid live entry"; fi
+assert_eq "byte-identical after a second run" "$before" "$(cat "$TARGET")"
 
 # --- the repair patch -------------------------------------------------------
 it "the old installer's insert really does break the file"
 seed_old_template
-break_like_old_installer ags
+break_like_old_installer blueman-applet
 if grep -qE "$LIVE_ENTRY" "$TARGET"; then pass_msg; else fail "the fixture has no orphan to repair"; fi
 
 it "and that broken file does not parse"
@@ -221,7 +213,7 @@ it "the patch runs cleanly on the broken file"
 run_patch >/dev/null 2>&1 && pass_msg || fail "the patch exited non-zero"
 
 it "the orphan is commented out"
-assert_contains "$TARGET" '--   "ags",' "the orphan is commented" && pass_msg
+assert_contains "$TARGET" '--   "blueman-applet",' "the orphan is commented" && pass_msg
 
 it "no live entry line is left outside a table"
 no_orphan "$TARGET" && pass_msg || fail "an orphan survived the repair"
@@ -235,9 +227,9 @@ run_patch >/dev/null 2>&1 || fail "the second run exited non-zero"
 assert_eq "byte-identical after a second run" "$before" "$(cat "$TARGET")"
 
 it "the next upgrade adds the command back, as a live entry"
-enable_ags "$LOG" >/dev/null 2>&1
-if grep -qF 'exec_once("ags")' "$TARGET" && parses "$TARGET" && no_orphan "$TARGET"; then pass_msg
-else fail "enable_ags did not add the repaired file's entry back"; fi
+enable_asusctl "$LOG" >/dev/null 2>&1
+if grep -qF 'exec_once("rog-control-center")' "$TARGET" && parses "$TARGET" && no_orphan "$TARGET"; then pass_msg
+else fail "enable_asusctl did not add the repaired file's entry back"; fi
 
 it "a file with a live table is left alone by the patch"
 seed_current_template

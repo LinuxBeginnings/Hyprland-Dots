@@ -562,6 +562,20 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Quickshell calculator applet with four modes and two themes — `quickshell/calculator/`, `QsCalculator.sh`
+  - New applet in `config/quickshell/calculator/` with a mode tab row: Standard, Scientific, Programmer and Units
+  - Standard and Scientific share `ExpressionCore.qml` and `math.js`, a tokenizer and recursive-descent parser (no `eval`), so precedence, parentheses, `!`, `%` and functions evaluate exactly
+  - Scientific adds `sin`, `cos`, `tan`, `ln`, `log`, `√`, `x²`, `xʸ`, `1/x`, `abs`, `π`, `e`, parentheses, `n!` and a `DEG`/`RAD` switch
+  - Programmer mode restricts digit entry per base, shows HEX/DEC/OCT/BIN readouts live, and adds bitwise `AND`, `OR`, `XOR`, `NOT`, shifts and integer arithmetic
+  - Units mode in `units.js` covers length (km/miles, m/ft), mass (kg/lb), speed (km/h to mph), temperature (°C/°F/K), volume, area, data and time, with From/To cycling and a swap button
+  - The keyboard drives every mode in `Panel.qml`: digits, operators, Enter, Backspace, Delete and Esc; `QsCalculator.sh` toggles, opens and closes the applet
+  - `copy.sh` and `lib_copy.sh` copy the calculator applet beside the other quickshell apps
+- Calculator theme slide switch selects system Wallust or Catppuccin dark — `Theme.qml`, `Panel.qml`
+  - Header slide switch shows System (left, default) and Catppuccin (right)
+  - System mode follows `colors-waybar.css`, then `qml_color.json`, then built-in dark colours, and repaints live when the wallpaper changes
+  - Catppuccin mode applies the Catppuccin Mocha dark palette and ignores Wallust updates
+  - The choice is saved in `~/.config/quickshell/calculator-state.json` through `shell.qml` and restored on start
+  - `QsCalculator.sh theme wallust|catppuccin` and the `calculator setTheme` IPC call switch it too
 - Control Center Window Rules supports layer rules — `KoolSettingsEngine.sh`, `WindowRulesView.qml`
   - Layer rules defined in `UserConfigs/user_layer_rules.lua` and `lua/layer_rules.lua`
     were not parsed or editable from the Control Center
@@ -1027,6 +1041,17 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Updated:
 
+- `SUPER + ALT + C` opens the Quickshell calculator — `system_keybinds.lua`, `QsCalculator.sh`
+- Calculator has larger text and 3D frame and buttons — `quickshell/calculator/`
+  - The card widths grew to 430-580 px, buttons grew to 64x50, and display, header and label fonts are larger so text no longer clips
+  - The theme switch is wider and its labels are larger, so `Catppuccin` fits
+  - The card, theme switch, close button, display fields and buttons use gradients, light top bevels and dark bottom edges
+  - Buttons move down 2 px when pressed
+  - The card no longer clips its children
+  - The calculator bind ran `qalculate-gtk` directly
+  - It now runs `$HOME/.config/hypr/scripts/QsCalculator.sh toggle`, which opens or hides the Quickshell calculator applet in `~/.config/quickshell/calculator`
+  - `docs/Keybinds.md` names the new command
+  - The `qalculate` window rule stays in place for anyone who still launches Qalculate! by hand
 - Trimmed `fastfetch` logos to one per distro with just distro name
 - Quickshell wallpaper app - increased hight and width
 - The minimum supported Hyprland is now 0.56
@@ -1126,6 +1151,13 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Removed:
 
+- AGS shell config, installer option and overview fallback removed — `config/ags/`, `copy.sh`, `OverviewToggle.sh`
+  - Removed the `config/ags/` directory and the AGS copy block in `copy.sh`
+  - Removed `enable_ags()` and its call in `scripts/lib_apps.sh`; `copy.sh` no longer writes `ags` to `user_startup.lua`
+  - `Refresh.sh` and `RefreshNoWaybar.sh` no longer stop or start AGS
+  - `OverviewToggle.sh` no longer falls back to AGS; it now reports when the Quickshell overview is unavailable
+  - Removed the `SUPER + CTRL + A` AGS overview bind and its documentation
+  - `test-user-startup-entries.sh` now tests `enable_asusctl()` only
 - `hyprmod` integration, sync script and window rule removed
   - Superseded by the native Quickshell KoolDots Control Center
   - Removed `HyprModSync.sh`, `test-hyprmod-sync.sh`, and `hyprmod.toml`
