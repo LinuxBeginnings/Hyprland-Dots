@@ -1151,6 +1151,11 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Removed:
 
+- ROG and ASUS software integration is removed — `system_keybinds.lua`, `window_rules.lua`
+  - Removed ROG and ASUS keybindings (`xf86Launch1`, `xf86Launch3`, `xf86Launch4`) from `system_keybinds.lua`
+  - Removed `tag-settings-rog-control` and `center-rog-control` window rules from `window_rules.lua`
+  - Removed `enable_asusctl` startup injection helper from `scripts/lib_apps.sh` and `copy.sh`
+  - Removed `asusctl` backlight handling in `BrightnessKbd.sh` in favor of standard `brightnessctl`
 - AGS shell config, installer option and overview fallback removed — `config/ags/`, `copy.sh`, `OverviewToggle.sh`
   - Removed the `config/ags/` directory and the AGS copy block in `copy.sh`
   - Removed `enable_ags()` and its call in `scripts/lib_apps.sh`; `copy.sh` no longer writes `ags` to `user_startup.lua`

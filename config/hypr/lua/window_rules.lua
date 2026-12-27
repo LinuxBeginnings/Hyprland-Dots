@@ -330,14 +330,6 @@ apply_window_rule({
 })
 
 apply_window_rule({
-  name = "tag-settings-rog-control",
-  match = {
-    title = "^(ROG Control)$",
-  },
-  tag = "+settings",
-})
-
-apply_window_rule({
   name = "tag-settings-wihotspot",
   match = {
     class = "^(wihotspot(-gui)?)$",
@@ -629,14 +621,6 @@ apply_window_rule({
   float = true,
   center = true,
   size = "(monitor_w*0.75) (monitor_h*0.75)",
-})
-
-apply_window_rule({
-  name = "center-rog-control",
-  match = {
-    title = "^(ROG Control)$",
-  },
-  center = true,
 })
 
 apply_window_rule({

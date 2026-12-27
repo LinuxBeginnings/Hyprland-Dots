@@ -69,17 +69,6 @@ startup_add() {
   echo "${INFO:-[INFO]} user_startup.lua has no live startup_commands table; added exec_once(\"$cmd\") instead" 2>&1 | tee -a "$log"
 }
 
-enable_asusctl() {
-  local log="$1"
-  local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
-  if command -v asusctl >/dev/null 2>&1; then
-    local target="$cfg_home/hypr/UserConfigs/user_startup.lua"
-    if [ -f "$target" ] && ! startup_entry_present "$target" "rog-control-center"; then
-      startup_add "$target" "rog-control-center" "$log"
-    fi
-  fi
-}
-
 enable_quickshell() {
   local log="$1"
   local base="${DOTFILES_DIR:-.}"

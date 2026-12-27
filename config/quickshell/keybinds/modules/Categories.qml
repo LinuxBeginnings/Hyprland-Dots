@@ -78,7 +78,7 @@ Item {
         ["System", [
             "exit", "lock screen", "powermenu", "dock", "notification",
             "quick settings", "game mode", "clipboard", "airplane", "sleep",
-            "touchpad", "asus", "armory", "fn+f", "keyboard rgb", "fan profile",
+            "touchpad", "fn+f", "keyboard rgb", "fan profile",
             "keyboard layout", "passthrough", "refresh"
         ]],
         ["Layouts", [

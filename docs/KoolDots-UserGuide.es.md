@@ -367,14 +367,11 @@ así que siguen funcionando con la pantalla de bloqueo activa.
 | `XF86MonBrightnessUp` / `XF86MonBrightnessDown`                                          | Brillo de la pantalla                     |
 | `CTRL + ALT + =` / `-`, `CTRL + ALT + KP_Add` / `KP_Subtract`                            | Brillo de la pantalla (sin fila Fn)       |
 | `XF86KbdBrightnessUp` / `XF86KbdBrightnessDown` / `XF86KbdLightOnOff`                    | Retroiluminación del teclado              |
-| `XF86TouchpadToggle`                                                                     | Activar / desactivar el touchpad          |
-| `XF86Sleep`                                                                              | Suspender                                 |
-| `XF86Rfkill`                                                                             | Modo avión                                |
-| `XF86Launch1`                                                                            | Botón Armoury Crate de ASUS               |
-| `XF86Launch3`                                                                            | ASUS: siguiente perfil de RGB del teclado |
-| `XF86Launch4`                                                                            | ASUS: siguiente perfil de ventiladores    |
+| `XF86TouchpadToggle`                                                                     | Alternar panel táctil           |
+| `XF86Sleep`                                                                              | Suspender                       |
+| `XF86Rfkill`                                                                             | Modo avión                      |
 
-También hay un submapa de paso directo del teclado: `SUPER + SHIFT + P` envía sus
+También hay un submapa de paso de teclado: `SUPER + SHIFT + P` envía tus pulsaciones
 pulsaciones a la ventana enfocada (útil para máquinas virtuales y sesiones
 remotas), y `SUPER + ALT + P` sale de él. Waybar muestra `submap: Bind KB`
 mientras está activo.

@@ -360,9 +360,6 @@ working with the lockscreen up.
 | `XF86TouchpadToggle`                                                                     | Toggle touchpad                 |
 | `XF86Sleep`                                                                              | Suspend                         |
 | `XF86Rfkill`                                                                             | Airplane mode                   |
-| `XF86Launch1`                                                                            | ASUS Armoury Crate button       |
-| `XF86Launch3`                                                                            | ASUS: next keyboard RGB profile |
-| `XF86Launch4`                                                                            | ASUS: next fan profile          |
 
 There is also a keyboard-passthrough submap: `SUPER + SHIFT + P` sends your
 keystrokes to the focused window (useful for VMs and remote sessions), and

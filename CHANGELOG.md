@@ -232,6 +232,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Removed:
 
+- ROG and ASUS software integration is removed — `system_keybinds.lua`, `window_rules.lua`
 - AGS shell config, installer option and overview fallback removed — `config/ags/`, `copy.sh`, `OverviewToggle.sh`
 - `SUPER + CTRL + A` AGS overview keybind removed — `system_keybinds.lua`
 - `hyprmod` integration, sync script and window rule removed — `HyprModSync.sh`

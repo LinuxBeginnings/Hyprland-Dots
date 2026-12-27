@@ -876,7 +876,6 @@ variant=$(prompt_detect_variant)
 model=$(prompt_detect_model)
 prompt_keyboard_layout "$layout" "$variant" "$model" "$LOG"
 
-enable_asusctl "$LOG"
 enable_quickshell "$LOG"
 ensure_keybinds_init "$LOG"
 if is_nixos; then

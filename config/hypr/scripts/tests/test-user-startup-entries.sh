@@ -49,14 +49,9 @@ fi
 # shellcheck source=../../../scripts/lib_apps.sh
 source "$REPO_SCRIPTS/lib_apps.sh"
 
-# The helpers gate on `command -v`, so the two applications are faked onto
-# PATH. DOTFILES_DIR points at a throwaway tree so a test run cannot touch the repo.
+# DOTFILES_DIR points at a throwaway tree so a test run cannot touch the repo.
 BIN="$WORK/bin"
 mkdir -p "$BIN"
-for cmd in asusctl; do
-  printf '#!/usr/bin/env bash\nexit 0\n' >"$BIN/$cmd"
-done
-chmod +x "$BIN"/*
 export PATH="$BIN:$PATH"
 
 export DOTFILES_DIR="$WORK/dotfiles"
@@ -159,36 +154,40 @@ seed_current_template
 if parses "$TARGET" && no_orphan "$TARGET"; then pass_msg; else fail "the fixture itself is broken"; fi
 
 # --- the helpers on the current template ------------------------------------
-it "enable_asusctl adds the entry inside the live table"
-enable_asusctl "$LOG"
-entry_inside_table "$TARGET" '"rog-control-center",' && pass_msg || fail "the entry is not inside the table"
+it "startup_add adds the entry inside the live table"
+startup_add "$TARGET" "test-app" "$LOG"
+entry_inside_table "$TARGET" '"test-app",' && pass_msg || fail "the entry is not inside the table"
 
 it "the file still parses and has no orphan"
 if parses "$TARGET" && no_orphan "$TARGET"; then pass_msg
-else fail "enable_asusctl produced a file that does not parse or has an orphan"; fi
+else fail "startup_add produced a file that does not parse or has an orphan"; fi
 
-it "a second enable_asusctl adds nothing"
+it "a second startup_add adds nothing"
 before="$(cat "$TARGET")"
-enable_asusctl "$LOG" >/dev/null 2>&1
+if ! startup_entry_present "$TARGET" "test-app"; then
+  startup_add "$TARGET" "test-app" "$LOG" >/dev/null 2>&1
+fi
 assert_eq "byte-identical after a second run" "$before" "$(cat "$TARGET")"
 
 # --- the helpers on the old, commented template -----------------------------
 # This is the case the bug was reported on: the table is commented out, so an
 # insert after that line lands outside any table.
-it "enable_asusctl on the commented template does not write an entry outside a table"
+it "startup_add on the commented template does not write an entry outside a table"
 seed_old_template
-enable_asusctl "$LOG" >/dev/null 2>&1
+startup_add "$TARGET" "test-app" "$LOG" >/dev/null 2>&1
 no_orphan "$TARGET" && pass_msg || fail "an entry line was written outside a table"
 
 it "the file still parses"
-if parses "$TARGET"; then pass_msg; else fail "enable_asusctl broke the commented template"; fi
+if parses "$TARGET"; then pass_msg; else fail "startup_add broke the commented template"; fi
 
 it "the command is added as a live exec_once() call instead"
-assert_contains "$TARGET" 'exec_once("rog-control-center")' "the fallback entry" && pass_msg
+assert_contains "$TARGET" 'exec_once("test-app")' "the fallback entry" && pass_msg
 
-it "a second enable_asusctl on the commented template adds nothing"
+it "a second startup_add on the commented template adds nothing"
 before="$(cat "$TARGET")"
-enable_asusctl "$LOG" >/dev/null 2>&1
+if ! startup_entry_present "$TARGET" "test-app"; then
+  startup_add "$TARGET" "test-app" "$LOG" >/dev/null 2>&1
+fi
 assert_eq "byte-identical after a second run" "$before" "$(cat "$TARGET")"
 
 # --- the repair patch -------------------------------------------------------
@@ -227,9 +226,11 @@ run_patch >/dev/null 2>&1 || fail "the second run exited non-zero"
 assert_eq "byte-identical after a second run" "$before" "$(cat "$TARGET")"
 
 it "the next upgrade adds the command back, as a live entry"
-enable_asusctl "$LOG" >/dev/null 2>&1
-if grep -qF 'exec_once("rog-control-center")' "$TARGET" && parses "$TARGET" && no_orphan "$TARGET"; then pass_msg
-else fail "enable_asusctl did not add the repaired file's entry back"; fi
+if ! startup_entry_present "$TARGET" "test-app"; then
+  startup_add "$TARGET" "test-app" "$LOG" >/dev/null 2>&1
+fi
+if grep -qF 'exec_once("test-app")' "$TARGET" && parses "$TARGET" && no_orphan "$TARGET"; then pass_msg
+else fail "startup_add did not add the repaired file's entry back"; fi
 
 it "a file with a live table is left alone by the patch"
 seed_current_template
