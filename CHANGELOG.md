@@ -151,6 +151,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- ``docs/HOWTO-Update-Hyprland-Installers.md``  Provide details on updating depdenecies and pkgs 
 - Quickshell calculator applet with four modes and two themes — `quickshell/calculator/`, `QsCalculator.sh`
 - Calculator theme slide switch selects system Wallust or Catppuccin dark — `Theme.qml`, `Panel.qml`
 - Control Center Window Rules supports layer rules — `KoolSettingsEngine.sh`, `WindowRulesView.qml`
