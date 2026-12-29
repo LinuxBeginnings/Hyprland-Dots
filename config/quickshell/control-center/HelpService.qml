@@ -14,7 +14,7 @@ Item {
             "title": "KoolDots Control Center",
             "file": "Control Center Dashboard",
             "summary": "Unified graphical management suite for your KoolDots Hyprland configuration.",
-            "description": "Welcome to KoolDots Control Center! This application manages all your personal customizations in ~/.config/hypr/UserConfigs/ and provides quick access to system toggles and display profiles. All modifications are validated before saving, with automated backups and instant revert options."
+            "description": "Welcome to KoolDots Control Center! This application manages all your personal customizations in ~/.config/hypr/UserConfigs/ and provides quick access to system toggles, display profiles, SDDM wallpaper, Hyprlock background, and Wlogout theme styling. All modifications are validated before saving, with automated backups and instant revert options."
         },
         "keybinds": {
             "title": "Keybindings Manager",
@@ -44,7 +44,7 @@ Item {
             "title": "Quick Toggles Switchboard",
             "file": "Kool Quick Settings & Environmental Toggles",
             "summary": "Fast toggles for desktop utilities and visual modes.",
-            "description": "Switch between configuration presets without opening text files:\n\n• Waybar Weather Units: Toggle Celsius (°C) and Fahrenheit (°F).\n• Waybar Clock: Switch between 12-hour and 24-hour time.\n• Game Mode: Instantly disable blur, rounding, and animations to maximize FPS.\n• Window Wobble: Toggle live window transformation physics.\n• Screen Auto-Rotation: Freeze or resume rotation on convertibles (Yoga); hidden until it is enabled.\n• Rainbow Borders: Cycle border styles (Off, Original, Wallust, Gradient Flow).\n• Hyprland Update Banner: Hide or show the new-version banner.\n• Hyprland Support Request: Hide or show the request for support."
+            "description": "Switch between configuration presets without opening text files:\n\n• Waybar Weather Units: Toggle Celsius (°C) and Fahrenheit (°F).\n• Waybar Clock: Switch between 12-hour and 24-hour time.\n• Game Mode: Instantly disable blur, rounding, and animations to maximize FPS.\n• Window Wobble: Toggle live window transformation physics.\n• Screen Auto-Rotation: Freeze or resume rotation on convertibles (Yoga); hidden until it is enabled.\n• Rainbow Borders: Cycle border styles (Off, Original, Wallust, Gradient Flow).\n• Hyprland Update Banner: Hide or show the new-version banner.\n• Hyprland Support Request: Hide or show the request for support.\n• SDDM Wallpaper: Update login screen background (or press Ctrl+S in Wallpaper Carousel).\n• Hyprlock Screen: Update lock screen wallpaper (or press Ctrl+H in Wallpaper Carousel).\n• Wlogout Theme: Choose visual theme preset layout and icon style."
         },
         "monitors": {
             "title": "Monitors & Display Profiles",

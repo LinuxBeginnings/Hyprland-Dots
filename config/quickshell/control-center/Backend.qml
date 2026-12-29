@@ -275,6 +275,42 @@ Item {
         findWaybarModuleProcess.running = true;
     }
 
+    function launchSddmWallpaper() {
+        launchSddmWallpaperProcess.command = [configHome + "/hypr/scripts/sddm_wallpaper.sh", "--normal"];
+        launchSddmWallpaperProcess.running = true;
+    }
+
+    function launchWallpaperCarousel() {
+        launchWallpaperCarouselProcess.command = [configHome + "/hypr/scripts/QsWallpaper.sh", "select"];
+        launchWallpaperCarouselProcess.running = true;
+    }
+
+    function launchHyprlockWallpaper() {
+        launchHyprlockWallpaperProcess.command = [configHome + "/hypr/scripts/HyprlockWallpaperSelect.sh"];
+        launchHyprlockWallpaperProcess.running = true;
+    }
+
+    function launchWlogoutTheme() {
+        launchWlogoutThemeProcess.command = [configHome + "/hypr/scripts/RofiWlogoutTheme.sh"];
+        launchWlogoutThemeProcess.running = true;
+    }
+
+    Process {
+        id: launchSddmWallpaperProcess
+    }
+
+    Process {
+        id: launchWallpaperCarouselProcess
+    }
+
+    Process {
+        id: launchHyprlockWallpaperProcess
+    }
+
+    Process {
+        id: launchWlogoutThemeProcess
+    }
+
     // Processes
     Process {
         id: fetchInfoProcess

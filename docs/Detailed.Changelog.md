@@ -562,6 +562,13 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Options for SDDM wallpaper, Hyprlock screen, and Wlogout theme in Control Center — `HomeView.qml`, `TogglesView.qml`
+  - Control Center Home and Toggles views gain direct launch cards for SDDM wallpaper, Hyprlock background, and Wlogout theme presets
+  - `Backend.qml` routes the actions to `sddm_wallpaper.sh`, `HyprlockWallpaperSelect.sh`, and `RofiWlogoutTheme.sh`
+- SDDM (`Ctrl+S`) and Hyprlock (`Ctrl+H`) wallpaper shortcuts in Wallpaper Carousel — `Carousel.qml`, `QsWallpaper.sh`
+  - `QsWallpaper.sh` adds `apply-sddm` and `apply-hyprlock` subcommands with direct `--file` parameter support
+  - `Carousel.qml` binds `Ctrl+S` to apply the centered wallpaper to SDDM and `Ctrl+H` to apply it to Hyprlock
+
 - Quickshell calculator applet with four modes and two themes — `quickshell/calculator/`, `QsCalculator.sh`
   - New applet in `config/quickshell/calculator/` with a mode tab row: Standard, Scientific, Programmer and Units
   - Standard and Scientific share `ExpressionCore.qml` and `math.js`, a tokenizer and recursive-descent parser (no `eval`), so precedence, parentheses, `!`, `%` and functions evaluate exactly
@@ -1150,6 +1157,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - A pipeline reports `tee`'s status, so git's is read from `PIPESTATUS`
 
 ## Removed:
+
+- `SUPER + CTRL + SHIFT + R` modified Rofi theme selector bind removed — `system_keybinds.lua`
+  - Removed keybinding for `RofiThemeSelector-modified.sh` from `system_keybinds.lua`
+  - Removed corresponding keybind documentation entry in `docs/Keybinds.md`
 
 - ROG and ASUS software integration is removed — `system_keybinds.lua`, `window_rules.lua`
   - Removed ROG and ASUS keybindings (`xf86Launch1`, `xf86Launch3`, `xf86Launch4`) from `system_keybinds.lua`

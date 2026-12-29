@@ -7,7 +7,7 @@
 * To load a new theme, manually edit the file path below or choose desired theme via rofi theme selector (choose via app menu)
 
 * Alternative way to Load (preferred) own cooked by Ja
-* SUPER CTRL R - Choose style & SUPER CTRL SHIFT R
+* SUPER CTRL R - Choose style
 
 * TIPS
 * If you have edited a config, rename it with a unique name. During update, the contents of

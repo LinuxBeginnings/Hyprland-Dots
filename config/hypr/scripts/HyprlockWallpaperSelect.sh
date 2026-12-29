@@ -52,7 +52,31 @@ notify_ok() {
   fi
 }
 
-if ! command -v rofi >/dev/null 2>&1; then
+explicit_file=""
+requested_monitor="${HYPRLOCK_TARGET_MONITOR:-}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --file=*)
+      explicit_file="${1#--file=}"
+      ;;
+    --file|-f)
+      shift
+      explicit_file="${1:-}"
+      ;;
+    --*)
+      ;;
+    *)
+      if [ -f "$1" ] && [ -z "$explicit_file" ]; then
+        explicit_file="$1"
+      elif [ -z "$requested_monitor" ]; then
+        requested_monitor="$1"
+      fi
+      ;;
+  esac
+  shift || true
+done
+
+if [ -z "$explicit_file" ] && ! command -v rofi >/dev/null 2>&1; then
   notify_err "rofi not found"
   exit 1
 fi
@@ -134,7 +158,6 @@ monitor_exists() {
 }
 
 focused_monitor=""
-requested_monitor="${1:-${HYPRLOCK_TARGET_MONITOR:-}}"
 if monitor_exists "$requested_monitor"; then
   focused_monitor="$requested_monitor"
 fi
@@ -314,6 +337,10 @@ set_hyprlock_wallpaper() {
 }
 
 main() {
+  if [ -n "$explicit_file" ] && [ -f "$explicit_file" ]; then
+    set_hyprlock_wallpaper "$explicit_file" "$focused_monitor" || exit 1
+    return
+  fi
   "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RofiFocusedWallpaperLink.sh" >/dev/null 2>&1 || true
   choice=$(menu | $rofi_command)
   choice=$(echo "$choice" | xargs)

@@ -106,6 +106,20 @@ Item {
         applyProcess.running = true;
     }
 
+    function applySddm(path) {
+        if (path === "") return;
+        wallpapers.lastError = "";
+        sddmProcess.command = [wallpapers.script, "apply-sddm", path];
+        sddmProcess.running = true;
+    }
+
+    function applyHyprlock(path) {
+        if (path === "") return;
+        wallpapers.lastError = "";
+        hyprlockProcess.command = [wallpapers.script, "apply-hyprlock", path];
+        hyprlockProcess.running = true;
+    }
+
     // Deletes go through the freedesktop trash, so Ctrl+D pressed by accident
     // can be undone from the file manager; only a system without gio falls back
     // to unlinking the file. The list is reloaded afterwards, which is what
@@ -192,6 +206,42 @@ Item {
                 wallpapers.lastError = message === "" ? "Could not apply the wallpaper" : message;
             }
             wallpapers.refreshCurrent();
+        }
+    }
+
+    Process {
+        id: sddmProcess
+
+        stdout: StdioCollector {
+            id: sddmOutput
+        }
+        stderr: StdioCollector {
+            id: sddmError
+        }
+        onExited: function (exitCode, exitStatus) {
+            if (exitCode !== 0) {
+                var message = sddmError.text.trim();
+                if (message === "") message = sddmOutput.text.trim();
+                wallpapers.lastError = message === "" ? "Could not apply SDDM wallpaper" : message;
+            }
+        }
+    }
+
+    Process {
+        id: hyprlockProcess
+
+        stdout: StdioCollector {
+            id: hyprlockOutput
+        }
+        stderr: StdioCollector {
+            id: hyprlockError
+        }
+        onExited: function (exitCode, exitStatus) {
+            if (exitCode !== 0) {
+                var message = hyprlockError.text.trim();
+                if (message === "") message = hyprlockOutput.text.trim();
+                wallpapers.lastError = message === "" ? "Could not apply Hyprlock wallpaper" : message;
+            }
         }
     }
 }

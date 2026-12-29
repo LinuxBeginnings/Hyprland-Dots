@@ -516,12 +516,6 @@ bind(
   { description = "rofi theme selector" }
 )
 bind(
-  "SUPER CTRL SHIFT",
-  "R",
-  exec_cmd("pkill rofi || true && $HOME/.config/hypr/scripts/RofiThemeSelector-modified.sh"),
-  { description = "rofi theme selector (modified)" }
-)
-bind(
   "SUPER CTRL",
   "K",
   exec_cmd("$HOME/.config/hypr/scripts/Kitty_themes.sh"),

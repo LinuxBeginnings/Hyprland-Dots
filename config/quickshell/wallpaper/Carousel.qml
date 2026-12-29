@@ -235,6 +235,20 @@ PanelWindow {
         wallpapers.remove(entry.path);
     }
 
+    function applySddmCurrent() {
+        if (applying) return;
+        var entry = currentEntry;
+        if (entry === null) return;
+        wallpapers.applySddm(entry.path);
+    }
+
+    function applyHyprlockCurrent() {
+        if (applying) return;
+        var entry = currentEntry;
+        if (entry === null) return;
+        wallpapers.applyHyprlock(entry.path);
+    }
+
     Component.onCompleted: {
         var match = screenForFocusedMonitor();
         if (match) carousel.targetScreen = match;
@@ -530,10 +544,10 @@ PanelWindow {
                 Keys.onRightPressed: carousel.stepDeck(1)
                 Keys.onEscapePressed: carousel.handleEscape()
 
-                // Ctrl+P previews the centred wallpaper and Ctrl+D sends it to
-                // the trash. Both are modifier combos, so every letter still
-                // types into the filter; auto-repeat is ignored so holding the
-                // key does not flicker.
+                // Ctrl+P previews the centred wallpaper, Ctrl+S sets SDDM wallpaper,
+                // Ctrl+H sets Hyprlock wallpaper, and Ctrl+D sends it to the trash.
+                // These are modifier combos, so every letter still types into the
+                // filter; auto-repeat is ignored so holding the key does not flicker.
                 Keys.onPressed: (event) => {
                     if (event.isAutoRepeat) return;
                     if (!(event.modifiers & Qt.ControlModifier)) return;
@@ -541,6 +555,10 @@ PanelWindow {
                         carousel.togglePreview();
                     } else if (event.key === Qt.Key_D) {
                         carousel.deleteCurrent();
+                    } else if (event.key === Qt.Key_S) {
+                        carousel.applySddmCurrent();
+                    } else if (event.key === Qt.Key_H) {
+                        carousel.applyHyprlockCurrent();
                     } else {
                         return;
                     }
@@ -559,7 +577,7 @@ PanelWindow {
             color: carousel.theme.muted
             font.family: carousel.theme.fontFamily
             font.pixelSize: 11
-            text: "Ctrl+P preview   ·   Ctrl+D delete   ·   Enter set wallpaper"
+            text: "Ctrl+P preview   ·   Ctrl+S SDDM   ·   Ctrl+H lock   ·   Ctrl+D delete   ·   Enter set"
         }
 
         // --- NAME OF THE FOCUSED WALLPAPER ---

@@ -151,6 +151,9 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Options for SDDM wallpaper, Hyprlock screen, and Wlogout theme in Control Center — `HomeView.qml`, `TogglesView.qml`
+- SDDM (`Ctrl+S`) and Hyprlock (`Ctrl+H`) wallpaper shortcuts in Wallpaper Carousel — `Carousel.qml`, `QsWallpaper.sh`
+
 - ``docs/HOWTO-Update-Hyprland-Installers.md``  Provide details on updating depdenecies and pkgs 
 - Quickshell calculator applet with four modes and two themes — `quickshell/calculator/`, `QsCalculator.sh`
 - Calculator theme slide switch selects system Wallust or Catppuccin dark — `Theme.qml`, `Panel.qml`
@@ -231,6 +234,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 - The additional wallpaper download reports progress instead of looking hung — `copy.sh`
 
 ## Removed:
+
+- `SUPER + CTRL + SHIFT + R` modified Rofi theme selector bind — `system_keybinds.lua`
 
 - ROG and ASUS software integration is removed — `system_keybinds.lua`, `window_rules.lua`
 - AGS shell config, installer option and overview fallback removed — `config/ags/`, `copy.sh`, `OverviewToggle.sh`

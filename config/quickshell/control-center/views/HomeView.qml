@@ -145,12 +145,19 @@ Item {
         }
 
         // Grid of Quick Actions
-        GridLayout {
+        Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            columns: 3
-            rowSpacing: 12
-            columnSpacing: 12
+            contentWidth: width
+            contentHeight: shortcutsGrid.implicitHeight
+            clip: true
+
+            GridLayout {
+                id: shortcutsGrid
+                width: parent.width
+                columns: 3
+                rowSpacing: 12
+                columnSpacing: 12
 
             // Card 1: Keybinds
             Rectangle {
@@ -433,6 +440,154 @@ Item {
                     onClicked: homeView.switchTab("monitors")
                 }
             }
+
+            // Card 7: SDDM Wallpaper
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 120
+                radius: 8
+                color: c7Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 8
+
+                    Text {
+                        text: "󰍂 SDDM Wallpaper"
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 14
+                        font.bold: true
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Configure login display manager background, or select via Carousel using Ctrl+S."
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 11
+                        color: theme ? theme.muted : "#999999"
+                        wrapMode: Text.WordWrap
+                    }
+                    Item { Layout.fillHeight: true }
+                    Text {
+                        text: "Set SDDM Wallpaper →"
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: theme ? theme.info : "#89b4fa"
+                    }
+                }
+
+                MouseArea {
+                    id: c7Mouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (backend) backend.launchSddmWallpaper();
+                    }
+                }
+            }
+
+            // Card 8: Hyprlock Screen
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 120
+                radius: 8
+                color: c8Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 8
+
+                    Text {
+                        text: "󰌾 Hyprlock Screen"
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 14
+                        font.bold: true
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Set lock screen wallpaper image, or select via Carousel using Ctrl+H."
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 11
+                        color: theme ? theme.muted : "#999999"
+                        wrapMode: Text.WordWrap
+                    }
+                    Item { Layout.fillHeight: true }
+                    Text {
+                        text: "Set Lock Wallpaper →"
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: theme ? theme.info : "#89b4fa"
+                    }
+                }
+
+                MouseArea {
+                    id: c8Mouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (backend) backend.launchHyprlockWallpaper();
+                    }
+                }
+            }
+
+            // Card 9: Wlogout Theme
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 120
+                radius: 8
+                color: c9Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 8
+
+                    Text {
+                        text: "󰐥 Wlogout Theme"
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 14
+                        font.bold: true
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Switch power menu visual layout presets, button arrangement, and icon styling."
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 11
+                        color: theme ? theme.muted : "#999999"
+                        wrapMode: Text.WordWrap
+                    }
+                    Item { Layout.fillHeight: true }
+                    Text {
+                        text: "Choose Wlogout Theme →"
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: theme ? theme.info : "#89b4fa"
+                    }
+                }
+
+                MouseArea {
+                    id: c9Mouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (backend) backend.launchWlogoutTheme();
+                    }
+                }
+            }
         }
+    }
     }
 }

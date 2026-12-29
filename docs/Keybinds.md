@@ -33,7 +33,6 @@ is active rather than what this file says.
 ## Appearance / Theme / Wallpaper / Zoom
 - `SUPER + T` — Global theme switcher using Wallust (`ThemeChanger.sh`)
 - `SUPER + CTRL + R` — Rofi theme selector (`RofiThemeSelector.sh`)
-- `SUPER + CTRL + SHIFT + R` — Modified Rofi theme selector (`RofiThemeSelector-modified.sh`)
 - `SUPER + CTRL + K` — Kitty theme selector (`Kitty_themes.sh`)
 - `SUPER + CTRL + G` — Ghostty theme selector (`Ghostty_themes.sh`)
 - `SUPER + CTRL + W` — Wlogout theme preset selector (`RofiWlogoutTheme.sh`)

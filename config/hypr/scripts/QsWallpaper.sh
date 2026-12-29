@@ -300,6 +300,18 @@ case "${1:-select}" in
     [ -n "$path" ] || { err "usage: $0 apply PATH [--monitor NAME] [--no-theming]"; exit 2; }
     apply_wallpaper "$path" "$monitor" "$theming"
     ;;
+  apply-sddm)
+    shift
+    path="${1:-}"
+    [ -n "$path" ] || { err "usage: $0 apply-sddm PATH"; exit 2; }
+    exec "$scripts_dir/sddm_wallpaper.sh" --file "$path"
+    ;;
+  apply-hyprlock)
+    shift
+    path="${1:-}"
+    [ -n "$path" ] || { err "usage: $0 apply-hyprlock PATH"; exit 2; }
+    exec "$scripts_dir/HyprlockWallpaperSelect.sh" --file "$path"
+    ;;
   toggle)
     toggle_panel
     ;;
