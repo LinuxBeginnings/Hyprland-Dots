@@ -54,8 +54,12 @@ notify_ok() {
 
 explicit_file=""
 requested_monitor="${HYPRLOCK_TARGET_MONITOR:-}"
+force_rofi=0
 while [ $# -gt 0 ]; do
   case "$1" in
+    --rofi)
+      force_rofi=1
+      ;;
     --file=*)
       explicit_file="${1#--file=}"
       ;;
@@ -75,6 +79,13 @@ while [ $# -gt 0 ]; do
   esac
   shift || true
 done
+
+# If no explicit file was passed and not forced to use rofi, prefer Quickshell carousel
+if [ -z "$explicit_file" ] && [ "$force_rofi" -ne 1 ]; then
+  if [ -x "${scriptsDir}/QsWallpaper.sh" ] && "${scriptsDir}/QsWallpaper.sh" select-hyprlock 2>/dev/null; then
+    exit 0
+  fi
+fi
 
 if [ -z "$explicit_file" ] && ! command -v rofi >/dev/null 2>&1; then
   notify_err "rofi not found"

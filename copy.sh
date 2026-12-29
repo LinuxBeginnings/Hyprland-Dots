@@ -835,11 +835,59 @@ if [ "$RUN_MODE" = "install" ]; then
   prepare_fresh_install_hypr "$LOG"
 fi
 
-detect_nvidia_adjust "$LOG"
-detect_vm_adjust "$LOG"
-detect_nixos_adjust "$LOG"
-adjust_qt_quick_controls_style "$LOG"
-# NixOS: report missing waybar-weather without attempting to install
+apply_hyprcursor_env() {
+  local log="$1"
+  local target_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+  if [ -d "$HOME/.icons/Bibata-Modern-Ice/hyprcursors" ]; then
+    local HYPRCURSOR_ENV_FILE="$target_dir/configs/ENVariables.conf"
+    if [ -f "$HYPRCURSOR_ENV_FILE" ]; then
+      echo "${INFO} Bibata-Hyprcursor directory detected. Activating Hyprcursor...." 2>&1 | tee -a "$log" || true
+      sed -i 's/^#env = HYPRCURSOR_THEME,Bibata-Modern-Ice/env = HYPRCURSOR_THEME,Bibata-Modern-Ice/' "$HYPRCURSOR_ENV_FILE"
+      sed -i 's/^#env = HYPRCURSOR_SIZE,24/env = HYPRCURSOR_SIZE,24/' "$HYPRCURSOR_ENV_FILE"
+      sed -i 's/^#env = XCURSOR_THEME,Bibata-Modern-Ice/env = XCURSOR_THEME,Bibata-Modern-Ice/' "$HYPRCURSOR_ENV_FILE"
+      sed -i 's/^#env = XCURSOR_SIZE,24/env = XCURSOR_SIZE,24/' "$HYPRCURSOR_ENV_FILE"
+    fi
+    local LUA_ENV_FILE="$target_dir/lua/env.lua"
+    if [ -f "$LUA_ENV_FILE" ]; then
+      sed -i 's/^--[[:space:]]*hl\.env("HYPRCURSOR_THEME"/hl.env("HYPRCURSOR_THEME"/' "$LUA_ENV_FILE"
+      sed -i 's/^--[[:space:]]*hl\.env("HYPRCURSOR_SIZE"/hl.env("HYPRCURSOR_SIZE"/' "$LUA_ENV_FILE"
+      sed -i 's/^--[[:space:]]*hl\.env("XCURSOR_THEME"/hl.env("XCURSOR_THEME"/' "$LUA_ENV_FILE"
+      sed -i 's/^--[[:space:]]*hl\.env("XCURSOR_SIZE"/hl.env("XCURSOR_SIZE"/' "$LUA_ENV_FILE"
+    fi
+  fi
+}
+
+apply_resolution_scaling() {
+  local res="$1"
+  local log="$2"
+  local target_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+
+  if [ "$res" == "< 1440p" ]; then
+    if [ -f "$target_dir/UserConfigs/kitty.conf" ]; then
+      sed -i 's/font_size 16.0/font_size 14.0/' "$target_dir/UserConfigs/kitty.conf"
+    fi
+    if [ -f "$target_dir/hyprlock-1080p.conf" ]; then
+      cp -f "$target_dir/hyprlock-1080p.conf" "$target_dir/hyprlock.conf"
+    fi
+    local rofi_config_file="$target_dir/rofi/0-shared-fonts.rasi"
+    if [ -f "$rofi_config_file" ]; then
+      sed -i '/element-text {/,/}/s/[[:space:]]*font: "JetBrainsMono Nerd Font SemiBold 13"/font: "JetBrainsMono Nerd Font SemiBold 11"/' "$rofi_config_file" 2>&1 | tee -a "$log"
+      sed -i '/configuration {/,/}/s/[[:space:]]*font: "JetBrainsMono Nerd Font SemiBold 15"/font: "JetBrainsMono Nerd Font SemiBold 13"/' "$rofi_config_file" 2>&1 | tee -a "$log"
+    fi
+  elif [ "$res" == "≥ 1440p" ]; then
+    if [ -f "$target_dir/hyprlock-2k.conf" ]; then
+      cp -f "$target_dir/hyprlock-2k.conf" "$target_dir/hyprlock.conf"
+    fi
+  fi
+}
+
+printf "\n%.0s" {1..1}
+
+layout=$(prompt_detect_layout)
+variant=$(prompt_detect_variant)
+model=$(prompt_detect_model)
+prompt_keyboard_layout "$layout" "$variant" "$model" "$LOG"
+
 is_nixos() {
   grep -qi '^ID=nixos' /etc/os-release 2>/dev/null
 }
@@ -849,32 +897,6 @@ report_waybar_weather_missing() {
     echo "${WARN} waybar-weather binary is missing." 2>&1 | tee -a "$LOG"
   fi
 }
-
-# activating hyprcursor on env by checking if the directory ~/.icons/Bibata-Modern-Ice/hyprcursors exists
-if [ -d "$HOME/.icons/Bibata-Modern-Ice/hyprcursors" ]; then
-  HYPRCURSOR_ENV_FILE="$DOTFILES_DIR/config/hypr/configs/ENVariables.conf"
-  if [ -f "$HYPRCURSOR_ENV_FILE" ]; then
-    echo "${INFO} Bibata-Hyprcursor directory detected. Activating Hyprcursor...." 2>&1 | tee -a "$LOG" || true
-    sed -i 's/^#env = HYPRCURSOR_THEME,Bibata-Modern-Ice/env = HYPRCURSOR_THEME,Bibata-Modern-Ice/' "$HYPRCURSOR_ENV_FILE"
-    sed -i 's/^#env = HYPRCURSOR_SIZE,24/env = HYPRCURSOR_SIZE,24/' "$HYPRCURSOR_ENV_FILE"
-    sed -i 's/^#env = XCURSOR_THEME,Bibata-Modern-Ice/env = XCURSOR_THEME,Bibata-Modern-Ice/' "$HYPRCURSOR_ENV_FILE"
-    sed -i 's/^#env = XCURSOR_SIZE,24/env = XCURSOR_SIZE,24/' "$HYPRCURSOR_ENV_FILE"
-  fi
-  LUA_ENV_FILE="$DOTFILES_DIR/config/hypr/lua/env.lua"
-  if [ -f "$LUA_ENV_FILE" ]; then
-    sed -i 's/^--[[:space:]]*hl\.env("HYPRCURSOR_THEME"/hl.env("HYPRCURSOR_THEME"/' "$LUA_ENV_FILE"
-    sed -i 's/^--[[:space:]]*hl\.env("HYPRCURSOR_SIZE"/hl.env("HYPRCURSOR_SIZE"/' "$LUA_ENV_FILE"
-    sed -i 's/^--[[:space:]]*hl\.env("XCURSOR_THEME"/hl.env("XCURSOR_THEME"/' "$LUA_ENV_FILE"
-    sed -i 's/^--[[:space:]]*hl\.env("XCURSOR_SIZE"/hl.env("XCURSOR_SIZE"/' "$LUA_ENV_FILE"
-  fi
-fi
-
-printf "\n%.0s" {1..1}
-
-layout=$(prompt_detect_layout)
-variant=$(prompt_detect_variant)
-model=$(prompt_detect_model)
-prompt_keyboard_layout "$layout" "$variant" "$model" "$LOG"
 
 enable_quickshell "$LOG"
 ensure_keybinds_init "$LOG"
@@ -912,28 +934,6 @@ while true; do
   esac
 done
 echo "${OK} You have chosen $resolution resolution." 2>&1 | tee -a "$LOG"
-if [ "$resolution" == "< 1440p" ]; then
-  # kitty font size
-  if [ -f "$DOTFILES_DIR/config/hypr/UserConfigs/kitty.conf" ]; then
-    sed -i 's/font_size 16.0/font_size 14.0/' "$DOTFILES_DIR/config/hypr/UserConfigs/kitty.conf"
-  fi
-
-  # hyprlock matters
-  if [ -f "$DOTFILES_DIR/config/hypr/hyprlock-1080p.conf" ]; then
-    cp -f "$DOTFILES_DIR/config/hypr/hyprlock-1080p.conf" "$DOTFILES_DIR/config/hypr/hyprlock.conf"
-  fi
-
-  # rofi fonts reduction
-  rofi_config_file="$DOTFILES_DIR/config/hypr/rofi/0-shared-fonts.rasi"
-  if [ -f "$rofi_config_file" ]; then
-    sed -i '/element-text {/,/}/s/[[:space:]]*font: "JetBrainsMono Nerd Font SemiBold 13"/font: "JetBrainsMono Nerd Font SemiBold 11"/' "$rofi_config_file" 2>&1 | tee -a "$LOG"
-    sed -i '/configuration {/,/}/s/[[:space:]]*font: "JetBrainsMono Nerd Font SemiBold 15"/font: "JetBrainsMono Nerd Font SemiBold 13"/' "$rofi_config_file" 2>&1 | tee -a "$LOG"
-  fi
-elif [ "$resolution" == "≥ 1440p" ]; then
-  if [ -f "$DOTFILES_DIR/config/hypr/hyprlock-2k.conf" ]; then
-    cp -f "$DOTFILES_DIR/config/hypr/hyprlock-2k.conf" "$DOTFILES_DIR/config/hypr/hyprlock.conf"
-  fi
-fi
 
 printf "\n%.0s" {1..1}
 prompt_clock_format "$LOG"
@@ -983,6 +983,17 @@ printf "${INFO} - Copying dotfiles ${SKY_BLUE}second${RESET} part\n"
 copy_phase2 "$LOG"
 preserve_custom_sddm_configs "$LOG"
 ensure_lua_keybinds "$LOG"
+
+# Apply system and user adjustments to target config outside the repo
+detect_nvidia_adjust "$LOG"
+detect_vm_adjust "$LOG"
+detect_nixos_adjust "$LOG"
+adjust_qt_quick_controls_style "$LOG"
+apply_hyprcursor_env "$LOG"
+set_keyboard_layout_configs "$layout" "$variant" "$model" "$LOG"
+enable_quickshell "$LOG"
+apply_editor_selection_to_userconfigs "$LOG"
+apply_resolution_scaling "$resolution" "$LOG"
 # Hyprlang (.conf) is no longer supported, so every install lands on Lua.
 # A build older than 0.56 cannot run it, and gets the too-low warning instead.
 # When version detection fails on a fresh install (daemon not yet running),

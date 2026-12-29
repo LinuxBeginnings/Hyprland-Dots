@@ -71,11 +71,11 @@ startup_add() {
 
 enable_quickshell() {
   local log="$1"
-  local base="${DOTFILES_DIR:-.}"
+  local target_hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
   if command -v qs >/dev/null 2>&1; then
     echo "${INFO:-[INFO]} Quickshell detected - enabling in refresh scripts" 2>&1 | tee -a "$log"
-    sed -i '/#pkill qs && qs &/s/^#//' "$base/config/hypr/scripts/RefreshNoWaybar.sh" 2>/dev/null || true
-    sed -i '/#pkill qs && qs &/s/^#//' "$base/config/hypr/scripts/Refresh.sh" 2>/dev/null || true
+    sed -i '/#pkill qs && qs &/s/^#//' "$target_hypr_dir/scripts/RefreshNoWaybar.sh" 2>/dev/null || true
+    sed -i '/#pkill qs && qs &/s/^#//' "$target_hypr_dir/scripts/Refresh.sh" 2>/dev/null || true
   fi
 }
 
@@ -154,7 +154,6 @@ apply_editor_selection_to_userconfigs() {
   # The Hyprlang 01-UserDefaults.conf no longer ships (removed with the other
   # .conf files), so the editor/visual default is written to the Lua file only.
   local lua_defaults_files=()
-  [ -f "$base/config/hypr/UserConfigs/user_defaults.lua" ] && lua_defaults_files+=("$base/config/hypr/UserConfigs/user_defaults.lua")
   [ -f "$cfg_home/hypr/UserConfigs/user_defaults.lua" ] && lua_defaults_files+=("$cfg_home/hypr/UserConfigs/user_defaults.lua")
 
   for lf in "${lua_defaults_files[@]}"; do

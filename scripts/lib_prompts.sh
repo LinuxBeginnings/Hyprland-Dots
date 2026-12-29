@@ -66,8 +66,8 @@ set_keyboard_layout_configs() {
   export KOOLDOTS_SELECTED_KB_VARIANT="$new_var"
   export KOOLDOTS_SELECTED_KB_MODEL="$new_mod"
 
-  # 1. Update repo UserConfigs/user_settings.lua & active target user_settings.lua
-  local user_lua_files=("$base/config/hypr/UserConfigs/user_settings.lua")
+  # 1. Update active target user_settings.lua only (never inside repository)
+  local user_lua_files=()
   if [ -f "$cfg_home/hypr/UserConfigs/user_settings.lua" ]; then
     user_lua_files+=("$cfg_home/hypr/UserConfigs/user_settings.lua")
   fi
@@ -130,8 +130,8 @@ EOF
     fi
   done
 
-  # 2. Update repo lua/settings.lua default & active target lua/settings.lua
-  local settings_lua_files=("$base/config/hypr/lua/settings.lua")
+  # 2. Update active target lua/settings.lua only (never inside repository)
+  local settings_lua_files=()
   if [ -f "$cfg_home/hypr/lua/settings.lua" ]; then
     settings_lua_files+=("$cfg_home/hypr/lua/settings.lua")
   fi
@@ -290,48 +290,42 @@ prompt_clock_format() {
 # --no-restart because Waybar is not running yet.
 apply_waybar_clock_format() {
   local base="$1" mode="$2" log="$3"
-  local toggle="$base/config/hypr/scripts/ToggleWaybarTime.sh"
+  local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+  local toggle="$cfg_home/hypr/scripts/ToggleWaybarTime.sh"
+  [ -f "$toggle" ] || toggle="$base/config/hypr/scripts/ToggleWaybarTime.sh"
 
   if [ ! -f "$toggle" ]; then
     echo "${WARN:-[WARN]} ToggleWaybarTime.sh not found; Waybar clocks left as shipped." 2>&1 | tee -a "$log"
     return 0
   fi
 
-  if bash "$toggle" --dir "$base/config/hypr/waybar" --set "$mode" --no-restart 2>&1 | tee -a "$log"; then
-    return 0
+  if [ -d "$cfg_home/hypr/waybar" ]; then
+    bash "$toggle" --dir "$cfg_home/hypr/waybar" --set "$mode" --no-restart 2>&1 | tee -a "$log" || true
   fi
-
-  echo "${WARN:-[WARN]} Not every Waybar clock was changed; see the messages above." 2>&1 | tee -a "$log"
   return 0
 }
 
 # Point the hyprlock hour label at the chosen format.
 #
-# All three hyprlock files are edited: copy.sh has already replaced
-# hyprlock.conf with the resolution variant by the time this runs, and an
-# upgrade re-copies every one of them.
-#
-# The two spellings are swapped rather than set one way. The code this replaces
-# only ever enabled the 12H line, so answering 24H left a 12H lock screen.
+# Only the installed target hyprlock files are edited (never repository files).
 apply_hyprlock_clock_format() {
   local base="$1" mode="$2" log="$3"
+  local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
   local f disc
 
   # %H is the 24H hour, %I the 12H one. %S is deliberately not matched: that is
   # the seconds label inside a commented-out block, not the hour.
   if [ "$mode" = "12h" ]; then disc="I"; else disc="H"; fi
 
-  for f in "$base/config/hypr/hyprlock.conf" \
-    "$base/config/hypr/hyprlock-1080p.conf" \
-    "$base/config/hypr/hyprlock-2k.conf"; do
+  for f in "$cfg_home/hypr/hyprlock.conf" \
+    "$cfg_home/hypr/hyprlock-1080p.conf" \
+    "$cfg_home/hypr/hyprlock-2k.conf"; do
     [ -f "$f" ] || continue
     # Comment whichever hour line is live, then enable the one we want. Both
     # anchors are state-aware, so this works from either starting point and
     # leaves a line that is already correct alone.
-    # [(] and not \( : in sed's ERE a backslash before a paren opens a group
-    # instead of matching one, which silently leaves the line commented.
     sed -i -E 's|^([[:space:]]*)(text = cmd\[update:1000\] echo "\$[(]date \+"%[HI])|# \1\2|' "$f"
-    sed -i -E "s|^# ([[:space:]]*text = cmd\[update:1000\] echo \"\\\$[(]date \+\"%${disc})|\1|" "$f"
+    sed -i -E "s|^# ([[:space:]]*text = cmd\[update:1000\] echo \\\"\\\\\\$[(]date \+\\\"%${disc})|\1|" "$f"
   done
 
   echo "${OK} ${mode^^} format set on the hyprlock hour label." 2>&1 | tee -a "$log"

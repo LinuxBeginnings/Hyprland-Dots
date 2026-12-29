@@ -37,7 +37,7 @@ PanelWindow {
     property Theme theme: Theme {}
     property Wallpapers wallpapers: Wallpapers {}
 
-    // Target mode for the carousel: "desktop" (default), "sddm", or "wlogout"
+    // Target mode for the carousel: "desktop" (default), "sddm", "hyprlock", or "wlogout"
     property string mode: "desktop"
 
     // Starts closed; QsWallpaper.sh opens it through the IPC handler.
@@ -200,6 +200,8 @@ PanelWindow {
         var path = list[view.currentIndex].path;
         if (carousel.mode === "sddm") {
             wallpapers.applySddm(path);
+        } else if (carousel.mode === "hyprlock") {
+            wallpapers.applyHyprlock(path);
         } else if (carousel.mode === "wlogout") {
             wallpapers.applyWlogout(path);
         } else {
@@ -552,7 +554,7 @@ PanelWindow {
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
                     visible: searchInput.text === ""
-                    text: carousel.mode === "sddm" ? "Select SDDM wallpaper…" : (carousel.mode === "wlogout" ? "Select Wlogout background…" : "Filter wallpapers…")
+                    text: carousel.mode === "sddm" ? "Select SDDM wallpaper…" : (carousel.mode === "hyprlock" ? "Select Hyprlock wallpaper…" : (carousel.mode === "wlogout" ? "Select Wlogout background…" : "Filter wallpapers…"))
                     color: carousel.theme.muted
                     font: searchInput.font
                 }
@@ -610,6 +612,8 @@ PanelWindow {
             text: {
                 if (carousel.mode === "sddm")
                     return "Enter: set SDDM wallpaper   ·   Ctrl+P preview   ·   Esc cancel";
+                if (carousel.mode === "hyprlock")
+                    return "Enter: set Hyprlock wallpaper   ·   Ctrl+P preview   ·   Esc cancel";
                 if (carousel.mode === "wlogout")
                     return "Enter: set Wlogout background   ·   Ctrl+P preview   ·   Esc cancel";
                 return "Ctrl+P preview   ·   Ctrl+S SDDM   ·   Ctrl+H lock   ·   Ctrl+W wlogout   ·   Enter set";

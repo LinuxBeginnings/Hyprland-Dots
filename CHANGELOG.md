@@ -6,6 +6,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- copy.sh applies machine tweaks outside repo; repository files stay clean — `copy.sh`, `lib_detect.sh`
+
 - Qt apps use Kvantum via qt6ct; QML apps like kdenlive no longer crash — `env.lua`, `lib_detect.sh`
 
 - `copy.sh` keeps the current wallpaper and per-monitor links after an update — `copy.sh`
@@ -150,6 +152,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 - Deleting the active Waybar layout no longer reports a missing file — `KoolSettingsEngine.sh`, `Backend.qml`
 
 ## Added:
+
+- Hyprlock wallpaper selection uses Quickshell Wallpaper Carousel — `HyprlockWallpaperSelect.sh`, `Carousel.qml`
 
 - Quickshell Wlogout theme preset selection menu — `QsWlogoutTheme.sh`, `wlogout-theme/`
 

@@ -338,6 +338,12 @@ case "${1:-select}" in
     fi
     exec "$scripts_dir/sddm_wallpaper.sh" --rofi
     ;;
+  select-hyprlock)
+    if select_wallpaper_mode hyprlock; then
+      exit 0
+    fi
+    exec "$scripts_dir/HyprlockWallpaperSelect.sh" --rofi
+    ;;
   select-wlogout)
     if select_wallpaper_mode wlogout; then
       exit 0

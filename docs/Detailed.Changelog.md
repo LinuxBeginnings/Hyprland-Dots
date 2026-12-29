@@ -6,6 +6,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- copy.sh applies machine tweaks outside repo; repository files stay clean — `copy.sh`, `lib_detect.sh`
+  - Host adjustments for GPU, VM, keyboard layout, and resolution now apply exclusively to target configs under ~/.config/hypr/
+  - Sourced templates inside the Hyprland-Dots repository checkout remain clean and unmodified
+
 - Qt apps use Kvantum via qt6ct; QML apps like kdenlive no longer crash — `env.lua`, `lib_detect.sh`
   - The previous fix set `QT_STYLE_OVERRIDE=kvantum` globally in `lua/env.lua`
   - Qt Quick Controls treats the value of `QT_STYLE_OVERRIDE` as a QML style module, so QML apps failed with `module "kvantum" is not installed`, and `kdenlive` crashed with a segmentation fault
@@ -561,6 +565,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - `test-control-center-engine.sh` pins both the delete and the dangling link
 
 ## Added:
+
+- Hyprlock wallpaper selection uses Quickshell Wallpaper Carousel — `HyprlockWallpaperSelect.sh`, `Carousel.qml`
+  - HyprlockWallpaperSelect.sh launches Quickshell Carousel in dedicated hyprlock mode, with Rofi fallback via --rofi
+  - Carousel.qml supports hyprlock target mode and direct wallpaper application
 
 - Quickshell Wlogout theme preset selection menu — `QsWlogoutTheme.sh`, `wlogout-theme/`
   - New Quickshell GUI applet in `config/quickshell/wlogout-theme/` displaying theme preset cards with live Wallust theming

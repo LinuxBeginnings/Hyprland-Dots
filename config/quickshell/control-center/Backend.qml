@@ -286,7 +286,7 @@ Item {
     }
 
     function launchHyprlockWallpaper() {
-        launchHyprlockWallpaperProcess.command = [configHome + "/hypr/scripts/HyprlockWallpaperSelect.sh"];
+        launchHyprlockWallpaperProcess.command = [configHome + "/hypr/scripts/QsWallpaper.sh", "select-hyprlock"];
         launchHyprlockWallpaperProcess.running = true;
     }
 
