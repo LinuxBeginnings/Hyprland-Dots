@@ -120,6 +120,13 @@ Item {
         hyprlockProcess.running = true;
     }
 
+    function applyWlogout(path) {
+        if (path === "") return;
+        wallpapers.lastError = "";
+        wlogoutProcess.command = [wallpapers.script, "apply-wlogout", path];
+        wlogoutProcess.running = true;
+    }
+
     // Deletes go through the freedesktop trash, so Ctrl+D pressed by accident
     // can be undone from the file manager; only a system without gio falls back
     // to unlinking the file. The list is reloaded afterwards, which is what
@@ -241,6 +248,24 @@ Item {
                 var message = hyprlockError.text.trim();
                 if (message === "") message = hyprlockOutput.text.trim();
                 wallpapers.lastError = message === "" ? "Could not apply Hyprlock wallpaper" : message;
+            }
+        }
+    }
+
+    Process {
+        id: wlogoutProcess
+
+        stdout: StdioCollector {
+            id: wlogoutOutput
+        }
+        stderr: StdioCollector {
+            id: wlogoutError
+        }
+        onExited: function (exitCode, exitStatus) {
+            if (exitCode !== 0) {
+                var message = wlogoutError.text.trim();
+                if (message === "") message = wlogoutOutput.text.trim();
+                wallpapers.lastError = message === "" ? "Could not apply Wlogout background" : message;
             }
         }
     }

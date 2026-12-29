@@ -242,6 +242,20 @@ open_panel() {
   launch_panel && qs_ipc open
 }
 
+open_panel_mode() {
+  local target_mode="${1:-desktop}"
+  qs_ipc openMode "$target_mode" && return 0
+  launch_panel && qs_ipc openMode "$target_mode"
+}
+
+select_wallpaper_mode() {
+  local target_mode="${1:-desktop}"
+  if panel_available; then
+    open_panel_mode "$target_mode" && return 0
+  fi
+  return 1
+}
+
 toggle_panel() {
   qs_ipc toggle && return 0
   launch_panel && qs_ipc open
@@ -311,6 +325,24 @@ case "${1:-select}" in
     path="${1:-}"
     [ -n "$path" ] || { err "usage: $0 apply-hyprlock PATH"; exit 2; }
     exec "$scripts_dir/HyprlockWallpaperSelect.sh" --file "$path"
+    ;;
+  apply-wlogout)
+    shift
+    path="${1:-}"
+    [ -n "$path" ] || { err "usage: $0 apply-wlogout PATH"; exit 2; }
+    exec "$scripts_dir/RofiWlogoutWallust.sh" --image "$path"
+    ;;
+  select-sddm)
+    if select_wallpaper_mode sddm; then
+      exit 0
+    fi
+    exec "$scripts_dir/sddm_wallpaper.sh" --rofi
+    ;;
+  select-wlogout)
+    if select_wallpaper_mode wlogout; then
+      exit 0
+    fi
+    exec "$scripts_dir/RofiWlogoutWallust.sh"
     ;;
   toggle)
     toggle_panel

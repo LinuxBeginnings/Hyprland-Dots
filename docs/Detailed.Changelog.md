@@ -562,6 +562,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- SDDM and Wlogout wallpaper selection uses Quickshell Wallpaper Carousel — `sddm_wallpaper.sh`, `RofiWlogoutWallust.sh`
+  - `sddm_wallpaper.sh` and `RofiWlogoutWallust.sh` launch Quickshell Carousel in dedicated SDDM or Wlogout mode, falling back to Rofi
+  - `Carousel.qml` supports SDDM and Wlogout target modes and adds `Ctrl+W` shortcut for Wlogout background
+
 - Options for SDDM wallpaper, Hyprlock screen, and Wlogout theme in Control Center — `HomeView.qml`, `TogglesView.qml`
   - Control Center Home and Toggles views gain direct launch cards for SDDM wallpaper, Hyprlock background, and Wlogout theme presets
   - `Backend.qml` routes the actions to `sddm_wallpaper.sh`, `HyprlockWallpaperSelect.sh`, and `RofiWlogoutTheme.sh`

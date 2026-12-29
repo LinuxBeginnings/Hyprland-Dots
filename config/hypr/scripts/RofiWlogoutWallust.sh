@@ -24,6 +24,10 @@ while [[ $# -gt 0 ]]; do
         --silent|-s)
             IS_SILENT=1
             ;;
+        --image|--file|-f)
+            shift
+            AUTO_IMAGE="${1:-}"
+            ;;
         *)
             if [[ -z "$AUTO_IMAGE" && -f "$1" ]]; then
                 AUTO_IMAGE="$1"
@@ -676,8 +680,8 @@ EOF
     fi
 }
 
-# If called headlessly with --auto, run immediately and exit
-if [[ "$IS_AUTO" -eq 1 && -n "${AUTO_IMAGE:-}" && -f "${AUTO_IMAGE:-}" ]]; then
+# If called headlessly with --auto or with a direct image file, run immediately and exit
+if [[ -n "${AUTO_IMAGE:-}" && -f "${AUTO_IMAGE:-}" ]]; then
     apply_wlogout_background "$AUTO_IMAGE" "$BLUR_RADIUS" "$IS_SILENT"
     exit 0
 fi
@@ -747,6 +751,10 @@ fi
 
 # Case 3: Choose from Wallpapers Folder with Visual Thumbnails
 if [[ "$CHOICE" =~ "Choose from Wallpapers Folder" ]]; then
+    if [[ -x "${SCRIPTSDIR}/QsWallpaper.sh" ]] && "${SCRIPTSDIR}/QsWallpaper.sh" select-wlogout 2>/dev/null; then
+        exit 0
+    fi
+
     if [[ ! -d "$wallDIR" ]]; then
         wallDIR="$HOME/Pictures"
     fi

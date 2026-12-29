@@ -37,6 +37,9 @@ PanelWindow {
     property Theme theme: Theme {}
     property Wallpapers wallpapers: Wallpapers {}
 
+    // Target mode for the carousel: "desktop" (default), "sddm", or "wlogout"
+    property string mode: "desktop"
+
     // Starts closed; QsWallpaper.sh opens it through the IPC handler.
     property bool shown: false
 
@@ -144,9 +147,19 @@ PanelWindow {
     // filters the deck before it is shown. It is the same `wallpapers.query` the
     // search bar writes, so the bar opens already filled.
     function open(query) {
+        mode = "desktop";
         var match = screenForFocusedMonitor();
         if (match) carousel.targetScreen = match;
         wallpapers.query = typeof query === "string" ? query : "";
+        applying = false;
+        shown = true;
+    }
+
+    function openMode(targetMode) {
+        mode = targetMode || "desktop";
+        var match = screenForFocusedMonitor();
+        if (match) carousel.targetScreen = match;
+        wallpapers.query = "";
         applying = false;
         shown = true;
     }
@@ -184,7 +197,14 @@ PanelWindow {
 
         previewing = false;
         applying = true;
-        wallpapers.apply(list[view.currentIndex].path);
+        var path = list[view.currentIndex].path;
+        if (carousel.mode === "sddm") {
+            wallpapers.applySddm(path);
+        } else if (carousel.mode === "wlogout") {
+            wallpapers.applyWlogout(path);
+        } else {
+            wallpapers.apply(path);
+        }
         closeTimer.restart();
     }
 
@@ -247,6 +267,13 @@ PanelWindow {
         var entry = currentEntry;
         if (entry === null) return;
         wallpapers.applyHyprlock(entry.path);
+    }
+
+    function applyWlogoutCurrent() {
+        if (applying) return;
+        var entry = currentEntry;
+        if (entry === null) return;
+        wallpapers.applyWlogout(entry.path);
     }
 
     Component.onCompleted: {
@@ -525,7 +552,7 @@ PanelWindow {
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
                     visible: searchInput.text === ""
-                    text: "Filter wallpapers…"
+                    text: carousel.mode === "sddm" ? "Select SDDM wallpaper…" : (carousel.mode === "wlogout" ? "Select Wlogout background…" : "Filter wallpapers…")
                     color: carousel.theme.muted
                     font: searchInput.font
                 }
@@ -545,7 +572,8 @@ PanelWindow {
                 Keys.onEscapePressed: carousel.handleEscape()
 
                 // Ctrl+P previews the centred wallpaper, Ctrl+S sets SDDM wallpaper,
-                // Ctrl+H sets Hyprlock wallpaper, and Ctrl+D sends it to the trash.
+                // Ctrl+H sets Hyprlock wallpaper, Ctrl+W sets Wlogout wallpaper,
+                // and Ctrl+D sends it to the trash.
                 // These are modifier combos, so every letter still types into the
                 // filter; auto-repeat is ignored so holding the key does not flicker.
                 Keys.onPressed: (event) => {
@@ -559,6 +587,8 @@ PanelWindow {
                         carousel.applySddmCurrent();
                     } else if (event.key === Qt.Key_H) {
                         carousel.applyHyprlockCurrent();
+                    } else if (event.key === Qt.Key_W) {
+                        carousel.applyWlogoutCurrent();
                     } else {
                         return;
                     }
@@ -577,7 +607,13 @@ PanelWindow {
             color: carousel.theme.muted
             font.family: carousel.theme.fontFamily
             font.pixelSize: 11
-            text: "Ctrl+P preview   ·   Ctrl+S SDDM   ·   Ctrl+H lock   ·   Ctrl+D delete   ·   Enter set"
+            text: {
+                if (carousel.mode === "sddm")
+                    return "Enter: set SDDM wallpaper   ·   Ctrl+P preview   ·   Esc cancel";
+                if (carousel.mode === "wlogout")
+                    return "Enter: set Wlogout background   ·   Ctrl+P preview   ·   Esc cancel";
+                return "Ctrl+P preview   ·   Ctrl+S SDDM   ·   Ctrl+H lock   ·   Ctrl+W wlogout   ·   Enter set";
+            }
         }
 
         // --- NAME OF THE FOCUSED WALLPAPER ---

@@ -326,8 +326,12 @@ prepare_sddm_wallpaper() {
 mode="effects" # default
 requested_monitor="${SDDM_TARGET_MONITOR:-${HYPRLOCK_TARGET_MONITOR:-}}"
 explicit_file=""
+force_rofi=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --rofi)
+            force_rofi=1
+            ;;
         --normal)
             mode="normal"
             ;;
@@ -356,6 +360,13 @@ while [[ $# -gt 0 ]]; do
     esac
     shift || true
 done
+
+# If no explicit file was passed and not forced to use rofi, prefer Quickshell carousel
+if [[ -z "$explicit_file" && "$force_rofi" -ne 1 ]]; then
+    if [[ -x "$SCRIPTSDIR/QsWallpaper.sh" ]] && "$SCRIPTSDIR/QsWallpaper.sh" select-sddm 2>/dev/null; then
+        exit 0
+    fi
+fi
 
 # Resolve SDDM themes directory (standard paths and NixOS path)
 sddm_themes_dir="/usr/share/sddm/themes"

@@ -65,6 +65,10 @@ ShellRoot {
             carousel.open();
         }
 
+        function openMode(mode: string): void {
+            carousel.openMode(mode);
+        }
+
         // Opens the deck already filtered, for a caller that knows what it is
         // looking for: QsWallpaper.sh open --query TEXT.
         function openWith(query: string): void {
