@@ -562,6 +562,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Quickshell Wlogout theme preset selection menu — `QsWlogoutTheme.sh`, `wlogout-theme/`
+  - New Quickshell GUI applet in `config/quickshell/wlogout-theme/` displaying theme preset cards with live Wallust theming
+  - `RofiWlogoutTheme.sh` defaults to the Quickshell applet while preserving the Rofi menu via `--rofi` fallback
+
 - SDDM and Wlogout wallpaper selection uses Quickshell Wallpaper Carousel — `sddm_wallpaper.sh`, `RofiWlogoutWallust.sh`
   - `sddm_wallpaper.sh` and `RofiWlogoutWallust.sh` launch Quickshell Carousel in dedicated SDDM or Wlogout mode, falling back to Rofi
   - `Carousel.qml` supports SDDM and Wlogout target modes and adds `Ctrl+W` shortcut for Wlogout background
