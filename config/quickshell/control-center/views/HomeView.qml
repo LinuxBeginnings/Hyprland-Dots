@@ -139,30 +139,22 @@ Item {
         Text {
             text: "Fast Management Shortcuts"
             font.family: theme ? theme.fontFamily : "sans-serif"
-            font.pixelSize: 14
+            font.pixelSize: 13
             font.bold: true
             color: theme ? theme.text : "#ffffff"
         }
 
-        // Grid of Quick Actions
-        Flickable {
+        // Grid of 6 Core Actions (3x2)
+        GridLayout {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentWidth: width
-            contentHeight: shortcutsGrid.implicitHeight
-            clip: true
-
-            GridLayout {
-                id: shortcutsGrid
-                width: parent.width
-                columns: 3
-                rowSpacing: 12
-                columnSpacing: 12
+            columns: 3
+            rowSpacing: 8
+            columnSpacing: 8
 
             // Card 1: Keybinds
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 78
                 radius: 8
                 color: c1Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
                 border.width: 1
@@ -170,28 +162,30 @@ Item {
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 8
+                    anchors.margins: 10
+                    spacing: 3
 
                     Text {
                         text: "󰌌 Keybindings"
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 14
+                        font.pixelSize: 12
                         font.bold: true
                         color: theme ? theme.accent : "#cba6f7"
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: "Explore, customize, remap, and validate your Hyprland shortcuts."
+                        text: "Explore, customize, remap, and validate Hyprland shortcuts."
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         color: theme ? theme.muted : "#999999"
                         wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
                     Item { Layout.fillHeight: true }
                     Text {
                         text: (backend ? backend.keybinds.length : 0) + " shortcuts registered →"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.bold: true
                         color: theme ? theme.info : "#89b4fa"
                     }
@@ -209,7 +203,7 @@ Item {
             // Card 2: Window Rules
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 78
                 radius: 8
                 color: c2Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
                 border.width: 1
@@ -217,28 +211,30 @@ Item {
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 8
+                    anchors.margins: 10
+                    spacing: 3
 
                     Text {
                         text: "󰖲 Window & Layer Rules"
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 14
+                        font.pixelSize: 12
                         font.bold: true
                         color: theme ? theme.accent : "#cba6f7"
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: "Configure floating windows, sizes, opacities, and layer rules."
+                        text: "Configure floating windows, dimensions, opacities, and layer rules."
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         color: theme ? theme.muted : "#999999"
                         wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
                     Item { Layout.fillHeight: true }
                     Text {
                         text: (backend ? backend.windowRules.length : 0) + " rules active →"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.bold: true
                         color: theme ? theme.info : "#89b4fa"
                     }
@@ -256,7 +252,7 @@ Item {
             // Card 3: Settings
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 78
                 radius: 8
                 color: c3Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
                 border.width: 1
@@ -264,13 +260,13 @@ Item {
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 8
+                    anchors.margins: 10
+                    spacing: 3
 
                     Text {
                         text: "󰒓 System Settings"
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 14
+                        font.pixelSize: 12
                         font.bold: true
                         color: theme ? theme.accent : "#cba6f7"
                     }
@@ -278,14 +274,16 @@ Item {
                         Layout.fillWidth: true
                         text: "Keyboard layouts, touchpad gestures, blur variants, and animations."
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         color: theme ? theme.muted : "#999999"
                         wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
                     Item { Layout.fillHeight: true }
                     Text {
                         text: "Configure UserConfigs →"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.bold: true
                         color: theme ? theme.info : "#89b4fa"
                     }
@@ -303,7 +301,7 @@ Item {
             // Card 4: Quick Toggles
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 78
                 radius: 8
                 color: c4Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
                 border.width: 1
@@ -311,28 +309,30 @@ Item {
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 8
+                    anchors.margins: 10
+                    spacing: 3
 
                     Text {
                         text: "󰔡 Quick Toggles"
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 14
+                        font.pixelSize: 12
                         font.bold: true
                         color: theme ? theme.accent : "#cba6f7"
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: "One-click switches for Weather units, Clock 12H/24H, Game Mode, and Wobble."
+                        text: "Switches for Weather units, Clock format, Game Mode, and Wobble."
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         color: theme ? theme.muted : "#999999"
                         wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
                     Item { Layout.fillHeight: true }
                     Text {
                         text: "Open Switchboard →"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.bold: true
                         color: theme ? theme.info : "#89b4fa"
                     }
@@ -350,7 +350,7 @@ Item {
             // Card 5: Startup Applications
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 78
                 radius: 8
                 color: c5Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
                 border.width: 1
@@ -358,28 +358,30 @@ Item {
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 8
+                    anchors.margins: 10
+                    spacing: 3
 
                     Text {
                         text: "󰐥 Startup Apps"
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 14
+                        font.pixelSize: 12
                         font.bold: true
                         color: theme ? theme.accent : "#cba6f7"
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: "Inspect and manage autostart commands and system daemons."
+                        text: "Inspect and manage autostart commands and background daemons."
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         color: theme ? theme.muted : "#999999"
                         wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
                     Item { Layout.fillHeight: true }
                     Text {
                         text: (backend ? backend.startupApps.length : 0) + " autostart apps →"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.bold: true
                         color: theme ? theme.info : "#89b4fa"
                     }
@@ -397,7 +399,7 @@ Item {
             // Card 6: Monitors
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 78
                 radius: 8
                 color: c6Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
                 border.width: 1
@@ -405,13 +407,13 @@ Item {
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 8
+                    anchors.margins: 10
+                    spacing: 3
 
                     Text {
                         text: "󰍹 Monitors & Displays"
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 14
+                        font.pixelSize: 12
                         font.bold: true
                         color: theme ? theme.accent : "#cba6f7"
                     }
@@ -419,14 +421,16 @@ Item {
                         Layout.fillWidth: true
                         text: "Multi-monitor display layouts, resolutions, and refresh rate profiles."
                         font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         color: theme ? theme.muted : "#999999"
                         wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
                     Item { Layout.fillHeight: true }
                     Text {
                         text: "Manage Monitors →"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.bold: true
                         color: theme ? theme.info : "#89b4fa"
                     }
@@ -440,154 +444,146 @@ Item {
                     onClicked: homeView.switchTab("monitors")
                 }
             }
+        }
 
-            // Card 7: SDDM Wallpaper
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 120
-                radius: 8
-                color: c7Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
-                border.width: 1
-                border.color: theme ? theme.border : "#303036"
+        // Section Title: Screen Lock & Appearance
+        Text {
+            text: "Wallpaper & Screen Theming"
+            font.family: theme ? theme.fontFamily : "sans-serif"
+            font.pixelSize: 13
+            font.bold: true
+            color: theme ? theme.text : "#ffffff"
+        }
+
+        // One Card Managing All Three Features: SDDM, Hyprlock, Wlogout
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 72
+            radius: 8
+            color: theme ? theme.surface : "#1c1c20"
+            border.width: 1
+            border.color: theme ? theme.border : "#303036"
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.topMargin: 10
+                anchors.bottomMargin: 10
+                spacing: 14
+
+                Text {
+                    text: "󰸉"
+                    font.family: theme ? theme.iconFont : "sans-serif"
+                    font.pixelSize: 26
+                    color: theme ? theme.accent : "#cba6f7"
+                }
 
                 ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 8
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: "Screen Theming & Appearance"
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: theme ? theme.text : "#ffffff"
+                    }
+                    Text {
+                        text: "Configure login wallpaper, lock screen background, and power menu style."
+                        font.family: theme ? theme.fontFamily : "sans-serif"
+                        font.pixelSize: 10
+                        color: theme ? theme.muted : "#888888"
+                    }
+                }
+
+                // Action 1: SDDM Wallpaper
+                Rectangle {
+                    implicitWidth: sddmText.implicitWidth + 20
+                    implicitHeight: 32
+                    radius: 6
+                    color: sddmMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                    border.width: 1
+                    border.color: theme ? theme.accent : "#cba6f7"
 
                     Text {
+                        id: sddmText
+                        anchors.centerIn: parent
                         text: "󰍂 SDDM Wallpaper"
-                        font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 14
+                        font.pixelSize: 11
                         font.bold: true
                         color: theme ? theme.accent : "#cba6f7"
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Configure login display manager background, or select via Carousel using Ctrl+S."
-                        font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 11
-                        color: theme ? theme.muted : "#999999"
-                        wrapMode: Text.WordWrap
-                    }
-                    Item { Layout.fillHeight: true }
-                    Text {
-                        text: "Set SDDM Wallpaper →"
-                        font.pixelSize: 11
-                        font.bold: true
-                        color: theme ? theme.info : "#89b4fa"
+
+                    MouseArea {
+                        id: sddmMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (backend) backend.launchSddmWallpaper();
+                        }
                     }
                 }
 
-                MouseArea {
-                    id: c7Mouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (backend) backend.launchSddmWallpaper();
-                    }
-                }
-            }
-
-            // Card 8: Hyprlock Screen
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 120
-                radius: 8
-                color: c8Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
-                border.width: 1
-                border.color: theme ? theme.border : "#303036"
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 8
+                // Action 2: Hyprlock Screen
+                Rectangle {
+                    implicitWidth: lockText.implicitWidth + 20
+                    implicitHeight: 32
+                    radius: 6
+                    color: lockMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                    border.width: 1
+                    border.color: theme ? theme.accent : "#cba6f7"
 
                     Text {
+                        id: lockText
+                        anchors.centerIn: parent
                         text: "󰌾 Hyprlock Screen"
-                        font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 14
+                        font.pixelSize: 11
                         font.bold: true
                         color: theme ? theme.accent : "#cba6f7"
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Set lock screen wallpaper image, or select via Carousel using Ctrl+H."
-                        font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 11
-                        color: theme ? theme.muted : "#999999"
-                        wrapMode: Text.WordWrap
-                    }
-                    Item { Layout.fillHeight: true }
-                    Text {
-                        text: "Set Lock Wallpaper →"
-                        font.pixelSize: 11
-                        font.bold: true
-                        color: theme ? theme.info : "#89b4fa"
+
+                    MouseArea {
+                        id: lockMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (backend) backend.launchHyprlockWallpaper();
+                        }
                     }
                 }
 
-                MouseArea {
-                    id: c8Mouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (backend) backend.launchHyprlockWallpaper();
-                    }
-                }
-            }
-
-            // Card 9: Wlogout Theme
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 120
-                radius: 8
-                color: c9Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
-                border.width: 1
-                border.color: theme ? theme.border : "#303036"
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 8
+                // Action 3: Wlogout Theme
+                Rectangle {
+                    implicitWidth: wlogoutText.implicitWidth + 20
+                    implicitHeight: 32
+                    radius: 6
+                    color: wlogoutMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                    border.width: 1
+                    border.color: theme ? theme.accent : "#cba6f7"
 
                     Text {
+                        id: wlogoutText
+                        anchors.centerIn: parent
                         text: "󰐥 Wlogout Theme"
-                        font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 14
+                        font.pixelSize: 11
                         font.bold: true
                         color: theme ? theme.accent : "#cba6f7"
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Switch power menu visual layout presets, button arrangement, and icon styling."
-                        font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 11
-                        color: theme ? theme.muted : "#999999"
-                        wrapMode: Text.WordWrap
-                    }
-                    Item { Layout.fillHeight: true }
-                    Text {
-                        text: "Choose Wlogout Theme →"
-                        font.pixelSize: 11
-                        font.bold: true
-                        color: theme ? theme.info : "#89b4fa"
-                    }
-                }
 
-                MouseArea {
-                    id: c9Mouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (backend) backend.launchWlogoutTheme();
+                    MouseArea {
+                        id: wlogoutMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (backend) backend.launchWlogoutTheme();
+                        }
                     }
                 }
             }
         }
-    }
     }
 }

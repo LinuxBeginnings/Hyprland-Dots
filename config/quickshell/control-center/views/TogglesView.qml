@@ -42,7 +42,7 @@ Item {
             // Toggle 1: Weather Units
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -94,7 +94,7 @@ Item {
             // Toggle 2: Waybar Clock Format
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -146,7 +146,7 @@ Item {
             // Toggle 3: Game Mode
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -198,7 +198,7 @@ Item {
             // Toggle 4: Window Wobble
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -250,7 +250,7 @@ Item {
             // Toggle 5: Screen auto-rotation (convertibles; hidden until installed)
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -305,7 +305,7 @@ Item {
             // Toggle 6: Rainbow Borders mode menu
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -356,7 +356,7 @@ Item {
             // Toggle 7: Hyprland update banner (ecosystem.no_update_news)
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -408,7 +408,7 @@ Item {
             // Toggle 8: Hyprland support request (ecosystem.no_donation_nag)
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -460,7 +460,7 @@ Item {
             // Toggle 9: SDDM Login Wallpaper
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -508,7 +508,7 @@ Item {
             // Toggle 10: Hyprlock Background
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -556,7 +556,7 @@ Item {
             // Toggle 11: Wlogout Theme
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
@@ -604,7 +604,7 @@ Item {
             // Toggle 12: Wallpaper Carousel
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                implicitHeight: 68
                 radius: 8
                 color: theme ? theme.surface : "#1c1c20"
                 border.width: 1
