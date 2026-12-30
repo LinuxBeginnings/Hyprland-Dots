@@ -267,6 +267,7 @@ prompt_clock_format() {
     esac
   done
 
+  export KOOLDOTS_SELECTED_CLOCK_FORMAT="$mode"
   apply_waybar_clock_format "$base" "$mode" "$log"
   apply_hyprlock_clock_format "$base" "$mode" "$log"
 
@@ -299,9 +300,16 @@ apply_waybar_clock_format() {
     return 0
   fi
 
-  if [ -d "$cfg_home/hypr/waybar" ]; then
-    bash "$toggle" --dir "$cfg_home/hypr/waybar" --set "$mode" --no-restart 2>&1 | tee -a "$log" || true
+  local target_dirs=()
+  if [ -d "$base/config/hypr/waybar" ] && [ ! -d "$base/.git" ] && [ ! -f "$base/copy.sh" ]; then
+    target_dirs+=("$base/config/hypr/waybar")
+  elif [ -d "$cfg_home/hypr/waybar" ]; then
+    target_dirs+=("$cfg_home/hypr/waybar")
   fi
+
+  for wdir in "${target_dirs[@]}"; do
+    bash "$toggle" --dir "$wdir" --set "$mode" --no-restart 2>&1 | tee -a "$log" || true
+  done
   return 0
 }
 
@@ -312,20 +320,25 @@ apply_hyprlock_clock_format() {
   local base="$1" mode="$2" log="$3"
   local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
   local f disc
+  local target_hypr="$cfg_home/hypr"
+
+  if [ -d "$base/config/hypr" ] && [ ! -d "$base/.git" ] && [ ! -f "$base/copy.sh" ]; then
+    target_hypr="$base/config/hypr"
+  fi
 
   # %H is the 24H hour, %I the 12H one. %S is deliberately not matched: that is
   # the seconds label inside a commented-out block, not the hour.
   if [ "$mode" = "12h" ]; then disc="I"; else disc="H"; fi
 
-  for f in "$cfg_home/hypr/hyprlock.conf" \
-    "$cfg_home/hypr/hyprlock-1080p.conf" \
-    "$cfg_home/hypr/hyprlock-2k.conf"; do
+  for f in "$target_hypr/hyprlock.conf" \
+    "$target_hypr/hyprlock-1080p.conf" \
+    "$target_hypr/hyprlock-2k.conf"; do
     [ -f "$f" ] || continue
     # Comment whichever hour line is live, then enable the one we want. Both
     # anchors are state-aware, so this works from either starting point and
     # leaves a line that is already correct alone.
     sed -i -E 's|^([[:space:]]*)(text = cmd\[update:1000\] echo "\$[(]date \+"%[HI])|# \1\2|' "$f"
-    sed -i -E "s|^# ([[:space:]]*text = cmd\[update:1000\] echo \\\"\\\\\\$[(]date \+\\\"%${disc})|\1|" "$f"
+    sed -i -E "s|^#[[:space:]]*([[:space:]]*text = cmd\[update:1000\] echo \"\\\$[(]date \+\"%${disc})|\1|" "$f"
   done
 
   echo "${OK} ${mode^^} format set on the hyprlock hour label." 2>&1 | tee -a "$log"

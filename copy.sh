@@ -994,6 +994,10 @@ set_keyboard_layout_configs "$layout" "$variant" "$model" "$LOG"
 enable_quickshell "$LOG"
 apply_editor_selection_to_userconfigs "$LOG"
 apply_resolution_scaling "$resolution" "$LOG"
+if [ -n "${KOOLDOTS_SELECTED_CLOCK_FORMAT:-}" ]; then
+  apply_waybar_clock_format "$DOTFILES_DIR" "$KOOLDOTS_SELECTED_CLOCK_FORMAT" "$LOG"
+  apply_hyprlock_clock_format "$DOTFILES_DIR" "$KOOLDOTS_SELECTED_CLOCK_FORMAT" "$LOG"
+fi
 # Hyprlang (.conf) is no longer supported, so every install lands on Lua.
 # A build older than 0.56 cannot run it, and gets the too-low warning instead.
 # When version detection fails on a fresh install (daemon not yet running),
