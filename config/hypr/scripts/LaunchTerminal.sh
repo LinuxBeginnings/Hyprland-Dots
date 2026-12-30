@@ -81,15 +81,20 @@ launch_command_string() {
 }
 
 build_terminal_command() {
-  local term_cmd payload bin q_payload user_kitty_cfg
+  local term_cmd payload bin q_payload user_kitty_cfg user_witty_cfg
   term_cmd="$(trim "${1:-}")"
   payload="$(trim "${2:-}")"
   bin="$(command_bin_from_string "$term_cmd" 2>/dev/null || true)"
   user_kitty_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/kitty.conf"
+  user_witty_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/witty.conf"
 
   if [[ -z "$payload" ]]; then
     if [[ "$bin" == "kitty" && "$term_cmd" != *"--config"* && "$term_cmd" != *"-c "* && -f "$user_kitty_cfg" ]]; then
       printf '%s --config "%s"' "$term_cmd" "$user_kitty_cfg"
+      return 0
+    fi
+    if [[ "$bin" == "witty" && "$term_cmd" != *"--config-file"* && -f "$user_witty_cfg" ]]; then
+      printf '%s --config-file="%s"' "$term_cmd" "$user_witty_cfg"
       return 0
     fi
     printf '%s' "$term_cmd"
@@ -105,6 +110,13 @@ build_terminal_command() {
       kitty_cfg_arg="--config \"$user_kitty_cfg\" "
     fi
     printf '%s %s-- sh -c %s' "$term_cmd" "$kitty_cfg_arg" "$q_payload"
+    ;;
+  witty)
+    local witty_cfg_arg=""
+    if [[ "$term_cmd" != *"--config-file"* && -f "$user_witty_cfg" ]]; then
+      witty_cfg_arg="--config-file=\"$user_witty_cfg\" "
+    fi
+    printf '%s %s-e sh -c %s' "$term_cmd" "$witty_cfg_arg" "$q_payload"
     ;;
   ghostty)
     printf '%s -e sh -c %s' "$term_cmd" "$q_payload"
@@ -156,6 +168,7 @@ declare -a CANDIDATES=()
 append_unique_candidate "$preferred_term"
 append_unique_candidate "kitty"
 append_unique_candidate "ghostty"
+append_unique_candidate "witty"
 append_unique_candidate "alacritty"
 append_unique_candidate "wezterm"
 append_unique_candidate "konsole"

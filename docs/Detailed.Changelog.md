@@ -2,6 +2,19 @@
 
 The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary line for each change, then the detail under it. Newest version first.
 
+## v3.0.0-3
+
+## Added:
+
+- Witty Terminal Wallust integration and theme menu — `colors-witty.conf`, `Witty_themes.sh`
+  - Added `config/hypr/UserConfigs/witty.conf` and `config/witty/config.witty` so personal settings persist across upgrades
+  - Added `config/hypr/wallust/templates/colors-witty.conf` rendering to `UserConfigs/witty-themes/01-Wallust.conf`
+  - Registered `witty` target in `wallust.toml` and `wallust-v4.toml`, signaled via `SIGUSR2` in `WallustSwww.sh`
+  - Added `Witty_themes.sh` and `config-witty-theme.rasi` with live reload, bound to `SUPER CTRL ALT W` and added to Quick Settings
+  - `LaunchTerminal.sh` passes `--config-file` to Witty pointing to `UserConfigs/witty.conf`
+  - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
+  - Thanks [@ulises-jeremias](https://github.com/ulises-jeremias)
+
 ## v3.0.0-2
 
 ## Fixed:

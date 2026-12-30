@@ -130,6 +130,23 @@ install_terminal_configs() {
     echo "${ERROR:-[ERROR]} - $GHOSTTY_SRC not found; skipping Ghostty config install." 2>&1 | tee -a "$log"
   fi
 
+  # Witty
+  local WITTY_SRC="$base/config/witty/config.witty"
+  local WITTY_DIR="${XDG_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}/witty"
+  local WITTY_DEST="$WITTY_DIR/config.witty"
+  if [ -f "$WITTY_SRC" ]; then
+    if [ -d "$WITTY_DIR" ]; then
+      BACKUP_DIR=$(get_backup_dirname)
+      local WITTY_BACKUP="$WITTY_DIR-backup-$BACKUP_DIR"
+      if [ ! -d "$WITTY_BACKUP" ]; then
+        cp -a "$WITTY_DIR" "$WITTY_BACKUP" 2>&1 | tee -a "$log"
+        echo "${NOTE:-[NOTE]} - Backed up Witty config to $WITTY_BACKUP." 2>&1 | tee -a "$log"
+      fi
+    fi
+    mkdir -p "$WITTY_DIR"
+    install -m 0644 "$WITTY_SRC" "$WITTY_DEST" 2>&1 | tee -a "$log"
+  fi
+
   # WezTerm
   local WEZTERM_SRC="$base/config/wezterm/wezterm.lua"
   local WEZTERM_DIR="${XDG_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}/wezterm"
