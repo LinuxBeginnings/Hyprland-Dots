@@ -6,7 +6,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
-- Wallpaper transition effects work when changing wallpaper — `WallpaperSelect.sh`, `WallpaperRandom.sh`
+- Wallpaper transition effects work when changing wallpaper — `QsWallpaper.sh`, `WallpaperSelect.sh`
 
 ## v3.0.0.1
 

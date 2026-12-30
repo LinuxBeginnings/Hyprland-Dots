@@ -25,10 +25,10 @@ iDIR="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/images"
 iDIRi="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/icons"
 
 # swww/awww transition config
-FPS=60
-TYPE="random"
-DURATION=2
-BEZIER="0.43,1.19,1,0.4"
+FPS="${FPS:-60}"
+TYPE="${TYPE:-random}"
+DURATION="${DURATION:-2}"
+BEZIER="${BEZIER:-0.43,1.19,1,0.4}"
 if [[ "$WWW_CMD" == "swww" || "$WWW_CMD" == "awww" ]]; then
   SWWW_PARAMS=(--transition-fps "$FPS" --transition-type "$TYPE" --transition-duration "$DURATION" --transition-bezier "$BEZIER")
 else

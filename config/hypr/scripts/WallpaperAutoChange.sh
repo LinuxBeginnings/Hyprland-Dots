@@ -32,6 +32,12 @@ export SWWW_TRANSITION_TYPE=simple
 export AWWW_TRANSITION_FPS=60
 export AWWW_TRANSITION=simple
 
+if [[ "$WWW_CMD" == "swww" || "$WWW_CMD" == "awww" ]]; then
+  AUTO_SWWW_PARAMS=(--transition-fps "$SWWW_TRANSITION_FPS" --transition-type "$SWWW_TRANSITION_TYPE")
+else
+  AUTO_SWWW_PARAMS=()
+fi
+
 # This controls (in seconds) when to switch to the next image
 INTERVAL=1800
 
@@ -43,7 +49,7 @@ while true; do
 		| sort -n | cut -d':' -f2- \
 		| while read -r img; do
 			resize_mode="$(wallpaper_resize_mode "$img" "$focused_monitor")"
-			"$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "${SWWW_PARAMS[@]:---transition-fps 60 --transition-type simple}" "$img"
+			"$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "${AUTO_SWWW_PARAMS[@]}" "$img"
 			mkdir -p "$(dirname "$wallpaper_base")"
 			cp -f "$img" "$wallpaper_base" || true
 			# Regenerate colors from the exact image path to avoid cache races

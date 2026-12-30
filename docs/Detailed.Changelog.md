@@ -6,11 +6,11 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
-- Wallpaper transition effects work when changing wallpaper — `WallpaperSelect.sh`, `WallpaperRandom.sh`
-  - Transition arguments were placed after the positional image path, causing CLI argument errors
+- Wallpaper transition effects work when changing wallpaper — `QsWallpaper.sh`, `WallpaperSelect.sh`
+  - `QsWallpaper.sh` hardcoded `--transition-type none` preventing animation from the Quickshell carousel
   - `WallpaperSelect.sh` executed a duplicate apply command that immediately aborted in-progress transitions
   - Transition options are now passed before the target image across all wallpaper scripts
-  - Duplicate awww command execution removed and keybind paths corrected
+  - `WallpaperCmd.sh` configures default random transition parameters (`SWWW_PARAMS`)
 
 ## v3.0.0.1
 
