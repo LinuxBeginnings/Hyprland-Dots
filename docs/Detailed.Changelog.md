@@ -12,6 +12,13 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - Transition options are now passed before the target image across all wallpaper scripts
   - `WallpaperCmd.sh` configures default random transition parameters (`SWWW_PARAMS`)
 
+## Added:
+
+- Optional lyrics shortcut example — `user_keybinds.lua`
+  - The commented example runs ISAI in Kitty when enabled by the user
+  - Install ISAI separately and check SUPER ALT M for conflicts before enabling it
+  - No new default binding, installation step, Waybar module or background process
+
 ## v3.0.0.1
 
 ## Fixed:

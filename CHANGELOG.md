@@ -8,6 +8,10 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 - Wallpaper transition effects work when changing wallpaper — `QsWallpaper.sh`, `WallpaperSelect.sh`
 
+## Added:
+
+- Optional lyrics shortcut example — `user_keybinds.lua`
+
 ## v3.0.0.1
 
 ## Fixed:
