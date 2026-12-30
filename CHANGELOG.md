@@ -259,6 +259,31 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ---
 
+## v2.3.28.3
+
+## Fixed:
+
+- Per-window keyboard layout no longer resets unpredictably — `Tak0-Per-Window-Switch.sh`
+  - Issue: [#168](https://github.com/LinuxBeginnings/Hyprland-Dots/issues/168)
+
+---
+
+## v2.3.28.2
+
+## Fixed:
+
+- Clients that need an alpha buffer can start again, e.g. `kitty` on a VM — `lua/settings.lua`
+
+## Updated:
+
+- `hl.meta.lua` refreshed to the stub Hyprland 0.57.0 ships
+
+## Removed:
+
+- Deprecated `dwindle.special_scale_factor` setting — `lua/workspaces.lua`, `UserConfigs/workspaces.lua`
+
+---
+
 ## v2.3.28.1
 
 ## Fixed:
