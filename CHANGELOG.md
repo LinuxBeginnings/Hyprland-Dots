@@ -153,6 +153,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Bluetooth un-pair and remove buttons in network widget — `BluetoothTab.qml`, `QsNetworkPanel.sh`
+
 - Hyprlock wallpaper selection uses Quickshell Wallpaper Carousel — `HyprlockWallpaperSelect.sh`, `Carousel.qml`
 
 - Quickshell Wlogout theme preset selection menu — `QsWlogoutTheme.sh`, `wlogout-theme/`

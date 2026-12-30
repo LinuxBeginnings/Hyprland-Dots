@@ -147,6 +147,7 @@ PanelWindow {
         switch (panel.tab) {
         case "docker": hoveredHint = dockerTab.hoverHint; break;
         case "podman": hoveredHint = podmanTab.hoverHint; break;
+        case "bluetooth": hoveredHint = bluetoothTab.hoverHint; break;
         }
         if (hoveredHint !== "") return hoveredHint;
         // A tagged note belongs to one tab only: the Bluetooth adapter being

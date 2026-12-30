@@ -402,6 +402,14 @@ Item {
         run(["bt", "pair", address]);
     }
 
+    function unpairBluetooth(address) {
+        run(["bt", "unpair", address]);
+    }
+
+    function removeBluetooth(address) {
+        run(["bt", "remove", address]);
+    }
+
     function connectDevice(iface) {
         run(["connect-device", iface]);
     }

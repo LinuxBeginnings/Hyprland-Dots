@@ -1641,16 +1641,24 @@ case "${1:-snapshot}" in
     ;;
   bt)
     case "${2:-}" in
-      connect | disconnect | pair | trust | remove)
+      connect | disconnect | pair | trust | untrust | remove | unpair)
         [[ -n ${3:-} ]] || { printf 'usage: %s bt %s MAC\n' "$0" "$2" >&2; exit 2; }
         if [[ $2 == pair ]]; then
           bluetoothctl pair "$3" && bluetoothctl connect "$3"
+        elif [[ $2 == unpair ]]; then
+          bluetoothctl disconnect "$3" 2>/dev/null || true
+          bluetoothctl untrust "$3" 2>/dev/null || true
+          bluetoothctl unpair "$3" 2>/dev/null || bluetoothctl remove "$3" 2>/dev/null || true
+        elif [[ $2 == remove ]]; then
+          bluetoothctl disconnect "$3" 2>/dev/null || true
+          bluetoothctl untrust "$3" 2>/dev/null || true
+          bluetoothctl remove "$3"
         else
           bluetoothctl "$2" "$3"
         fi
         ;;
       *)
-        printf 'usage: %s bt connect|disconnect|pair MAC\n' "$0" >&2
+        printf 'usage: %s bt connect|disconnect|pair|unpair|remove MAC\n' "$0" >&2
         exit 2
         ;;
     esac

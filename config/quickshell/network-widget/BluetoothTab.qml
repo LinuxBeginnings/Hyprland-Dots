@@ -9,6 +9,7 @@ ColumnLayout {
 
     property Theme theme: Theme {}
     property Backend backend
+    property string hoverHint: ""
 
     height: implicitHeight
     spacing: 6
@@ -134,20 +135,115 @@ ColumnLayout {
                 color: root.theme.muted
             }
 
+            Component {
+                id: btDeviceDelegate
+
+                Rectangle {
+                    id: deviceRow
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 44
+                    radius: 8
+                    color: deviceRow.highlighted
+                        ? Qt.rgba(root.theme.accent.r, root.theme.accent.g, root.theme.accent.b, 0.22)
+                        : (rowHover.hovered ? root.theme.hover : "transparent")
+                    readonly property bool highlighted: modelData.connected
+                    readonly property bool isPairedOrConnected: modelData.paired || modelData.connected
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.activate(deviceRow.modelData)
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 8
+                        spacing: 8
+
+                        Text {
+                            text: root.deviceGlyph(deviceRow.modelData)
+                            font.family: root.theme.iconFont
+                            font.pixelSize: 16
+                            color: deviceRow.highlighted ? root.theme.accent : root.theme.muted
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+
+                            Text {
+                                text: deviceRow.modelData.name !== "" ? deviceRow.modelData.name : deviceRow.modelData.address
+                                color: root.theme.text
+                                font.family: root.theme.fontFamily
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            Text {
+                                text: root.deviceDetail(deviceRow.modelData)
+                                color: root.theme.muted
+                                font.family: root.theme.fontFamily
+                                font.pixelSize: 10
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        Text {
+                            text: root.batteryText(deviceRow.modelData)
+                            visible: text !== ""
+                            color: root.theme.accent
+                            font.family: root.theme.fontFamily
+                            font.pixelSize: 11
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
+                        IconButton {
+                            id: unpairBtn
+                            theme: root.theme
+                            glyph: "󰌹"
+                            glyphColor: root.theme.warning
+                            visible: deviceRow.isPairedOrConnected
+                            onClicked: root.backend.unpairBluetooth(deviceRow.modelData.address)
+
+                            HoverHandler {
+                                id: unpairHover
+                                onHoveredChanged: root.hoverHint = hovered
+                                    ? "Unpair " + (deviceRow.modelData.name || deviceRow.modelData.address)
+                                    : ""
+                            }
+                        }
+
+                        IconButton {
+                            id: removeBtn
+                            theme: root.theme
+                            glyph: "󰆴"
+                            glyphColor: root.theme.bad
+                            visible: deviceRow.isPairedOrConnected
+                            onClicked: root.backend.removeBluetooth(deviceRow.modelData.address)
+
+                            HoverHandler {
+                                id: removeHover
+                                onHoveredChanged: root.hoverHint = hovered
+                                    ? "Remove " + (deviceRow.modelData.name || deviceRow.modelData.address)
+                                    : ""
+                            }
+                        }
+                    }
+
+                    HoverHandler {
+                        id: rowHover
+                    }
+                }
+            }
+
             Repeater {
                 model: root.connectedDevices
-
-                delegate: RowItem {
-                    required property var modelData
-                    theme: root.theme
-                    Layout.fillWidth: true
-                    icon: root.deviceGlyph(modelData)
-                    label: modelData.name !== "" ? modelData.name : modelData.address
-                    detail: root.deviceDetail(modelData)
-                    trailing: root.batteryText(modelData)
-                    highlighted: true
-                    onActivated: root.activate(modelData)
-                }
+                delegate: btDeviceDelegate
             }
 
             Text {
@@ -163,17 +259,7 @@ ColumnLayout {
 
             Repeater {
                 model: root.otherDevices
-
-                delegate: RowItem {
-                    required property var modelData
-                    theme: root.theme
-                    Layout.fillWidth: true
-                    icon: root.deviceGlyph(modelData)
-                    label: modelData.name !== "" ? modelData.name : modelData.address
-                    detail: root.deviceDetail(modelData)
-                    trailing: root.batteryText(modelData)
-                    onActivated: root.activate(modelData)
-                }
+                delegate: btDeviceDelegate
             }
 
             Text {

@@ -566,6 +566,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Bluetooth un-pair and remove buttons in network widget — `BluetoothTab.qml`, `QsNetworkPanel.sh`
+  - Added dedicated unpair (`󰌹`) and remove (`󰆴`) buttons for connected and paired Bluetooth devices
+  - `QsNetworkPanel.sh` handles BlueZ `unpair` and `remove` commands to resolve pairing key desyncs
+
 - Hyprlock wallpaper selection uses Quickshell Wallpaper Carousel — `HyprlockWallpaperSelect.sh`, `Carousel.qml`
   - HyprlockWallpaperSelect.sh launches Quickshell Carousel in dedicated hyprlock mode, with Rofi fallback via --rofi
   - Carousel.qml supports hyprlock target mode and direct wallpaper application
