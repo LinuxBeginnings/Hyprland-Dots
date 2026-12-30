@@ -2,6 +2,24 @@
 
 The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary line for each change, then the detail under it. Newest version first.
 
+## v3.0.0-2
+
+## Fixed:
+
+- Wallpaper transition effects work when changing wallpaper — `WallpaperSelect.sh`, `WallpaperRandom.sh`
+  - Transition arguments were placed after the positional image path, causing CLI argument errors
+  - `WallpaperSelect.sh` executed a duplicate apply command that immediately aborted in-progress transitions
+  - Transition options are now passed before the target image across all wallpaper scripts
+  - Duplicate awww command execution removed and keybind paths corrected
+
+## v3.0.0.1
+
+## Fixed:
+
+- Initial installation no longer fails with syntax error — `copy.sh`
+  - A stray `local` declaration outside a function caused bash syntax errors during initial installation
+  - Removed `local sub` declaration in `copy.sh`
+
 ## v3.0.0
 
 ## Fixed:

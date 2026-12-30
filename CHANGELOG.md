@@ -2,11 +2,17 @@
 
 Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs/Detailed.Changelog.md).
 
-## v3.0.0-2 
- - Fixed wallpaper not using transision effects  
+## v3.0.0-2
 
-## v3.0.0.1 
- - Fixed `copy.sh` syntax error causing initial installation to fail 
+## Fixed:
+
+- Wallpaper transition effects work when changing wallpaper — `WallpaperSelect.sh`, `WallpaperRandom.sh`
+
+## v3.0.0.1
+
+## Fixed:
+
+- Initial installation no longer fails with syntax error — `copy.sh`
 
 ## v3.0.0
 

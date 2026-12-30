@@ -24,7 +24,7 @@ RANDOMPICS=${PICS[ $RANDOM % ${#PICS[@]} ]}
 FPS=30
 TYPE="random"
 DURATION=1
-BEZIER=".43,1.19,1,.4"
+BEZIER="0.43,1.19,1,0.4"
 if [[ "$WWW_CMD" == "swww" || "$WWW_CMD" == "awww" ]]; then
   SWWW_PARAMS=(--transition-fps "$FPS" --transition-type "$TYPE" --transition-duration "$DURATION" --transition-bezier "$BEZIER")
 else
@@ -32,7 +32,7 @@ else
 fi
 wallpaper_ensure_daemon
 resize_mode="$(wallpaper_resize_mode "$RANDOMPICS" "$focused_monitor")"
-"$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "$RANDOMPICS" "${SWWW_PARAMS[@]}"
+"$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "${SWWW_PARAMS[@]}" "$RANDOMPICS"
 
 wait $!
 mkdir -p "$(dirname "$wallpaper_base")"
