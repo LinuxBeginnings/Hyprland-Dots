@@ -1152,7 +1152,6 @@ if [ "$RUN_MODE" = "install" ]; then
   fi
 
   # Ensure all quickshell applet subdirectories exist
-  local sub
   for sub in overview qs-hyprview network-widget keybinds wallpaper weather calculator; do
     if [ ! -d "$DIRPATH_QS/$sub" ] && [ -d "$DOTFILES_DIR/config/quickshell/$sub" ]; then
       echo "${INFO} - Copying quickshell $sub config..." 2>&1 | tee -a "$LOG"
