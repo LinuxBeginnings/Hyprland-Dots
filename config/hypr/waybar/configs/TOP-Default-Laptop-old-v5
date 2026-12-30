@@ -41,7 +41,8 @@
 	"hyprland/workspaces#rw",
 	"clock",
 	"custom/separator#dot-line",
-	"custom/weather2",
+	// "custom/weather2",
+	"custom/qs-weather",
 	"custom/separator#dot-line",
 	"idle_inhibitor",	
 	"custom/hint",	
@@ -49,6 +50,7 @@
 
 "modules-right": [
 	"tray",
+	"custom/qs-network",
 	"network#speed",
 	"custom/separator#dot-line",
 	"group/laptop",

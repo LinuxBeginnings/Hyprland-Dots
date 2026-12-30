@@ -47,10 +47,22 @@ waybar.template = 'colors-waybar.css'
 waybar.target = '~/.config/hypr/waybar/wallust/colors-waybar.css'
 
 ghostty.template = 'colors-ghostty.conf'
-ghostty.target = '~/.config/ghostty/wallust.conf'
+ghostty.target = '~/.config/hypr/UserConfigs/ghostty-themes/01-Wallust.conf'
 
 quickshell.template = 'qml_color.json'
 quickshell.target = '~/.config/quickshell/qml_color.json'
 
 nwg-dock.template = 'colors-nwg-dock.css'
 nwg-dock.target = '~/.config/nwg-dock-hyprland/wallust/colors-wallust.css'
+
+btop.template = 'colors-btop.theme'
+btop.target = '~/.config/btop/themes/wallust.theme'
+
+hyprtoolkit.template = 'colors-hyprtoolkit.conf'
+hyprtoolkit.target = '~/.config/hypr/hyprtoolkit.conf'
+
+luciole.template = 'colors-luciole.toml'
+luciole.target = '~/.config/luciole/colors.toml'
+
+luciole-hypr.template = 'colors-luciole.toml'
+luciole-hypr.target = '~/.config/hypr/luciole/colors.toml'

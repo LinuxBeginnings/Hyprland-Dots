@@ -92,8 +92,8 @@ actcheckbox=black,cyan
 '
 fi
 MIN_EXPRESS_VERSION="2.3.18"
-# Hyprland Lua config requires Hyprland 0.55+.
-MIN_LUA_HYPRLAND_VERSION="0.55"
+# Hyprland Lua config requires Hyprland 0.56+.
+MIN_LUA_HYPRLAND_VERSION="0.56"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$SCRIPT_DIR"
 export DOTFILES_DIR
@@ -191,32 +191,64 @@ if ! declare -f capture_runtime_personal_state >/dev/null 2>&1; then
     local log="${1:-/dev/null}"
     local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
     local cache_home="${XDG_CACHE_HOME:-$HOME/.cache}"
-    local rofi_link="$cfg_home/hypr/rofi/.current_wallpaper"
-    local legacy_rofi_link="$cfg_home/rofi/.current_wallpaper"
-    local wallpaper_current="$cfg_home/hypr/wallpaper_effects/.wallpaper_current"
+    local rofi_dir="$cfg_home/hypr/rofi"
+    local legacy_rofi_dir="$cfg_home/rofi"
+    local effects_dir="$cfg_home/hypr/wallpaper_effects"
+    local legacy_rofi_link="$legacy_rofi_dir/.current_wallpaper"
+    local wallpaper_current="$effects_dir/.wallpaper_current"
     local state_dir="$cache_home/kooldots-copy"
+    local state_run="$state_dir/personal-$$"
     local state_file="$state_dir/wallpaper-current-$$"
-    local resolved=""
+    local resolved="" link target
 
     mkdir -p "$state_dir"
+    rm -rf "$state_run"
+    mkdir -p "$state_run/rofi" "$state_run/legacy-rofi" "$state_run/wallpaper_effects"
 
+    KOOLDOTS_RUNTIME_PERSONAL_STATE_DIR="$state_run"
     KOOLDOTS_RUNTIME_WALLPAPER_STATE_FILE="$state_file"
     KOOLDOTS_RUNTIME_WALLPAPER_SOURCE=""
     KOOLDOTS_RUNTIME_INITIAL_STARTUP_MARKER=0
-    export KOOLDOTS_RUNTIME_WALLPAPER_STATE_FILE KOOLDOTS_RUNTIME_WALLPAPER_SOURCE KOOLDOTS_RUNTIME_INITIAL_STARTUP_MARKER
+    export KOOLDOTS_RUNTIME_PERSONAL_STATE_DIR KOOLDOTS_RUNTIME_WALLPAPER_STATE_FILE KOOLDOTS_RUNTIME_WALLPAPER_SOURCE KOOLDOTS_RUNTIME_INITIAL_STARTUP_MARKER
 
     if [ -f "$cfg_home/hypr/.initial_startup_done" ]; then
       KOOLDOTS_RUNTIME_INITIAL_STARTUP_MARKER=1
       export KOOLDOTS_RUNTIME_INITIAL_STARTUP_MARKER
     fi
 
-    if [ -L "$rofi_link" ]; then
-      resolved="$(readlink -f "$rofi_link" 2>/dev/null || true)"
-    elif [ -L "$legacy_rofi_link" ]; then
-      resolved="$(readlink -f "$legacy_rofi_link" 2>/dev/null || true)"
+    # Keep every wallpaper state file and symlink, including the per-monitor
+    # links the wallpaper carousel reads to find the active wallpaper path.
+    if [ -d "$effects_dir" ]; then
+      find "$effects_dir" -maxdepth 1 -name '.wallpaper*' -exec cp -a -t "$state_run/wallpaper_effects" {} + 2>/dev/null || true
+    fi
+    if [ -d "$rofi_dir" ]; then
+      find "$rofi_dir" -maxdepth 1 -name '.current_wallpaper*' -exec cp -a -t "$state_run/rofi" {} + 2>/dev/null || true
+    fi
+    if [ -d "$legacy_rofi_dir" ]; then
+      find "$legacy_rofi_dir" -maxdepth 1 -name '.current_wallpaper*' -exec cp -a -t "$state_run/legacy-rofi" {} + 2>/dev/null || true
     fi
 
-    if [ -n "$resolved" ] && [ -f "$resolved" ]; then
+    # Resolve the original wallpaper file. Prefer the focused and per-monitor
+    # links, so a link to a .wallpaper_current copy cannot win over the real
+    # file in the wallpaper list.
+    if [ -d "$rofi_dir" ]; then
+      for link in "$rofi_dir/.current_wallpaper_focused" "$rofi_dir"/.current_wallpaper_* "$rofi_dir/.current_wallpaper"; do
+        [ -L "$link" ] || continue
+        target="$(readlink -f "$link" 2>/dev/null || true)"
+        if [ -n "$target" ] && [ -f "$target" ]; then
+          resolved="$target"
+          break
+        fi
+      done
+    fi
+    if [ -z "$resolved" ] && [ -L "$legacy_rofi_link" ]; then
+      target="$(readlink -f "$legacy_rofi_link" 2>/dev/null || true)"
+      if [ -n "$target" ] && [ -f "$target" ]; then
+        resolved="$target"
+      fi
+    fi
+
+    if [ -n "$resolved" ]; then
       cp -f "$resolved" "$state_file" 2>/dev/null || true
       KOOLDOTS_RUNTIME_WALLPAPER_SOURCE="$resolved"
       export KOOLDOTS_RUNTIME_WALLPAPER_SOURCE
@@ -320,37 +352,77 @@ if ! declare -f restore_runtime_personal_state >/dev/null 2>&1; then
   restore_runtime_personal_state() {
     local log="${1:-/dev/null}"
     local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
-    local wallpaper_current="$cfg_home/hypr/wallpaper_effects/.wallpaper_current"
-    local rofi_link="$cfg_home/hypr/rofi/.current_wallpaper"
+    local rofi_dir="$cfg_home/hypr/rofi"
+    local legacy_rofi_dir="$cfg_home/rofi"
+    local effects_dir="$cfg_home/hypr/wallpaper_effects"
+    local wallpaper_current="$effects_dir/.wallpaper_current"
+    local rofi_link="$rofi_dir/.current_wallpaper"
+    local focused_link="$rofi_dir/.current_wallpaper_focused"
+    local state_dir="${KOOLDOTS_RUNTIME_PERSONAL_STATE_DIR:-}"
     local state_file="${KOOLDOTS_RUNTIME_WALLPAPER_STATE_FILE:-}"
     local source_path="${KOOLDOTS_RUNTIME_WALLPAPER_SOURCE:-}"
+    local item base link target copy monitor
 
     if [ "${KOOLDOTS_RUNTIME_INITIAL_STARTUP_MARKER:-0}" -eq 1 ]; then
       mkdir -p "$cfg_home/hypr"
       touch "$cfg_home/hypr/.initial_startup_done" 2>/dev/null || true
     fi
 
-    if [ -n "$state_file" ] && [ -f "$state_file" ]; then
-      mkdir -p "$(dirname "$wallpaper_current")" "$(dirname "$rofi_link")"
-      cp -f "$state_file" "$wallpaper_current" 2>/dev/null || true
+    mkdir -p "$rofi_dir" "$effects_dir"
 
-      if [ -n "$source_path" ] && [ -f "$source_path" ]; then
-        ln -snf "$source_path" "$rofi_link" 2>/dev/null || true
-        echo "${INFO} Runtime wallpaper source restored from: $source_path" 2>&1 | tee -a "$log"
-      else
-        ln -snf "$wallpaper_current" "$rofi_link" 2>/dev/null || true
-        echo "${INFO} Runtime wallpaper source restored from: $wallpaper_current" 2>&1 | tee -a "$log"
-      fi
+    _kooldots_restore_state_dir() {
+      local src="$1" dst="$2"
+      [ -d "$src" ] || return 0
+      mkdir -p "$dst"
+      while IFS= read -r -d '' item; do
+        base="$(basename "$item")"
+        rm -f "$dst/$base"
+        cp -a "$item" "$dst/$base" 2>/dev/null || true
+      done < <(find "$src" -mindepth 1 -maxdepth 1 -print0 2>/dev/null)
+    }
 
-      echo "${OK} Restored runtime wallpaper state after copy." 2>&1 | tee -a "$log"
-      rm -f "$state_file" 2>/dev/null || true
+    if [ -n "$state_dir" ] && [ -d "$state_dir" ]; then
+      _kooldots_restore_state_dir "$state_dir/wallpaper_effects" "$effects_dir"
+      _kooldots_restore_state_dir "$state_dir/rofi" "$rofi_dir"
+      _kooldots_restore_state_dir "$state_dir/legacy-rofi" "$legacy_rofi_dir"
     fi
 
-    if [ -L "$rofi_link" ]; then
-      local resolved_link=""
-      resolved_link="$(readlink -f "$rofi_link" 2>/dev/null || true)"
-      if [ -z "$resolved_link" ] || [ ! -f "$resolved_link" ]; then
+    if [ -n "$state_file" ] && [ -f "$state_file" ]; then
+      cp -f "$state_file" "$wallpaper_current" 2>/dev/null || true
+    fi
+
+    if [ -n "$source_path" ] && [ -f "$source_path" ]; then
+      # Keep .wallpaper_current in sync and point the links at the original
+      # image, so the carousel can match it to a wallpaper in its list.
+      cp -f "$source_path" "$wallpaper_current" 2>/dev/null || true
+      for link in "$rofi_link" "$focused_link"; do
+        target=""
+        [ -L "$link" ] && target="$(readlink -f "$link" 2>/dev/null || true)"
+        if [ "$target" != "$source_path" ]; then
+          rm -f "$link"
+          ln -snf "$source_path" "$link" 2>/dev/null || true
+        fi
+      done
+      # Recreate a missing per-monitor link from the original path when its
+      # state copy survived, instead of leaving the focused-monitor lookup to
+      # return an internal .wallpaper_current_<monitor> file.
+      for copy in "$effects_dir"/.wallpaper_current_*; do
+        [ -f "$copy" ] || continue
+        monitor="${copy##*/.wallpaper_current_}"
+        link="$rofi_dir/.current_wallpaper_$monitor"
+        target=""
+        [ -L "$link" ] && target="$(readlink -f "$link" 2>/dev/null || true)"
+        if [ -z "$target" ] || [ ! -f "$target" ]; then
+          rm -f "$link"
+          ln -snf "$source_path" "$link" 2>/dev/null || true
+        fi
+      done
+      echo "${INFO} Runtime wallpaper source restored from: $source_path" 2>&1 | tee -a "$log"
+    elif [ -L "$rofi_link" ]; then
+      target="$(readlink -f "$rofi_link" 2>/dev/null || true)"
+      if [ -z "$target" ] || [ ! -f "$target" ]; then
         if [ -f "$wallpaper_current" ]; then
+          rm -f "$rofi_link"
           ln -snf "$wallpaper_current" "$rofi_link" 2>/dev/null || true
           echo "${NOTE} Repaired broken rofi wallpaper link to wallpaper_current fallback." 2>&1 | tee -a "$log"
         fi
@@ -359,6 +431,12 @@ if ! declare -f restore_runtime_personal_state >/dev/null 2>&1; then
       ln -snf "$wallpaper_current" "$rofi_link" 2>/dev/null || true
       echo "${NOTE} Initialized rofi wallpaper link from wallpaper_current fallback." 2>&1 | tee -a "$log"
     fi
+
+    if [ -n "$state_dir" ] || [ -n "$state_file" ]; then
+      echo "${OK} Restored runtime wallpaper state after copy." 2>&1 | tee -a "$log"
+    fi
+    [ -n "$state_dir" ] && rm -rf "$state_dir" 2>/dev/null || true
+    [ -n "$state_file" ] && rm -f "$state_file" 2>/dev/null || true
   }
 fi
 
@@ -372,7 +450,7 @@ version_gte() {
   [ "$1" = "$(echo -e "$1\n$2" | sort -V | tail -n1)" ]
 }
 
-# Parse installed Hyprland version (e.g. 0.55.4) from hyprctl/Hyprland.
+# Parse installed Hyprland version (e.g. 0.56.2) from hyprctl/Hyprland.
 # hyprctl version requires a running daemon; fall back to the Hyprland binary
 # (which always reports its own version) when no version can be parsed.
 _parse_hyprland_ver_from_output() {
@@ -424,7 +502,7 @@ warn_hyprland_too_low_for_lua() {
   if [ -z "$ver" ]; then
     ver="unknown"
   fi
-  echo "${WARN} Hyprland Version ${ver} is too low. Installing Hyprlang config, upgrade Hyprland and re-run copy.sh" 2>&1 | tee -a "$log"
+  echo "${WARN} Hyprland Version ${ver} is too low. Hyprlang (.conf) is no longer supported; Hyprland v${MIN_LUA_HYPRLAND_VERSION} or newer is required. Upgrade Hyprland and re-run copy.sh" 2>&1 | tee -a "$log"
 }
 
 get_installed_dotfiles_version() {
@@ -550,11 +628,14 @@ prepare_fresh_install_hypr() {
 }
 print_usage() {
   cat <<'EOF'
-Usage: copy.sh [--upgrade] [--express-upgrade] [--help]
+Usage: copy.sh [--upgrade] [--express-upgrade] [--layout-tracker] [--autorotate] [--no-autorotate] [--help]
 
 Options:
   --upgrade           Run the script in upgrade mode (can still prompt for express).
   --express-upgrade   Upgrade with express behavior (no restore prompts, trims backups).
+  --layout-tracker    Enable the per-window layout tracker as a user service (asked about on install).
+  --autorotate        Enable screen auto-rotation for convertibles/tablets without asking.
+  --no-autorotate     Do not enable it and do not ask. Default: on for a Lenovo Yoga, otherwise asked (default No).
   --tty               Force basic TTY prompts (no whiptail menu).
   -h, --help          Show this help message and exit.
 EOF
@@ -563,6 +644,8 @@ EOF
 UPGRADE_MODE=0
 EXPRESS_MODE=0
 MIGRATE_HYPR_TO_LUA=0
+LAYOUT_TRACKER=0
+AUTOROTATE=""
 RUN_MODE=""
 
 while [[ $# -gt 0 ]]; do
@@ -575,6 +658,15 @@ while [[ $# -gt 0 ]]; do
     UPGRADE_MODE=1
     EXPRESS_MODE=1
     RUN_MODE="express"
+    ;;
+  --layout-tracker)
+    LAYOUT_TRACKER=1
+    ;;
+  --autorotate)
+    AUTOROTATE=1
+    ;;
+  --no-autorotate)
+    AUTOROTATE=0
     ;;
   --tty)
     COPY_TUI_BACKEND="basic"
@@ -680,7 +772,8 @@ print_color() {
 # Check /etc/os-release for Ubuntu or Debian and warn about Hyprland version requirement
 if grep -iqE '^(ID_LIKE|ID)=.*(ubuntu|debian)' /etc/os-release >/dev/null 2>&1; then
   printf "\n%.0s" {1..1}
-  print_color $WARNING "\nThese Dotfiles are only supported on Hyprland v0.55 or greater. Do not install on older versions of Hyprland.\n"
+  print_color $WARNING "\nThese Dotfiles are only supported on Hyprland v0.56 or greater. Do not install on older versions of Hyprland.\n"
+  print_color $WARNING "Hyprlang (.conf) is no longer supported. An existing .conf config is migrated to LUA/.lua by copy.sh.\n"
   while true; do
     echo -n "${CAT} Do you want to continue anyway? (y/N): "
     read _continue
@@ -742,11 +835,59 @@ if [ "$RUN_MODE" = "install" ]; then
   prepare_fresh_install_hypr "$LOG"
 fi
 
-detect_nvidia_adjust "$LOG"
-detect_vm_adjust "$LOG"
-detect_nixos_adjust "$LOG"
-adjust_qt_quick_controls_style "$LOG"
-# NixOS: report missing waybar-weather without attempting to install
+apply_hyprcursor_env() {
+  local log="$1"
+  local target_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+  if [ -d "$HOME/.icons/Bibata-Modern-Ice/hyprcursors" ]; then
+    local HYPRCURSOR_ENV_FILE="$target_dir/configs/ENVariables.conf"
+    if [ -f "$HYPRCURSOR_ENV_FILE" ]; then
+      echo "${INFO} Bibata-Hyprcursor directory detected. Activating Hyprcursor...." 2>&1 | tee -a "$log" || true
+      sed -i 's/^#env = HYPRCURSOR_THEME,Bibata-Modern-Ice/env = HYPRCURSOR_THEME,Bibata-Modern-Ice/' "$HYPRCURSOR_ENV_FILE"
+      sed -i 's/^#env = HYPRCURSOR_SIZE,24/env = HYPRCURSOR_SIZE,24/' "$HYPRCURSOR_ENV_FILE"
+      sed -i 's/^#env = XCURSOR_THEME,Bibata-Modern-Ice/env = XCURSOR_THEME,Bibata-Modern-Ice/' "$HYPRCURSOR_ENV_FILE"
+      sed -i 's/^#env = XCURSOR_SIZE,24/env = XCURSOR_SIZE,24/' "$HYPRCURSOR_ENV_FILE"
+    fi
+    local LUA_ENV_FILE="$target_dir/lua/env.lua"
+    if [ -f "$LUA_ENV_FILE" ]; then
+      sed -i 's/^--[[:space:]]*hl\.env("HYPRCURSOR_THEME"/hl.env("HYPRCURSOR_THEME"/' "$LUA_ENV_FILE"
+      sed -i 's/^--[[:space:]]*hl\.env("HYPRCURSOR_SIZE"/hl.env("HYPRCURSOR_SIZE"/' "$LUA_ENV_FILE"
+      sed -i 's/^--[[:space:]]*hl\.env("XCURSOR_THEME"/hl.env("XCURSOR_THEME"/' "$LUA_ENV_FILE"
+      sed -i 's/^--[[:space:]]*hl\.env("XCURSOR_SIZE"/hl.env("XCURSOR_SIZE"/' "$LUA_ENV_FILE"
+    fi
+  fi
+}
+
+apply_resolution_scaling() {
+  local res="$1"
+  local log="$2"
+  local target_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+
+  if [ "$res" == "< 1440p" ]; then
+    if [ -f "$target_dir/UserConfigs/kitty.conf" ]; then
+      sed -i 's/font_size 16.0/font_size 14.0/' "$target_dir/UserConfigs/kitty.conf"
+    fi
+    if [ -f "$target_dir/hyprlock-1080p.conf" ]; then
+      cp -f "$target_dir/hyprlock-1080p.conf" "$target_dir/hyprlock.conf"
+    fi
+    local rofi_config_file="$target_dir/rofi/0-shared-fonts.rasi"
+    if [ -f "$rofi_config_file" ]; then
+      sed -i '/element-text {/,/}/s/[[:space:]]*font: "JetBrainsMono Nerd Font SemiBold 13"/font: "JetBrainsMono Nerd Font SemiBold 11"/' "$rofi_config_file" 2>&1 | tee -a "$log"
+      sed -i '/configuration {/,/}/s/[[:space:]]*font: "JetBrainsMono Nerd Font SemiBold 15"/font: "JetBrainsMono Nerd Font SemiBold 13"/' "$rofi_config_file" 2>&1 | tee -a "$log"
+    fi
+  elif [ "$res" == "≥ 1440p" ]; then
+    if [ -f "$target_dir/hyprlock-2k.conf" ]; then
+      cp -f "$target_dir/hyprlock-2k.conf" "$target_dir/hyprlock.conf"
+    fi
+  fi
+}
+
+printf "\n%.0s" {1..1}
+
+layout=$(prompt_detect_layout)
+variant=$(prompt_detect_variant)
+model=$(prompt_detect_model)
+prompt_keyboard_layout "$layout" "$variant" "$model" "$LOG"
+
 is_nixos() {
   grep -qi '^ID=nixos' /etc/os-release 2>/dev/null
 }
@@ -757,35 +898,6 @@ report_waybar_weather_missing() {
   fi
 }
 
-# activating hyprcursor on env by checking if the directory ~/.icons/Bibata-Modern-Ice/hyprcursors exists
-if [ -d "$HOME/.icons/Bibata-Modern-Ice/hyprcursors" ]; then
-  HYPRCURSOR_ENV_FILE="$DOTFILES_DIR/config/hypr/configs/ENVariables.conf"
-  if [ -f "$HYPRCURSOR_ENV_FILE" ]; then
-    echo "${INFO} Bibata-Hyprcursor directory detected. Activating Hyprcursor...." 2>&1 | tee -a "$LOG" || true
-    sed -i 's/^#env = HYPRCURSOR_THEME,Bibata-Modern-Ice/env = HYPRCURSOR_THEME,Bibata-Modern-Ice/' "$HYPRCURSOR_ENV_FILE"
-    sed -i 's/^#env = HYPRCURSOR_SIZE,24/env = HYPRCURSOR_SIZE,24/' "$HYPRCURSOR_ENV_FILE"
-    sed -i 's/^#env = XCURSOR_THEME,Bibata-Modern-Ice/env = XCURSOR_THEME,Bibata-Modern-Ice/' "$HYPRCURSOR_ENV_FILE"
-    sed -i 's/^#env = XCURSOR_SIZE,24/env = XCURSOR_SIZE,24/' "$HYPRCURSOR_ENV_FILE"
-  fi
-  LUA_ENV_FILE="$DOTFILES_DIR/config/hypr/lua/env.lua"
-  if [ -f "$LUA_ENV_FILE" ]; then
-    sed -i 's/^--[[:space:]]*hl\.env("HYPRCURSOR_THEME"/hl.env("HYPRCURSOR_THEME"/' "$LUA_ENV_FILE"
-    sed -i 's/^--[[:space:]]*hl\.env("HYPRCURSOR_SIZE"/hl.env("HYPRCURSOR_SIZE"/' "$LUA_ENV_FILE"
-    sed -i 's/^--[[:space:]]*hl\.env("XCURSOR_THEME"/hl.env("XCURSOR_THEME"/' "$LUA_ENV_FILE"
-    sed -i 's/^--[[:space:]]*hl\.env("XCURSOR_SIZE"/hl.env("XCURSOR_SIZE"/' "$LUA_ENV_FILE"
-  fi
-fi
-
-printf "\n%.0s" {1..1}
-
-layout=$(prompt_detect_layout)
-variant=$(prompt_detect_variant)
-model=$(prompt_detect_model)
-prompt_keyboard_layout "$layout" "$variant" "$model" "$LOG"
-
-enable_asusctl "$LOG"
-enable_blueman "$LOG"
-enable_ags "$LOG"
 enable_quickshell "$LOG"
 ensure_keybinds_init "$LOG"
 if is_nixos; then
@@ -793,6 +905,9 @@ if is_nixos; then
 else
   install_waybar_weather "$LOG"
 fi
+# butterpal is optional: the palette source defaults to wallust, and this
+# helper skips NixOS on its own because the asset cannot run there.
+install_butterpal_binary "$LOG"
 ensure_oh_my_zsh "$LOG"
 printf "\n%.0s" {1..1}
 
@@ -819,35 +934,13 @@ while true; do
   esac
 done
 echo "${OK} You have chosen $resolution resolution." 2>&1 | tee -a "$LOG"
-if [ "$resolution" == "< 1440p" ]; then
-  # kitty font size
-  if [ -f "$DOTFILES_DIR/config/hypr/UserConfigs/kitty.conf" ]; then
-    sed -i 's/font_size 16.0/font_size 14.0/' "$DOTFILES_DIR/config/hypr/UserConfigs/kitty.conf"
-  fi
-
-  # hyprlock matters
-  if [ -f "$DOTFILES_DIR/config/hypr/hyprlock-1080p.conf" ]; then
-    cp -f "$DOTFILES_DIR/config/hypr/hyprlock-1080p.conf" "$DOTFILES_DIR/config/hypr/hyprlock.conf"
-  fi
-
-  # rofi fonts reduction
-  rofi_config_file="$DOTFILES_DIR/config/hypr/rofi/0-shared-fonts.rasi"
-  if [ -f "$rofi_config_file" ]; then
-    sed -i '/element-text {/,/}/s/[[:space:]]*font: "JetBrainsMono Nerd Font SemiBold 13"/font: "JetBrainsMono Nerd Font SemiBold 11"/' "$rofi_config_file" 2>&1 | tee -a "$LOG"
-    sed -i '/configuration {/,/}/s/[[:space:]]*font: "JetBrainsMono Nerd Font SemiBold 15"/font: "JetBrainsMono Nerd Font SemiBold 13"/' "$rofi_config_file" 2>&1 | tee -a "$LOG"
-  fi
-elif [ "$resolution" == "≥ 1440p" ]; then
-  if [ -f "$DOTFILES_DIR/config/hypr/hyprlock-2k.conf" ]; then
-    cp -f "$DOTFILES_DIR/config/hypr/hyprlock-2k.conf" "$DOTFILES_DIR/config/hypr/hyprlock.conf"
-  fi
-fi
 
 printf "\n%.0s" {1..1}
-prompt_clock_12h "$LOG"
+prompt_clock_format "$LOG"
 printf "\n%.0s" {1..1}
 
-# Upgrade/express: confirm Hyprlang -> Lua migration (default yes).
-# Lua requires Hyprland 0.55+; otherwise stay on Hyprlang.
+# Upgrade/express: migrate any Hyprlang (.conf) config to Lua (default yes).
+# Hyprlang is no longer supported; the Lua config needs Hyprland 0.56+.
 if [ "$RUN_MODE" = "upgrade" ] || [ "$RUN_MODE" = "express" ]; then
   if hyprland_supports_lua; then
     prompt_lua_migration "$LOG"
@@ -869,6 +962,18 @@ seed_upgrade_userconfigs "$LOG"
 capture_upgrade_runtime_selection_state
 capture_runtime_personal_state "$LOG"
 
+# Waybar reloads from the files this script is about to replace, and exits when
+# the file it is watching is gone: copy_waybar removes the waybar directory that
+# holds `config` and `style.css`, copy_phase2 moves the whole hypr tree aside for
+# the fresh copy, and the waybar.service block below stops a bar that a distro
+# runs through systemd. Nothing here ever brought the bar back, so the session
+# was left without one. Remember whether there was a bar to restore; the restart
+# itself happens once the installed config and style are final.
+waybar_was_running=0
+if pgrep -x waybar >/dev/null 2>&1 || pgrep -x '\.waybar-wrapped' >/dev/null 2>&1; then
+  waybar_was_running=1
+fi
+
 printf "${INFO} - copying dotfiles ${SKY_BLUE}first${RESET} part\n"
 copy_phase1 "$LOG" "$RUN_MODE"
 printf "\n%.0s" {1..1}
@@ -878,10 +983,25 @@ printf "${INFO} - Copying dotfiles ${SKY_BLUE}second${RESET} part\n"
 copy_phase2 "$LOG"
 preserve_custom_sddm_configs "$LOG"
 ensure_lua_keybinds "$LOG"
-# Fresh copy defaults to Lua config when Hyprland is 0.55+.
-# Older Hyprland keeps Hyprlang (.conf) entrypoint.
+
+# Apply system and user adjustments to target config outside the repo
+detect_nvidia_adjust "$LOG"
+detect_vm_adjust "$LOG"
+detect_nixos_adjust "$LOG"
+adjust_qt_quick_controls_style "$LOG"
+apply_hyprcursor_env "$LOG"
+set_keyboard_layout_configs "$layout" "$variant" "$model" "$LOG"
+enable_quickshell "$LOG"
+apply_editor_selection_to_userconfigs "$LOG"
+apply_resolution_scaling "$resolution" "$LOG"
+if [ -n "${KOOLDOTS_SELECTED_CLOCK_FORMAT:-}" ]; then
+  apply_waybar_clock_format "$DOTFILES_DIR" "$KOOLDOTS_SELECTED_CLOCK_FORMAT" "$LOG"
+  apply_hyprlock_clock_format "$DOTFILES_DIR" "$KOOLDOTS_SELECTED_CLOCK_FORMAT" "$LOG"
+fi
+# Hyprlang (.conf) is no longer supported, so every install lands on Lua.
+# A build older than 0.56 cannot run it, and gets the too-low warning instead.
 # When version detection fails on a fresh install (daemon not yet running),
-# default to Lua — 0.55+ is the minimum supported version.
+# default to Lua — 0.56+ is the minimum supported version.
 if [ "$RUN_MODE" = "install" ]; then
   _hl_install_ver="$(get_hyprland_version)"
   if [ -z "$_hl_install_ver" ] || version_gte "$_hl_install_ver" "$MIN_LUA_HYPRLAND_VERSION"; then
@@ -1000,44 +1120,6 @@ if [ "$EXPRESS_MODE" -eq 0 ] && [ "$WAYBAR_WEATHER_COPIED" -eq 1 ]; then
   done
 fi
 
-# ags config
-# Check if ags is installed
-if command -v ags >/dev/null 2>&1; then
-  echo -e "${NOTE} - ${YELLOW}ags${RESET} is detected as installed"
-
-  DIRPATH_AGS="${XDG_CONFIG_HOME:-$HOME/.config}/ags"
-
-  if [ ! -d "$DIRPATH_AGS" ]; then
-    echo "${INFO} - ags config not found, copying new config."
-    if [ -d "$DOTFILES_DIR/config/ags" ]; then
-      cp -r "$DOTFILES_DIR/config/ags/" "$DIRPATH_AGS" 2>&1 | tee -a "$LOG"
-    fi
-  else
-    if [ "$EXPRESS_MODE" -eq 1 ]; then
-      echo "${NOTE} Express mode: keeping existing ags config." 2>&1 | tee -a "$LOG"
-    else
-      read -p "${CAT} Do you want to overwrite your existing ${YELLOW}ags${RESET} config? [y/N] " answer_ags
-      case "$answer_ags" in
-      [Yy]*)
-        BACKUP_DIR=$(get_backup_dirname)
-        mv "$DIRPATH_AGS" "$DIRPATH_AGS-backup-$BACKUP_DIR" 2>&1 | tee -a "$LOG"
-        echo -e "${NOTE} - Backed up ags config to $DIRPATH_AGS-backup-$BACKUP_DIR"
-
-        if cp -r "$DOTFILES_DIR/config/ags/" "$DIRPATH_AGS" 2>&1 | tee -a "$LOG"; then
-          echo "${OK} - ${YELLOW}ags configs${RESET} overwritten successfully."
-        else
-          echo "${ERROR} - Failed to copy ${YELLOW}ags${RESET} config."
-          exit 1
-        fi
-        ;;
-      *)
-        echo "${NOTE} - Skipping overwrite of ags config."
-        ;;
-      esac
-    fi
-  fi
-fi
-
 printf "\\n%.0s" {1..1}
 
 # Capture installed dotfiles version at the start of the workflow so we
@@ -1045,7 +1127,7 @@ printf "\\n%.0s" {1..1}
 # version marker is copied in later.
 INSTALLED_VERSION_AT_START="$(get_installed_dotfiles_version || true)"
 
-# quickshell (ags alternative)
+# quickshell config
 DIRPATH_QS="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
 
 if [ "$RUN_MODE" = "install" ]; then
@@ -1069,19 +1151,15 @@ if [ "$RUN_MODE" = "install" ]; then
     fi
   fi
 
-  # Ensure overview and qs-hyprview subdirectories exist
-  DIRPATH_OVERVIEW="$DIRPATH_QS/overview"
-  if [ ! -d "$DIRPATH_OVERVIEW" ] && [ -d "$DOTFILES_DIR/config/quickshell/overview" ]; then
-    echo "${INFO} - Copying quickshell overview config..." 2>&1 | tee -a "$LOG"
-    cp -r "$DOTFILES_DIR/config/quickshell/overview" "$DIRPATH_QS/" 2>&1 | tee -a "$LOG"
-    echo "${OK} - Quickshell overview config copied successfully" 2>&1 | tee -a "$LOG"
-  fi
-  DIRPATH_QS_HYPRVIEW="$DIRPATH_QS/qs-hyprview"
-  if [ ! -d "$DIRPATH_QS_HYPRVIEW" ] && [ -d "$DOTFILES_DIR/config/quickshell/qs-hyprview" ]; then
-    echo "${INFO} - Copying quickshell qs-hyprview config..." 2>&1 | tee -a "$LOG"
-    cp -r "$DOTFILES_DIR/config/quickshell/qs-hyprview" "$DIRPATH_QS/" 2>&1 | tee -a "$LOG"
-    echo "${OK} - Quickshell qs-hyprview config copied successfully" 2>&1 | tee -a "$LOG"
-  fi
+  # Ensure all quickshell applet subdirectories exist
+  local sub
+  for sub in overview qs-hyprview network-widget keybinds wallpaper weather calculator; do
+    if [ ! -d "$DIRPATH_QS/$sub" ] && [ -d "$DOTFILES_DIR/config/quickshell/$sub" ]; then
+      echo "${INFO} - Copying quickshell $sub config..." 2>&1 | tee -a "$LOG"
+      cp -r "$DOTFILES_DIR/config/quickshell/$sub" "$DIRPATH_QS/" 2>&1 | tee -a "$LOG"
+      echo "${OK} - Quickshell $sub config copied successfully" 2>&1 | tee -a "$LOG"
+    fi
+  done
 else
   # Upgrade/express: sync repo quickshell files in place so user-created
   # quickshell apps are preserved instead of being moved to a backup.
@@ -1106,7 +1184,8 @@ printf "\n%.0s" {1..1}
 restore_hypr_files "$LOG" "$EXPRESS_MODE"
 apply_user_patches "$LOG"
 restore_runtime_personal_state "$LOG"
-# After restores, migrate restored Hyprlang customizations to Lua when approved.
+# After restores, migrate restored Hyprlang (.conf) customizations to Lua.
+# Hyprlang is no longer supported, so an unmigrated .conf never loads.
 if [ "$RUN_MODE" = "upgrade" ] || [ "$RUN_MODE" = "express" ]; then
   migrate_hypr_to_lua_if_needed "$LOG" "${MIGRATE_HYPR_TO_LUA:-0}" || true
 fi
@@ -1138,6 +1217,23 @@ if [ -d "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/themes" ]; then
 fi
 
 printf "\n%.0s" {1..1}
+
+# Luciole watches ~/.config/luciole for palette changes. Wallust writes a real
+# file there; a symlink to ~/.config/hypr would send no event to that folder,
+# so open windows would only update after a restart. Seed the real file once.
+LUCIOLE_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/luciole"
+LUCIOLE_COLORS_HOST="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/luciole/colors.toml"
+if [ -f "$LUCIOLE_COLORS_HOST" ]; then
+  mkdir -p "$LUCIOLE_CFG_DIR"
+  if [ -L "$LUCIOLE_CFG_DIR/colors.toml" ]; then
+    rm -f "$LUCIOLE_CFG_DIR/colors.toml"
+  fi
+  if [ ! -e "$LUCIOLE_CFG_DIR/colors.toml" ]; then
+    cp -f "$LUCIOLE_COLORS_HOST" "$LUCIOLE_CFG_DIR/colors.toml"
+  else
+    echo "${NOTE} Existing ${YELLOW}$LUCIOLE_CFG_DIR/colors.toml${RESET} kept." | tee -a "$LOG"
+  fi
+fi
 
 # wallpaper stuff
 PICTURES_DIR="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")"
@@ -1179,6 +1275,12 @@ if command -v systemctl >/dev/null 2>&1; then
     systemctl --user stop waybar.service 2>&1 | tee -a "$LOG" || true
   fi
 fi
+
+# Optional layout tracker service (the unit was copied above, it is only enabled on request)
+prompt_layout_tracker "$LOG"
+
+# Optional screen auto-rotation (convertibles/tablets): on for a Lenovo Yoga, otherwise asked, default No
+prompt_autorotate "$LOG"
 
 chassis_type=$(detect_waybar_config)
 if [ "$chassis_type" = "desktop" ]; then
@@ -1236,11 +1338,16 @@ default_wallpapers_count=$(find "$SCRIPT_DIR/wallpapers" -type f 2>/dev/null | w
 WALLPAPER_BANK_MIN_FILES=$(( ${default_wallpapers_count:-0} + 15 ))
 
 download_wallpaper_bank() {
-  local clone_dir revision
+  local clone_dir revision clone_status
   clone_dir=$(mktemp -d "${TMPDIR:-/tmp}/wallpaper-bank.XXXXXX") || return 1
   trap 'rm -rf "$clone_dir"' EXIT INT TERM
 
-  if ! git clone --depth 1 --single-branch "$WALLPAPER_BANK_REPO" "$clone_dir/Wallpaper-Bank" >>"$LOG" 2>&1; then
+  # --progress draws the transfer meter even though stderr is not a terminal,
+  # and tee keeps the clone output in the log as well as on screen. The
+  # pipeline reports tee's status, so git's exit code is read from PIPESTATUS.
+  git clone --progress --depth 1 --single-branch "$WALLPAPER_BANK_REPO" "$clone_dir/Wallpaper-Bank" 2>&1 | tee -a "$LOG"
+  clone_status=${PIPESTATUS[0]}
+  if [ "$clone_status" -ne 0 ]; then
     echo "${ERROR} Downloading additional wallpapers failed" | tee -a "$LOG"
     trap - EXIT INT TERM
     rm -rf "$clone_dir"
@@ -1417,6 +1524,9 @@ if [ "$EXPRESS_MODE" -eq 1 ]; then
   echo "${NOTE} Express upgrade selected: skipping wallust run entirely." 2>&1 | tee -a "$LOG"
 elif [ "$RUN_MODE" != "install" ] && [ "${KOOLDOTS_RUNTIME_THEME_RESTORED:-0}" -eq 1 ]; then
   echo "${NOTE} Preserved existing Wallust/global theme colors from pre-upgrade state; skipping wallust regeneration." 2>&1 | tee -a "$LOG"
+elif palette_source_is_butterpal && butterpal_palette_from_image "$wallpaper"; then
+  echo "${NOTE} Generating the palette with butterpal." 2>&1 | tee -a "$LOG"
+  wallust_cs_from_palette "${wallust_args[@]}" 2>&1 | tee -a "$LOG"
 else
   wallust "${wallust_args[@]}" run -s "$wallpaper" 2>&1 | tee -a "$LOG"
 fi
@@ -1427,6 +1537,24 @@ fi
 
 # Ensure shell profile sources /etc/profile (fixes flatpak not showing in rofi on Debian)
 ensure_shell_profile_sources_etc_profile "$LOG"
+
+# Bring back the bar that the copy took down. WaybarStartup.sh owns the Waybar
+# lifecycle - one-instance lock, masked waybar.service, duplicate clean-up - so
+# exactly one bar returns with the newly installed config and style.
+if [ "$waybar_was_running" -eq 1 ]; then
+  waybar_startup="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WaybarStartup.sh"
+  if [ -x "$waybar_startup" ]; then
+    echo "${INFO} - Restarting Waybar with the installed config..." 2>&1 | tee -a "$LOG"
+    "$waybar_startup" --restart 2>&1 | tee -a "$LOG" || true
+    if pgrep -x waybar >/dev/null 2>&1 || pgrep -x '\.waybar-wrapped' >/dev/null 2>&1; then
+      echo "${OK} - Waybar is running again." 2>&1 | tee -a "$LOG"
+    else
+      echo "${WARN} - Waybar did not come back. Run ${YELLOW}SUPER ALT R${RESET} and check ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/waybar.log" 2>&1 | tee -a "$LOG"
+    fi
+  else
+    echo "${WARN} - WaybarStartup.sh not found at $waybar_startup; start Waybar manually." 2>&1 | tee -a "$LOG"
+  fi
+fi
 
 printf "\n%.0s" {1..2}
 printf "${OK} GREAT! KooL's Hyprland-Dots is now Loaded & Ready !!! "

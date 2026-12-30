@@ -6,9 +6,6 @@
 * {
   font-family: "JetBrainsMono Nerd Font";
   font-weight: bold;
-  /* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
-  /* NOTE: Waybar v14+ ignores % font-size values */
-  font-size: 99%;
   min-height: 0;
 }
 
@@ -45,7 +42,7 @@ tooltip {
   border-width: 1.5px;
   border-style: solid;
   border-color: @color13;
-  transition: 0.3s;
+  transition: background-color 0.3s, color 0.3s, border-color 0.3s;
   opacity: 0.9;
 }
 
@@ -67,7 +64,7 @@ tooltip {
   padding-right: 12px;
   border-radius: 9px;
   animation: gradient_f 20s ease-in infinite;
-  transition: all 0.5s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  transition: background-color 0.5s cubic-bezier(0.55, -0.68, 0.48, 1.682), color 0.5s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 #taskbar button.active,
@@ -76,7 +73,7 @@ tooltip {
   padding-right: 12px;
   background-color: @background;
   animation: gradient_f 20s ease-in infinite;
-  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  transition: background-color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682), color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 #workspaces button.urgent {
@@ -90,7 +87,7 @@ tooltip {
   padding-left: 0px;
   padding-right: 2px;
   animation: gradient_f 20s ease-in infinite;
-  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  transition: background-color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682), color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 #backlight,
@@ -155,7 +152,9 @@ tooltip {
 #custom-weather.severe,
 #custom-weather.showyIcyDay,
 #custom-weather.snowyIcyNight,
-#custom-weather.sunnyDay {
+#custom-weather.sunnyDay,
+#custom-qs-network,
+#custom-qs-weather {
   border-radius: 20px;
   background: @background;
   opacity: 1;
@@ -311,7 +310,8 @@ tooltip {
   box-shadow: inset 0 -3px transparent;
 }
 
-#custom-weather {
+#custom-weather,
+#custom-qs-weather {
   color: @color12;
   border-right: 0px;
   margin-left: 0px;
@@ -394,4 +394,9 @@ tooltip {
 /*-----Submap indicator (visible only while a submap is active)----*/
 #submap {
   margin-right: 8px;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network.disconnected {
+    color: red;
 }

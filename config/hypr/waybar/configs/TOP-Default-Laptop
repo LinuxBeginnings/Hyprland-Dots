@@ -39,13 +39,15 @@
 	"group/notify",
 	"hyprland/workspaces#rw",
 	"clock",
-	"custom/weather2",
+	// "custom/weather2",
+	"custom/qs-weather",
 	"idle_inhibitor",	
 	"custom/hint",	
 	],
 
 "modules-right": [
 	"tray",
+	"custom/qs-network",
 	"network#speed",
 	"group/laptop",
 	"group/mobo_drawer",

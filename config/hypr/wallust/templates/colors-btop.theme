@@ -1,0 +1,92 @@
+# /* ---- 💫 https://github.com/LinuxBeginnings 💫 ---- */
+# /* wallust template - colors-btop */
+
+# Main background, empty for terminal default, need to be empty if you want transparent background
+theme[main_bg]="{{background}}"
+
+# Main text color
+theme[main_fg]="{{color15}}"
+
+# Title color for boxes
+theme[title]="{{color15}}"
+
+# Highlight color for keyboard shortcuts
+theme[hi_fg]="{{color12}}"
+
+# Background color of selected item in processes box
+theme[selected_bg]="{{color8}}"
+
+# Foreground color of selected item in processes box
+theme[selected_fg]="{{color12}}"
+
+# Color of inactive/disabled text
+theme[inactive_fg]="{{color8}}"
+
+# Color of text appearing on top of graphs, i.e uptime and current network
+theme[graph_text]="{{color15}}"
+
+# Background color of the percentage meters
+theme[meter_bg]="{{color0}}"
+
+# Misc colors for processes box including mini cpu graphs, details memory graph and details status text
+theme[proc_misc]="{{color7}}"
+
+# Cpu box outline color
+theme[cpu_box]="{{color12}}"
+
+# Memory/disks box outline color
+theme[mem_box]="{{color10}}"
+
+# Net up/down box outline color
+theme[net_box]="{{color13}}"
+
+# Processes box outline color
+theme[proc_box]="{{color14}}"
+
+# Box divider line and small boxes line color
+theme[div_line]="{{color8}}"
+
+# Temperature graph colors
+theme[temp_start]="{{color2}}"
+theme[temp_mid]="{{color3}}"
+theme[temp_end]="{{color1}}"
+
+# CPU graph colors
+theme[cpu_start]="{{color2}}"
+theme[cpu_mid]="{{color3}}"
+theme[cpu_end]="{{color1}}"
+
+# Mem/Disk free meter
+theme[free_start]="{{color2}}"
+theme[free_mid]="{{color10}}"
+theme[free_end]="{{color14}}"
+
+# Mem/Disk cached meter
+theme[cached_start]="{{color4}}"
+theme[cached_mid]="{{color12}}"
+theme[cached_end]="{{color13}}"
+
+# Mem/Disk available meter
+theme[available_start]="{{color6}}"
+theme[available_mid]="{{color14}}"
+theme[available_end]="{{color15}}"
+
+# Mem/Disk used meter
+theme[used_start]="{{color3}}"
+theme[used_mid]="{{color11}}"
+theme[used_end]="{{color1}}"
+
+# Download graph colors
+theme[download_start]="{{color6}}"
+theme[download_mid]="{{color14}}"
+theme[download_end]="{{color12}}"
+
+# Upload graph colors
+theme[upload_start]="{{color5}}"
+theme[upload_mid]="{{color13}}"
+theme[upload_end]="{{color12}}"
+
+# Process box color gradient for threads, mem and cpu usage
+theme[process_start]="{{color12}}"
+theme[process_mid]="{{color14}}"
+theme[process_end]="{{color10}}"

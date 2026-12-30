@@ -7,9 +7,6 @@
   font-family: "JetBrainsMono Nerd Font";
   font-weight: bold;
   min-height: 0;
-  /* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
-  /* NOTE: Waybar v14+ ignores % font-size values */
-  font-size: 99%;
   font-feature-settings: '"zero", "ss01", "ss02", "ss03", "ss04", "ss05", "cv31"';
 }
 
@@ -55,7 +52,7 @@ window#waybar.empty #window {
   color: #0f1419;
   background: linear-gradient(45deg, #95e6cb, #59c2ff, #d2a6ff);
   opacity: 0.5;
-  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  transition: background-color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682), color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 #taskbar button.active,
@@ -68,7 +65,7 @@ window#waybar.empty #window {
   background: linear-gradient(45deg, #59c2ff, #d2a6ff);
   opacity: 1;
   min-width: 40px;
-  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  transition: background-color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682), color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 #workspaces button:hover {
@@ -76,7 +73,7 @@ window#waybar.empty #window {
   color: #0f1419;
   background: linear-gradient(45deg, #59c2ff, #d2a6ff);
   opacity: 0.8;
-  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  transition: background-color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682), color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 @keyframes gradient_horizontal {
   0% {
@@ -205,7 +202,9 @@ tooltip label {
   padding: 2px 15px;
 }
 
-#network {
+#network,
+#custom-qs-network,
+#custom-qs-weather {
   color: #ff8f40;
   background: #0f1419;
   border-radius: 50px 50px;
@@ -257,14 +256,16 @@ tooltip label {
   background: linear-gradient(45deg, #95e6cb, #59c2ff, #d2a6ff);
 }
 
-#custom-weather {
+#custom-weather,
+#custom-qs-weather {
   color: #59c2ff;
   background: #0f1419;
   border-radius: 50px 50px;
   margin: 5px;
   padding: 2px 15px;
 }
-#custom-weather2 {
+#custom-weather2,
+#custom-qs-weather {
   color: #59c2ff;
   background: #0f1419;
   border-radius: 50px 50px;
@@ -366,4 +367,9 @@ tooltip label {
 /*-----Submap indicator (visible only while a submap is active)----*/
 #submap {
   margin-right: 8px;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network.disconnected {
+    color: red;
 }

@@ -63,8 +63,8 @@ Because many environment variables are read by applications at launch:
 -- Force Qt applications to use qt6ct / qt5ct theme config
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
--- Force Qt style override (e.g. kvantum, Fusion)
-hl.env("QT_STYLE_OVERRIDE", "kvantum")
+-- Do not set QT_STYLE_OVERRIDE globally: Qt Quick apps treat it as a QML
+-- module name and fail. Choose the style in qt6ct instead.
 
 -- Enable automatic screen scaling in Qt apps
 hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
@@ -116,9 +116,33 @@ hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
 hl.env("WEATHER_UNITS", "metric")
 ```
 
+### Example F: Waybar Font Family & Font Size Scaling
+
+```lua
+-- Override Waybar typography and scaling globally across all styles
+hl.env("WAYBAR_FONT", "JetBrainsMono Nerd Font")
+hl.env("WAYBAR_FONT_SIZE", "16")
+```
+
 ---
 
-## 4. Troubleshooting & Verification
+## 4. Managing Variables from the Control Center
+
+The Settings tab of the KoolDots Control Center (`SUPER + SHIFT + S`) has an **Environment** section that reads and writes this file for you.
+
+- Every variable in effect is listed: the values `lua/env.lua` ships are tagged `system`, and your own lines are tagged `user`.
+- A `system` row has no switch. `lua/env.lua` sets it on every start, so there is nothing of yours to switch off: type a new value and it is saved as an override in `user_env.lua`, after which the row gains its switch, its reset and its delete.
+- The switch is the line itself. Off writes `-- hl.env("NAME", "value")`, so the shipped value applies again, and the row shows what it falls back to.
+- `+ Add Variable` writes a new line, 🗑 removes one, and ↺ returns a variable to the value the dots ship.
+- `Apply` writes your entries into a managed block at the end of `user_env.lua`, checks the file with `luac`, keeps a backup and reloads Hyprland. Everything above the block, this file's examples included, is left alone.
+- `Edit user_env.lua` opens the file in your default editor, and `Revert File` restores the last backup.
+- `DOTS_VERSION` is read-only, and a value built from an expression, such as `KITTY_CONFIG_DIRECTORY`, is listed as it is written.
+
+Deleting the managed block by hand returns every variable in it to the shipped value, which is also the quickest way to start over.
+
+---
+
+## 5. Troubleshooting & Verification
 
 1. **Verify Loaded Variables**:
    In your terminal, check if an environment variable is exported in your session:

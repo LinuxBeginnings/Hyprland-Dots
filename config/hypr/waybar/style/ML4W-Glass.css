@@ -18,9 +18,6 @@ General
 
   /* Extra tweaks */
   min-height: 0;
-  /* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
-  /* NOTE: Waybar v14+ ignores % font-size values */
-  font-size: 99%;
   font-feature-settings: '"zero", "ss01", "ss02", "ss03", "ss04", "ss05", "cv31"';
   margin-top: 3px;
   padding-bottom: 2px;
@@ -140,7 +137,7 @@ label.module:hover {
   border-radius: 3px;
   padding: 0px 6px 0px 6px;
   margin: 0px 2px 0px 2px;
-  transition: all 0.3s ease-in-out;
+  transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
   border: 1px solid transparent;
   min-width: 26px;
 }
@@ -148,7 +145,7 @@ label.module:hover {
 #workspaces button.active {
   background: alpha(@primary, 0.2);
   border: 1px solid transparent;
-  transition: all 0.3s ease-in-out;
+  transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
   min-width: 30px;
   border-radius: 8px;
   box-shadow:
@@ -313,7 +310,9 @@ window#waybar.empty #window {
 #custom-weather.severe,
 #custom-weather.showyIcyDay,
 #custom-weather.snowyIcyNight,
-#custom-weather.sunnyDay {
+#custom-weather.sunnyDay,
+#custom-qs-network,
+#custom-qs-weather {
   background-color: transparent;
 }
 
@@ -344,4 +343,9 @@ window#waybar.empty #window {
 /*-----Submap indicator (visible only while a submap is active)----*/
 #submap {
   margin-right: 8px;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network.disconnected {
+    color: red;
 }

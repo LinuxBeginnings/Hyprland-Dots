@@ -1,0 +1,75 @@
+# /* ---- 💫 https://github.com/LinuxBeginnings 💫 ---- */
+# Default Luciole palette. Wallust rewrites this file and
+# ~/.config/luciole/colors.toml from config/hypr/wallust/templates/colors-luciole.toml
+# on every theme change. copy.sh seeds ~/.config/luciole/colors.toml with this
+# default when no real file exists yet.
+
+[colors]
+primary = "#7D4AB4"
+on_primary = "#010102"
+primary_container = "#5E3887"
+on_primary_container = "#010102"
+
+secondary = "#9A5BDD"
+on_secondary = "#010102"
+secondary_container = "#7344A6"
+on_secondary_container = "#010102"
+
+tertiary = "#F8EAFC"
+on_tertiary = "#010102"
+tertiary_container = "#BAB0BD"
+on_tertiary_container = "#010102"
+
+error = "#0B0711"
+on_error = "#010102"
+error_container = "#09050C"
+on_error_container = "#FDF8FE"
+
+surface = "#010102"
+surface_container_low = "#010102"
+surface_container = "#010102"
+surface_container_high = "#313131"
+surface_container_highest = "#313131"
+on_surface = "#FDF8FE"
+on_surface_variant = "#F3ECF5"
+
+outline_variant = "#313131"
+hover = "#7D4AB4"
+on_hover = "#010102"
+shadow = "#000000"
+scrim = "#000000"
+
+[dark]
+primary = "#7D4AB4"
+on_primary = "#010102"
+primary_container = "#5E3887"
+on_primary_container = "#010102"
+
+secondary = "#9A5BDD"
+on_secondary = "#010102"
+secondary_container = "#7344A6"
+on_secondary_container = "#010102"
+
+tertiary = "#F8EAFC"
+on_tertiary = "#010102"
+tertiary_container = "#BAB0BD"
+on_tertiary_container = "#010102"
+
+error = "#0B0711"
+on_error = "#010102"
+error_container = "#09050C"
+on_error_container = "#FDF8FE"
+
+surface = "#010102"
+surface_container_low = "#010102"
+surface_container = "#010102"
+surface_container_high = "#313131"
+surface_container_highest = "#313131"
+on_surface = "#FDF8FE"
+on_surface_variant = "#F3ECF5"
+
+outline_variant = "#313131"
+hover = "#7D4AB4"
+on_hover = "#010102"
+shadow = "#000000"
+scrim = "#000000"

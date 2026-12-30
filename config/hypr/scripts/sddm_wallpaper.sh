@@ -325,8 +325,13 @@ prepare_sddm_wallpaper() {
 # Parse arguments
 mode="effects" # default
 requested_monitor="${SDDM_TARGET_MONITOR:-${HYPRLOCK_TARGET_MONITOR:-}}"
-for arg in "$@"; do
-    case "$arg" in
+explicit_file=""
+force_rofi=0
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --rofi)
+            force_rofi=1
+            ;;
         --normal)
             mode="normal"
             ;;
@@ -334,17 +339,34 @@ for arg in "$@"; do
             mode="effects"
             ;;
         --monitor=*)
-            requested_monitor="${arg#--monitor=}"
+            requested_monitor="${1#--monitor=}"
+            ;;
+        --file=*)
+            explicit_file="${1#--file=}"
+            ;;
+        --file|-f)
+            shift
+            explicit_file="${1:-}"
             ;;
         --*)
             ;;
         *)
-            if [[ -z "$requested_monitor" ]]; then
-                requested_monitor="$arg"
+            if [[ -f "$1" && -z "$explicit_file" ]]; then
+                explicit_file="$1"
+            elif [[ -z "$requested_monitor" ]]; then
+                requested_monitor="$1"
             fi
             ;;
     esac
+    shift || true
 done
+
+# If no explicit file was passed and not forced to use rofi, prefer Quickshell carousel
+if [[ -z "$explicit_file" && "$force_rofi" -ne 1 ]]; then
+    if [[ -x "$SCRIPTSDIR/QsWallpaper.sh" ]] && "$SCRIPTSDIR/QsWallpaper.sh" select-sddm 2>/dev/null; then
+        exit 0
+    fi
+fi
 
 # Resolve SDDM themes directory (standard paths and NixOS path)
 sddm_themes_dir="/usr/share/sddm/themes"
@@ -372,7 +394,7 @@ if [[ ! -d "$wallDIR" ]]; then
     notify_err "Wallpaper directory not found ($wallDIR)."
     exit 1
 fi
-if ! command -v rofi >/dev/null 2>&1; then
+if [[ -z "$explicit_file" ]] && ! command -v rofi >/dev/null 2>&1; then
     notify_err "rofi not found."
     exit 1
 fi
@@ -505,32 +527,36 @@ menu() {
     done
 }
 
-rofi_cmd=(rofi -i -show -dmenu -mesg "$menu_message" -theme-str "$rofi_override")
-if [[ -f "$rofi_theme" ]]; then
-    rofi_cmd+=(-config "$rofi_theme")
-fi
-"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RofiFocusedWallpaperLink.sh" >/dev/null 2>&1 || true
-
-choice="$(menu | "${rofi_cmd[@]}")"
-choice="${choice#"${choice%%[![:space:]]*}"}"
-choice="${choice%"${choice##*[![:space:]]}"}"
-
-if [[ -z "$choice" ]]; then
-    exit 0
-fi
-
 selected_file=""
-if [[ "$choice" == "$random_label" ]]; then
-    selected_file="$random_wallpaper"
-elif [[ -n "$current_monitor_label" && "$choice" == "$current_monitor_label" ]]; then
-    selected_file="$current_monitor_path"
-elif [[ -n "$current_sddm_label" && "$choice" == "$current_sddm_label" ]]; then
-    selected_file="$current_sddm_path"
-elif [[ -f "$choice" ]]; then
-    selected_file="$choice"
+if [[ -n "$explicit_file" && -f "$explicit_file" ]]; then
+    selected_file="$explicit_file"
 else
-    choice_basename="$(basename "$choice" | sed 's/\(.*\)\.[^.]*$/\1/')"
-    selected_file="$(find -L "$wallDIR" -type f -iname "$choice_basename.*" -print -quit)"
+    rofi_cmd=(rofi -i -show -dmenu -mesg "$menu_message" -theme-str "$rofi_override")
+    if [[ -f "$rofi_theme" ]]; then
+        rofi_cmd+=(-config "$rofi_theme")
+    fi
+    "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RofiFocusedWallpaperLink.sh" >/dev/null 2>&1 || true
+
+    choice="$(menu | "${rofi_cmd[@]}")"
+    choice="${choice#"${choice%%[![:space:]]*}"}"
+    choice="${choice%"${choice##*[![:space:]]}"}"
+
+    if [[ -z "$choice" ]]; then
+        exit 0
+    fi
+
+    if [[ "$choice" == "$random_label" ]]; then
+        selected_file="$random_wallpaper"
+    elif [[ -n "$current_monitor_label" && "$choice" == "$current_monitor_label" ]]; then
+        selected_file="$current_monitor_path"
+    elif [[ -n "$current_sddm_label" && "$choice" == "$current_sddm_label" ]]; then
+        selected_file="$current_sddm_path"
+    elif [[ -f "$choice" ]]; then
+        selected_file="$choice"
+    else
+        choice_basename="$(basename "$choice" | sed 's/\(.*\)\.[^.]*$/\1/')"
+        selected_file="$(find -L "$wallDIR" -type f -iname "$choice_basename.*" -print -quit)"
+    fi
 fi
 
 if [[ -z "$selected_file" || ! -f "$selected_file" ]]; then

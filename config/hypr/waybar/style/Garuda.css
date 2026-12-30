@@ -49,7 +49,9 @@ window#waybar {
 #tray,
 #window,
 #custom-menu,
-#custom-power {
+#custom-power,
+#custom-qs-network,
+#custom-qs-weather {
     padding: 0 3px;
     border-bottom: 2px solid #d8dee9;
 }
@@ -153,4 +155,9 @@ window#waybar {
 #window {
     border-style: hidden;
     margin-top: 1px;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network.disconnected {
+    color: red;
 }

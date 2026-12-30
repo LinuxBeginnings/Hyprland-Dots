@@ -38,6 +38,198 @@ _configure_fastfetch_distro_config() {
   fi
 }
 
+# Fastfetch image logo -------------------------------------------------------
+# The shipped configs name images/default.png, so one stable file covers every
+# distro: the picture that matches this host is copied over it, and no config
+# has to be rewritten to change the logo. A derivative resolves to the base the
+# repo ships art for (Mint, Zorin and Pop!_OS to Ubuntu; EndeavourOS and CachyOS
+# to Arch), mirroring the DISTRO_ICONS map in KoolSettingsEngine.py.
+_fastfetch_image_stem() {
+  local id="${1:-}"
+  case "${id,,}" in
+  # Arch family
+  arch | archlinux | archarm | artix | endeavouros | manjaro | garuda | cachyos | \
+    arcolinux | blackarch | archcraft | rebornos | chimeraos | steamos)
+    echo arch
+    ;;
+  # Debian family
+  debian | kali | mx | antix | devuan | raspbian | raspberrypi | deepin | lmde | \
+    parrot | proxmox | pureos | trisquel)
+    echo debian
+    ;;
+  # Ubuntu family
+  ubuntu | linuxmint | mint | zorin | pop | pop-os | popos | elementary | neon | \
+    kubuntu | xubuntu | lubuntu | ubuntu-mate | ubuntustudio | budgie | peppermint | \
+    tuxedo | regolith | bodhi)
+    echo ubuntu
+    ;;
+  # Fedora / RHEL family
+  fedora | nobara | bazzite | ultramarine | rhel | redhat | centos | rocky | \
+    almalinux | alma | ol | qubes | amzn | azurelinux | scientific | eurolinux)
+    echo fedora
+    ;;
+  # Gentoo family
+  gentoo | funtoo | sabayon | calculate)
+    echo gentoo
+    ;;
+  nixos)
+    echo nixos
+    ;;
+  *) return 1 ;;
+  esac
+}
+
+# Print the `"logo"` object of a fastfetch config, braces included.
+_fastfetch_logo_block() {
+  local cfg="$1"
+  [ -f "$cfg" ] || return 0
+  awk '
+    !inlogo && /^[[:space:]]*"logo"[[:space:]]*:[[:space:]]*\{/ { inlogo = 1 }
+    inlogo {
+      print
+      depth += gsub(/\{/, "{") - gsub(/\}/, "}")
+      if (depth <= 0) exit
+    }
+  ' "$cfg"
+}
+
+# True when the installed config cannot show the distro image: the built-in
+# small logo is still enabled, or the image it names is gone. Only a path inside
+# our own images directory is repaired; a custom logo is left alone.
+_fastfetch_logo_needs_refresh() {
+  local cfg="$1" block source path
+  block="$(_fastfetch_logo_block "$cfg")"
+  [ -n "$block" ] || return 1
+
+  if printf '%s\n' "$block" | grep -qE '^[[:space:]]*"type"[[:space:]]*:[[:space:]]*"small"'; then
+    return 0
+  fi
+
+  source="$(printf '%s\n' "$block" | sed -nE 's/^[[:space:]]*"source"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p' | head -n1)"
+  [ -n "$source" ] || return 1
+
+  case "$source" in
+  */fastfetch/images/*)
+    path="${source/#\~/$HOME}"
+    path="${path//\$HOME/$HOME}"
+    [ -f "$path" ] || return 0
+    ;;
+  esac
+  return 1
+}
+
+# Replace the logo block with the shipped image logo, leaving every other line
+# of the config untouched. Only called for a config that cannot show the image.
+_fastfetch_rewrite_logo_block() {
+  local cfg="$1" tmp
+  tmp="$(mktemp)" || return 1
+  if awk '
+      !done && /^[[:space:]]*"logo"[[:space:]]*:[[:space:]]*\{/ {
+        ind = $0
+        sub(/[^[:space:]].*$/, "", ind)
+        inlogo = 1
+        done = 1
+        print ind "\"logo\": {"
+        print ind "  \"type\": \"kitty-direct\","
+        print ind "  \"source\": \"$HOME/.config/fastfetch/images/default.png\","
+        print ind "  // \"type\": \"small\","
+        print ind "  \"width\": 20,"
+        print ind "  \"height\": 10,"
+        print ind "  \"padding\": {"
+        print ind "    \"top\": 3,"
+        print ind "    \"left\": 1,"
+        print ind "  },"
+        print ind "},"
+      }
+      inlogo {
+        depth += gsub(/\{/, "{") - gsub(/\}/, "}")
+        if (depth <= 0) inlogo = 0
+        next
+      }
+      { print }
+    ' "$cfg" >"$tmp"; then
+    cat "$tmp" >"$cfg"
+    rm -f "$tmp"
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
+}
+
+# Repair an installed config that was left on one of the old per-distro image
+# names, or on the built-in small logo. The rest of the file is preserved.
+_fastfetch_ensure_image_logo() {
+  local cfg="${1:-${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc}"
+  local log="${2:-/dev/null}"
+
+  [ -f "$cfg" ] || return 0
+  _fastfetch_logo_needs_refresh "$cfg" || return 0
+  if _fastfetch_rewrite_logo_block "$cfg"; then
+    echo "${OK:-[OK]} - Repaired the fastfetch logo block in ${YELLOW:-}$cfg${RESET:-}" 2>&1 | tee -a "$log"
+  fi
+}
+
+# Point images/default.png at this distro's picture. Runs on install, upgrade
+# and express, so the logo matches the host whichever workflow was chosen.
+_set_fastfetch_distro_logo() {
+  local log="${1:-/dev/null}"
+  local base="${DOTFILES_DIR:-.}"
+  local src_dir="$base/config/fastfetch/images"
+  local ff_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"
+  local dst_dir="$ff_dir/images"
+  local fallback="linux-icon-box.png"
+  local os_release="${KOOLDOTS_OS_RELEASE:-/etc/os-release}"
+
+  [ -d "$src_dir" ] || return 0
+  [ -d "$ff_dir" ] || return 0
+  mkdir -p "$dst_dir"
+
+  # Refresh the installed image set first: an upgrade that kept an older
+  # fastfetch directory has to gain a newly added image before it is picked.
+  local img
+  for img in "$src_dir"/*.png "$src_dir"/*.jpeg "$src_dir"/*.jpg "$src_dir"/*.webp; do
+    [ -f "$img" ] || continue
+    cp -f "$img" "$dst_dir/" 2>&1 | tee -a "$log"
+  done
+
+  local id="" id_like="" stem="" word candidate ext file=""
+  if [ -f "$os_release" ]; then
+    id="$(sed -nE 's/^ID=//p' "$os_release" | tail -n1 | sed -E "s/^[\"']//; s/[\"']\$//")"
+    id_like="$(sed -nE 's/^ID_LIKE=//p' "$os_release" | tail -n1 | sed -E "s/^[\"']//; s/[\"']\$//")"
+  fi
+
+  stem="$(_fastfetch_image_stem "$id" || true)"
+  if [ -z "$stem" ]; then
+    for word in $id_like; do
+      stem="$(_fastfetch_image_stem "$word" || true)"
+      [ -n "$stem" ] && break
+    done
+  fi
+
+  # An exact ID image wins over the family, so new art only needs the file
+  # dropped in. The extension is probed because the Ubuntu image is a .jpeg.
+  for candidate in "$id" "$stem"; do
+    [ -n "$candidate" ] || continue
+    for ext in png jpeg jpg webp; do
+      if [ -f "$src_dir/$candidate.$ext" ]; then
+        file="$candidate.$ext"
+        break 2
+      fi
+    done
+  done
+
+  [ -n "$file" ] || file="$fallback"
+  if [ ! -f "$src_dir/$file" ]; then
+    echo "${WARN:-[WARN]} - Fastfetch logo image missing: $file" 2>&1 | tee -a "$log"
+    return 0
+  fi
+
+  cp -f "$src_dir/$file" "$dst_dir/default.png" 2>&1 | tee -a "$log"
+  echo "${OK:-[OK]} - Fastfetch logo image set to ${YELLOW:-}$file${RESET:-}" 2>&1 | tee -a "$log"
+
+  _fastfetch_ensure_image_logo "$ff_dir/config.jsonc" "$log"
+}
+
 copy_phase1() {
   local log="$1"
   local run_mode="${2:-${RUN_MODE:-}}"
@@ -84,6 +276,10 @@ copy_phase1() {
       fi
     fi
   done
+
+  # The fastfetch logo image follows the distro on install and on upgrade,
+  # including an express run that kept the existing fastfetch config.
+  _set_fastfetch_distro_logo "$log"
 
   # Handle ~/.config/rofi: backup existing and ensure an empty directory exists
   local rofi_dir="${XDG_CONFIG_HOME:-$HOME/.config}/rofi"
@@ -180,6 +376,14 @@ _restore_waybar_customizations() {
       fi
     fi
   done || true
+  if [ -d "$backup_dir/styles" ]; then
+    mkdir -p "$new_dir/styles"
+    for file in "$backup_dir/styles"/*; do
+      [ -e "$file" ] || continue
+      target_file="$new_dir/styles/$(basename "$file")"
+      [ ! -e "$target_file" ] && cp -r "$file" "$target_file"
+    done
+  fi
   BACKUP_FILEw="$backup_dir/UserModules"
   [ -f "$BACKUP_FILEw" ] && cp -f "$BACKUP_FILEw" "$new_dir/UserModules"
 
@@ -230,6 +434,100 @@ _waybar_dir_has_stale_paths() {
   return 1
 }
 
+# Repair legacy ~/.config/waybar/ path references in-place without deleting files
+_repair_waybar_stale_paths() {
+  local dir="$1"
+  local log="${2:-/dev/null}"
+  [ -d "$dir" ] || return 0
+
+  # Replace pre-migration path strings ($HOME/.config/waybar/ and ~/.config/waybar/)
+  while IFS= read -r -d '' f; do
+    [ -f "$f" ] || continue
+    sed -i 's#\$HOME/\.config/waybar/#$HOME/.config/hypr/waybar/#g; s#~/\.config/waybar/#~/.config/hypr/waybar/#g' "$f" 2>/dev/null || true
+  done < <(grep -r -l -Z '\.config/waybar/' "$dir" 2>/dev/null || true)
+
+  # Repair Wallust CSS imports in style/styles directories and top-level style.css
+  local css_dirs=()
+  [ -d "$dir/style" ] && css_dirs+=("$dir/style")
+  [ -d "$dir/styles" ] && css_dirs+=("$dir/styles")
+  if [ "${#css_dirs[@]}" -gt 0 ]; then
+    while IFS= read -r -d '' css; do
+      [ -f "$css" ] || continue
+      sed -i -E 's#(@import[[:space:]]*[\"'\''])\.\./\.\./\.config/waybar/wallust/colors-waybar\.css([\"'\''])#\1../../../.config/hypr/waybar/wallust/colors-waybar.css\2#g; s#\.config/waybar/#.config/hypr/waybar/#g' "$css" 2>/dev/null || true
+    done < <(grep -r -l -Z '\.config/waybar/' "${css_dirs[@]}" 2>/dev/null || true)
+  fi
+  if [ -f "$dir/style.css" ] && [ ! -L "$dir/style.css" ]; then
+    sed -i -E 's#(@import[[:space:]]*[\"'\''])\.\./\.\./\.config/waybar/wallust/colors-waybar\.css([\"'\''])#\1../../../.config/hypr/waybar/wallust/colors-waybar.css\2#g; s#\.config/waybar/#.config/hypr/waybar/#g' "$dir/style.css" 2>/dev/null || true
+  fi
+}
+
+# Ensure config and style.css exist and are valid symlinks; if broken or missing, point to defaults
+_ensure_waybar_symlinks() {
+  local dir="$1"
+  local log="${2:-/dev/null}"
+
+  # Fix config symlink if pointing to legacy path or broken
+  if [ -L "$dir/config" ]; then
+    local tgt
+    tgt="$(readlink "$dir/config" 2>/dev/null || true)"
+    if [[ "$tgt" == *".config/waybar"* ]] || [ ! -e "$dir/config" ]; then
+      local base_name
+      base_name="$(basename "$tgt" 2>/dev/null || true)"
+      case "$base_name" in
+        "[TOP] Default"|"[TOP] Default Laptop"|"[TOP] Default (old v"*)
+          base_name="${base_name//\[TOP\] /TOP-}"
+          base_name="${base_name// Laptop/-Laptop}"
+          base_name="${base_name// (old v/-old-v}"
+          base_name="${base_name//)/}"
+          ;;
+        "[BOT] Default"|"[BOT] Default Laptop")
+          base_name="${base_name//\[BOT\] /BOT-}"
+          base_name="${base_name// Laptop/-Laptop}"
+          ;;
+      esac
+      rm -f "$dir/config"
+      if [ -n "$base_name" ] && [ -f "$dir/configs/$base_name" ]; then
+        ln -sf "$dir/configs/$base_name" "$dir/config"
+      fi
+    fi
+  fi
+
+  if [ ! -e "$dir/config" ]; then
+    local chassis
+    chassis="$(detect_waybar_config 2>/dev/null || echo "desktop")"
+    local d_cfg="$dir/configs/TOP-Default"
+    [ "$chassis" = "laptop" ] && d_cfg="$dir/configs/TOP-Default-Laptop"
+    if [ -f "$d_cfg" ]; then
+      rm -f "$dir/config"
+      ln -sf "$d_cfg" "$dir/config"
+      echo -e "${OK:-[OK]} - Initialized default waybar config link." 2>&1 | tee -a "$log"
+    fi
+  fi
+
+  # Fix style.css symlink if pointing to legacy path or broken
+  if [ -L "$dir/style.css" ]; then
+    local tgt
+    tgt="$(readlink "$dir/style.css" 2>/dev/null || true)"
+    if [[ "$tgt" == *".config/waybar"* ]] || [ ! -e "$dir/style.css" ]; then
+      local base_name
+      base_name="$(basename "$tgt" 2>/dev/null || true)"
+      rm -f "$dir/style.css"
+      if [ -n "$base_name" ] && [ -f "$dir/style/$base_name" ]; then
+        ln -sf "$dir/style/$base_name" "$dir/style.css"
+      fi
+    fi
+  fi
+
+  if [ ! -e "$dir/style.css" ]; then
+    local d_stl="$dir/style/Extra-Prismatic-Glow.css"
+    if [ -f "$d_stl" ]; then
+      rm -f "$dir/style.css"
+      ln -sf "$d_stl" "$dir/style.css"
+      echo -e "${OK:-[OK]} - Initialized default waybar style link." 2>&1 | tee -a "$log"
+    fi
+  fi
+}
+
 # Sync repo-managed Waybar files into an already-installed waybar directory
 # without clobbering user-created files. Files shipped by the repo (Modules,
 # Modules*, configs/, style/) are refreshed, but anything that only exists in
@@ -251,6 +549,53 @@ _rsync_waybar_system_files() {
     --exclude='/config' \
     --exclude='/style.css' \
     "$source_dir/" "$target_dir/" >>"$log" 2>&1
+}
+
+# Sync repo-managed Waybar files into an installed waybar directory
+# using rsync without deleting user-created content. Repo files
+# (Modules*, configs/, style/) are merged/updated in place.
+# User-owned files (UserModules, config, style.css) and generated
+# runtime files (wallust/) are preserved so user layouts, styles,
+# and custom modules are never wiped or reset.
+sync_waybar_config() {
+  local log="${1:-/dev/null}"
+  local base="${DOTFILES_DIR:-.}"
+  local src_dir="$base/config/hypr/waybar"
+  local dest_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/waybar"
+
+  [ -d "$src_dir" ] || return 1
+  mkdir -p "$dest_dir"
+
+  # Non-destructive safety copy so nothing is ever unrecoverable
+  local BACKUP_DIR
+  BACKUP_DIR=$(get_backup_dirname)
+  if [ -n "$(ls -A "$dest_dir" 2>/dev/null)" ] && [ ! -d "${dest_dir}-backup-$BACKUP_DIR" ]; then
+    cp -r "$dest_dir" "${dest_dir}-backup-$BACKUP_DIR" 2>&1 | tee -a "$log"
+    echo -e "${NOTE:-[NOTE]} - Backed up waybar to ${dest_dir}-backup-$BACKUP_DIR." 2>&1 | tee -a "$log"
+  fi
+
+  if _rsync_waybar_system_files "$dest_dir" "$src_dir" "$log"; then
+    echo -e "${OK:-[OK]} - Merged ${YELLOW:-}waybar${RESET:-} files (user configs and styles preserved)." 2>&1 | tee -a "$log"
+  else
+    echo -e "${ERROR:-[ERROR]} - Failed to sync ${YELLOW:-}waybar${RESET:-} config." 2>&1 | tee -a "$log"
+    return 1
+  fi
+
+  # Install UserModules template only if missing
+  if [ ! -f "$dest_dir/UserModules" ] && [ -f "$src_dir/UserModules" ]; then
+    cp -f "$src_dir/UserModules" "$dest_dir/UserModules" 2>&1 | tee -a "$log"
+  fi
+
+  # Repair legacy paths in place if detected
+  if _waybar_dir_has_stale_paths "$dest_dir"; then
+    echo -e "${NOTE:-[NOTE]} - Repairing legacy path references in ${YELLOW:-}$dest_dir${RESET:-} in-place..." 2>&1 | tee -a "$log"
+    _repair_waybar_stale_paths "$dest_dir" "$log"
+  fi
+
+  # Ensure default config and style.css exist and are valid symlinks
+  _ensure_waybar_symlinks "$dest_dir" "$log"
+
+  return 0
 }
 
 copy_waybar() {
@@ -275,54 +620,38 @@ copy_waybar() {
     BACKUP_DIR=$(get_backup_dirname)
     cp -r "$OLD_DIRPATHw" "$OLD_DIRPATHw-backup-$BACKUP_DIR" 2>&1 | tee -a "$log"
     echo -e "${NOTE:-[NOTE]} - Backed up $DIRW to $OLD_DIRPATHw-backup-$BACKUP_DIR." 2>&1 | tee -a "$log"
-    rm -rf "$OLD_DIRPATHw"
     cp -r "$base/config/hypr/$DIRW" "$DIRPATHw" 2>&1 | tee -a "$log"
     _restore_waybar_customizations "$DIRPATHw" "$OLD_DIRPATHw-backup-$BACKUP_DIR"
+    _repair_waybar_stale_paths "$DIRPATHw" "$log"
+    rm -rf "$OLD_DIRPATHw"
     echo -e "${OK:-[OK]} - Migrated ${YELLOW:-}$DIRW${RESET:-} config to ${YELLOW:-}$DIRPATHw${RESET:-}." 2>&1 | tee -a "$log"
     return 0
   fi
 
   if [ -d "$DIRPATHw" ]; then
-    # Stale check runs first and bypasses both the express "keep existing"
-    # shortcut and the interactive y/n prompt below: a directory with broken
-    # path references (e.g. left behind by an earlier/interrupted copy of
-    # this dotfiles version) is not something either mode should preserve.
+    # If broken legacy path references are present, repair in place via rsync merge
     if _waybar_dir_has_stale_paths "$DIRPATHw"; then
-      echo -e "${WARN:-[WARN]} - ${YELLOW:-}$DIRPATHw${RESET:-} still contains pre-migration path references (\$HOME/.config/waybar/...) from an earlier/interrupted copy; module includes and CSS imports are broken as a result. Repairing automatically." 2>&1 | tee -a "$log"
-      BACKUP_DIR=$(get_backup_dirname)
-      cp -r "$DIRPATHw" "$DIRPATHw-backup-$BACKUP_DIR" 2>&1 | tee -a "$log"
-      echo -e "${NOTE:-[NOTE]} - Backed up $DIRW to $DIRPATHw-backup-$BACKUP_DIR." 2>&1 | tee -a "$log"
-      rm -rf "$DIRPATHw" && cp -r "$base/config/hypr/$DIRW" "$DIRPATHw" 2>&1 | tee -a "$log"
-      _restore_waybar_customizations "$DIRPATHw" "$DIRPATHw-backup-$BACKUP_DIR"
-      echo -e "${OK:-[OK]} - Repaired stale ${YELLOW:-}$DIRW${RESET:-} config at ${YELLOW:-}$DIRPATHw${RESET:-} (runs regardless of express/upgrade mode since the old content was broken, not a preference)." 2>&1 | tee -a "$log"
+      echo -e "${WARN:-[WARN]} - ${YELLOW:-}$DIRPATHw${RESET:-} contains pre-migration path references (\$HOME/.config/waybar/...); merging updates and repairing in-place." 2>&1 | tee -a "$log"
+      sync_waybar_config "$log"
       return 0
     fi
 
     if [ "$run_mode" = "express" ]; then
-      # Express keeps the user's layout/style choice, but still refreshes the
-      # repo-managed Waybar files so dotfiles updates (e.g. new modules) apply.
-      echo -e "${NOTE:-[NOTE]} - Express mode: syncing system ${YELLOW:-}$DIRW${RESET:-} files (user-created files preserved)." 2>&1 | tee -a "$log"
-      if _rsync_waybar_system_files "$DIRPATHw" "$base/config/hypr/$DIRW" "$log"; then
-        echo -e "${OK:-[OK]} - Synced system ${YELLOW:-}$DIRW${RESET:-} files into ${YELLOW:-}$DIRPATHw${RESET:-}." 2>&1 | tee -a "$log"
-      else
-        echo -e "${WARN:-[WARN]} - ${YELLOW:-}$DIRW${RESET:-} system sync skipped (missing source or target)." 2>&1 | tee -a "$log"
-      fi
+      echo -e "${NOTE:-[NOTE]} - Express mode: merging ${YELLOW:-}$DIRW${RESET:-} files via rsync (user configs and styles preserved)." 2>&1 | tee -a "$log"
+      sync_waybar_config "$log"
       return 0
     fi
+
     while true; do
-      echo -n "${CAT:-[ACTION]} Do you want to replace ${YELLOW:-}$DIRW${RESET:-} config? (y/n): "
+      echo -n "${CAT:-[ACTION]} Do you want to update ${YELLOW:-}$DIRW${RESET:-} config? (y/n): "
       read DIR1_CHOICE
       case "$DIR1_CHOICE" in
       [Yy]*)
-        BACKUP_DIR=$(get_backup_dirname)
-        cp -r "$DIRPATHw" "$DIRPATHw-backup-$BACKUP_DIR" 2>&1 | tee -a "$log"
-        echo -e "${NOTE:-[NOTE]} - Backed up $DIRW to $DIRPATHw-backup-$BACKUP_DIR." 2>&1 | tee -a "$log"
-        rm -rf "$DIRPATHw" && cp -r "$base/config/hypr/$DIRW" "$DIRPATHw" 2>&1 | tee -a "$log"
-        _restore_waybar_customizations "$DIRPATHw" "$DIRPATHw-backup-$BACKUP_DIR"
+        sync_waybar_config "$log"
         break
         ;;
       [Nn]*)
-        echo -e "${NOTE:-[NOTE]} - Skipping ${YELLOW:-}$DIRW${RESET:-} config replacement." 2>&1 | tee -a "$log"
+        echo -e "${NOTE:-[NOTE]} - Skipping ${YELLOW:-}$DIRW${RESET:-} config update." 2>&1 | tee -a "$log"
         break
         ;;
       *) echo -e "${WARN:-[WARN]} - Invalid choice. Please enter Y or N." ;;
@@ -330,6 +659,7 @@ copy_waybar() {
     done
   else
     cp -r "$base/config/hypr/$DIRW" "$DIRPATHw" 2>&1 | tee -a "$log"
+    _ensure_waybar_symlinks "$DIRPATHw" "$log"
     echo -e "${OK:-[OK]} - Copy completed for ${YELLOW:-}$DIRW${RESET:-}" 2>&1 | tee -a "$log"
   fi
 }
@@ -360,7 +690,11 @@ copy_phase2() {
       mv "$DIRPATH" "$DIRPATH-backup-$BACKUP_DIR" 2>&1 | tee -a "$log"
     fi
     if [ -d "$base/config/$DIR_NAME" ]; then
-      cp -r "$base/config/$DIR_NAME/" "${XDG_CONFIG_HOME:-$HOME/.config}/$DIR_NAME" 2>&1 | tee -a "$log"
+      if [ "$DIR_NAME" = "hypr" ]; then
+        rsync -a --exclude='/waybar' "$base/config/$DIR_NAME/" "${XDG_CONFIG_HOME:-$HOME/.config}/$DIR_NAME/" 2>&1 | tee -a "$log"
+      else
+        cp -r "$base/config/$DIR_NAME/" "${XDG_CONFIG_HOME:-$HOME/.config}/$DIR_NAME" 2>&1 | tee -a "$log"
+      fi
       if [ "$DIR_NAME" = "gtk-3.0" ] && [ -n "$BACKUP_DIR" ] && [ -f "$DIRPATH-backup-$BACKUP_DIR/settings.ini" ]; then
         cp -n "$DIRPATH-backup-$BACKUP_DIR/settings.ini" "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null || true
       fi
@@ -456,9 +790,9 @@ sync_quickshell_config() {
     fi
   done
 
-  # Ensure overview and qs-hyprview subdirectories exist if missing.
+  # Ensure bundled quickshell subdirectories exist if missing.
   local sub
-  for sub in overview qs-hyprview; do
+  for sub in overview qs-hyprview network-widget keybinds wallpaper weather waybar-font control-center calculator wlogout-theme; do
     if [ ! -d "$dest_dir/$sub" ] && [ -d "$src_dir/$sub" ]; then
       echo "${INFO:-[INFO]} - Copying quickshell $sub config..." 2>&1 | tee -a "$log"
       cp -r "$src_dir/$sub" "$dest_dir/" 2>&1 | tee -a "$log"
@@ -500,7 +834,7 @@ enable_fresh_install_lua_config() {
     return 0
   fi
 
-  echo "${WARN:-[WARN]} - Fresh install: no hyprland.lua template found; left Hyprlang entrypoint as-is." 2>&1 | tee -a "$log"
+  echo "${WARN:-[WARN]} - Fresh install: no hyprland.lua template found; Hyprlang (.conf) is no longer supported, so the config will not load until one exists." 2>&1 | tee -a "$log"
   return 1
 }
 
@@ -527,13 +861,13 @@ migrate_hypr_to_lua_if_needed() {
     return 1
   fi
 
-  echo "${INFO:-[INFO]} - Migrating Hyprlang configuration to LUA via migrate-hypr-to-lua.sh..." 2>&1 | tee -a "$log"
+  echo "${INFO:-[INFO]} - Migrating Hyprlang (.conf) configuration to LUA (.lua) via migrate-hypr-to-lua.sh..." 2>&1 | tee -a "$log"
   if "$migrate_script" --yes 2>&1 | tee -a "$log"; then
     echo "${OK:-[OK]} - Hyprland configuration migrated to LUA." 2>&1 | tee -a "$log"
     return 0
   fi
 
-  echo "${ERROR:-[ERROR]} - LUA migration failed. Hyprlang config may still be active." 2>&1 | tee -a "$log"
+  echo "${ERROR:-[ERROR]} - LUA migration failed. Hyprlang (.conf) is no longer supported, so the config may not load." 2>&1 | tee -a "$log"
   if [ -f "$hypr_dir/hyprland.lua.disable" ] && [ ! -f "$hypr_dir/hyprland.lua" ]; then
     echo "${NOTE:-[NOTE]} - Lua entrypoint remains disabled at $hypr_dir/hyprland.lua.disable" 2>&1 | tee -a "$log"
   fi

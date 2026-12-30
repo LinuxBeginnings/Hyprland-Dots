@@ -15,7 +15,8 @@ is active rather than what this file says.
   - Group active cycle (`changegroupactive f/b`) and workspace cycle (`workspace e+1/e-1`)
 
 ## Launcher / App Shortcuts
-- `SUPER + D` — App launcher (Rofi drun, filebrowser, run, window)
+- `SUPER + D` — App launcher (Rofi drun)
+- `SUPER + SHIFT + D` — Hyprlauncher menu (Wallust theme, most-used sort, Rofi fallback)
 - `SUPER + Return` — Terminal (`LaunchTerminal.sh '$term'`)
 - `SUPER + SHIFT + Return` — Dropdown terminal (`Dropterminal.sh kitty`)
 - `SUPER + E` — File manager (`LaunchFileManager.sh '$files' '$term'`)
@@ -24,7 +25,7 @@ is active rather than what this file says.
 - `SUPER + S` — Web search (`RofiSearch.sh`)
 - `SUPER + CTRL + S` — Window switcher (`rofi -show window`)
 - `SUPER + ALT + E` — Emoji menu (`RofiEmoji.sh`)
-- `SUPER + ALT + C` — Calculator (`RofiCalc.sh`)
+- `SUPER + ALT + C` — Calculator (`QsCalculator.sh toggle`, Quickshell applet)
 - `SUPER + SHIFT + M` — Online music & stations (`RofiBeats.sh`)
 - `SUPER + H` — Help / cheat sheet (`KeyHints.sh`)
 - `SUPER + SHIFT + K` — Search keybinds menu (`KeyBinds.sh`, active binds)
@@ -32,26 +33,28 @@ is active rather than what this file says.
 ## Appearance / Theme / Wallpaper / Zoom
 - `SUPER + T` — Global theme switcher using Wallust (`ThemeChanger.sh`)
 - `SUPER + CTRL + R` — Rofi theme selector (`RofiThemeSelector.sh`)
-- `SUPER + CTRL + SHIFT + R` — Modified Rofi theme selector (`RofiThemeSelector-modified.sh`)
 - `SUPER + CTRL + K` — Kitty theme selector (`Kitty_themes.sh`)
 - `SUPER + CTRL + G` — Ghostty theme selector (`Ghostty_themes.sh`)
 - `SUPER + CTRL + W` — Wlogout theme preset selector (`RofiWlogoutTheme.sh`)
 - `SUPER + CTRL + SHIFT + W` — Wlogout background & Wallust theme selector (`RofiWlogoutWallust.sh`)
 - `SUPER + SHIFT + O` — Change Oh-My-Zsh theme (`ZshChangeTheme.sh`)
 - `SUPER + SHIFT + A` — Animations menu (`Animations.sh`)
-- `SUPER + W` — Select wallpaper (`WallpaperSelect.sh`)
+- `SUPER + W` — Select wallpaper (Quickshell carousel, `WallpaperSelect.sh` fallback)
 - `SUPER + SHIFT + W` — Wallpaper effects (`WallpaperEffects.sh`)
+- `CTRL + SHIFT + W` — Legacy wallpaper menu (`WallpaperSelect.sh`)
 - `CTRL + ALT + W` — Random wallpaper (`WallpaperRandom.sh`)
 - `SUPER + CTRL + O` — Toggle active window opacity (`setprop active opaque toggle`)
 - `SUPER + ALT + O` — Toggle blur (`ChangeBlur.sh`)
-- `SUPER + SHIFT + B` — Set static rainbow border (`RainbowBorders-low-cpu.sh --run-once`)
+- `SUPER + ALT + SHIFT + O` — Cycle blur variant, Hyprland 0.57+ (`ChangeBlur.sh --variant-next`)
+- `SUPER + SHIFT + B` — Rainbow Borders mode menu (`Kool_Quick_Settings.sh --rainbow-borders`)
 - `SUPER + ALT + mouse_down` — Zoom in (`cursor:zoom_factor * 2.0`)
 - `SUPER + ALT + mouse_up` — Zoom out (`cursor:zoom_factor / 2.0`)
 
 ## Panels / Menus / Bar
 - `SUPER + A` — Desktop overview (`OverviewToggle.sh`)
-- `SUPER + CTRL + A` — Ags overview (`ags -t 'overview'`)
-- `SUPER + SHIFT + E` — Quick settings menu (`Kool_Quick_Settings.sh`)
+- `SUPER + SHIFT + E` — KoolDots Control Center (`KoolControlCenter.sh`)
+- `SUPER + ALT + E` — Quick settings menu (`Kool_Quick_Settings.sh`)
+- `SUPER + CTRL + E` — Emoji menu (`RofiEmoji.sh`)
 - `SUPER + SHIFT + N` — Notification panel (`swaync-client -t -sw`)
 - `CTRL + ALT + D` — Toggle dock (`Dock.sh`)
 - `SUPER + CTRL + ALT + B` — Toggle Waybar on/off (`pkill -SIGUSR1 waybar`)
@@ -201,4 +204,4 @@ Source: `config/hypr/UserConfigs/user_keybinds.lua`, not the system file
 
 ## Keyboard Layout Switching
 - `ALT + SHIFT` (`ALT + Shift_L / Shift_R`) — Switch keyboard layout globally (`KeyboardLayout.sh switch`)
-- `SHIFT + ALT` (`SHIFT + Alt_L / Alt_R`) — Switch keyboard layout per-window (`Tak0-Per-Window-Switch.sh`)
+- `SHIFT + ALT` (`SHIFT + Alt_L / Alt_R`) — Switch keyboard layout per-window (`Tak0-Per-Window-Switch.sh`). Each window keeps its own layout, and new windows open in the layout you use most in that app (`Tak0-Layout-Tracker.py`; `Tak0-Layout-Tracker.py stats` shows the numbers)

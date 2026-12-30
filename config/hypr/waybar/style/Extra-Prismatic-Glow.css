@@ -5,15 +5,10 @@
     font-family: "JetBrainsMono Nerd Font";
     font-weight: bold;
 	min-height: 0;  
-    /* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
-    /* NOTE: Waybar v14+ ignores % font-size values */
-    font-size: 99%;
     font-feature-settings: '"zero", "ss01", "ss02", "ss03", "ss04", "ss05", "cv31"';
     
     border: none;
     border-radius: 10px;
-    /* NOTE: Waybar v14+ ignores % font-size values */
-    font-size: 99%;
     min-height: 20px;
     margin: 0px;
 }
@@ -83,7 +78,7 @@ tooltip label {
     background: transparent;
     font-weight: bolder;
     box-shadow: inset 0 -3px transparent;
-    transition: all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
+    transition: background-color 0.25s cubic-bezier(0.165, 0.84, 0.44, 1), color 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
     padding: 2px 5px;
 }
 
@@ -192,6 +187,8 @@ window#waybar.empty {
 #custom-tty,
 #custom-updater,
 #custom-hyprpicker,
+#custom-qs-network,
+#custom-qs-weather,
 #custom-weather,
 #custom-weather2,
 #custom-weather.clearNight,
@@ -213,6 +210,7 @@ window#waybar.empty {
 }
 
 #network.disconnected,
+#custom-qs-network.disconnected,
 #pulseaudio.muted {
     color: red;
 }

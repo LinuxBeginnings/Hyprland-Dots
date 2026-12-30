@@ -47,7 +47,7 @@ button {
 border: none;
 border-radius: 0;
 padding: 0 5px;
-transition: all 0.2s ease;
+transition: background-color 0.2s ease;
 }
 
 #workspaces {
@@ -64,7 +64,7 @@ color: @fg-alt;
 border-radius: 6px;
 margin: 0 2px;
 padding: 0 8px;
-transition: all 0.2s ease;
+transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 #workspaces button:hover {
@@ -334,7 +334,8 @@ margin: 5px;
 font-size: 20px;
 }
 
-#custom-weather2 {
+#custom-weather2,
+#custom-qs-weather {
 background-color: @bg-dark;
 color: @accent-blue;
 padding: 0 12px;
@@ -355,4 +356,18 @@ margin-left: 0;
 
 .modules-right > widget\:last-child > #workspaces {
 margin-right: 0;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network,
+#custom-qs-weather {
+background-color: @bg-dark;
+color: @accent-blue;
+padding: 0 12px;
+border-radius: 10px;
+margin: 5px;
+}
+
+#custom-qs-network.disconnected {
+    color: red;
 }

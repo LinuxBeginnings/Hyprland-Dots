@@ -43,7 +43,7 @@ local startup_commands = {
   "dbus-update-activation-environment --systemd WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP WEATHER_UNITS KITTY_CONFIG_DIRECTORY",
   "systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP WEATHER_UNITS KITTY_CONFIG_DIRECTORY",
   scriptsDir .. "/Polkit.sh",
-  "nm-applet",
+  -- "nm-applet",
   -- nm-tray now optional for ubuntu
   -- "nm-tray",
   "systemctl --user start swaync.service || swaync",
@@ -64,6 +64,8 @@ local startup_commands = {
   -- LuaConfigWatch.sh watches the loaded directories and pokes the entrypoint.
   scriptsDir .. "/LuaConfigWatch.sh",
   scriptsDir .. "/Hyprsunset.sh init",
+  -- Warm the hyprlauncher daemon so the first open is instant.
+  scriptsDir .. "/HyprLauncher.sh --daemon",
   -- NOTE: Dropterminal is currently certified only with kitty. Not all terminals behave correctly as a dropdown.
   scriptsDir .. "/Dropterminal.sh --startup kitty",
   -- Clipboard history: one supervised watcher handles every offered type
@@ -74,6 +76,12 @@ local startup_commands = {
   -- general:col.active_border, so this entry only matters for a login where no
   -- wallpaper resolves and the wallpaper pass never runs.
   scriptsDir .. "/RainbowBordersStartup.sh",
+  -- Re-apply that mode after a config reload. The config never sets
+  -- general:col.active_border (lua/decorations.lua is a template and is
+  -- deliberately not loaded), so a reload reset the border to the default and
+  -- the mode was lost until the next wallpaper change. Started
+  -- unconditionally: a mode can be selected from Quick Settings at any point.
+  scriptsDir .. "/RainbowBordersReloadWatch.sh",
 }
 
 local function run_startup_commands()

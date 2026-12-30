@@ -275,7 +275,6 @@
 
 		"class<polkit-gnome-authentication-agent-1>": "󰒃 ",
 		"class<hyprpolkitagent>": "󰒃 ",
-		"class<com.github.hyprmod>": " ",
 		"class<nwg-look>": " ",
 		"class<vswaybar-studio>": "󰛼 ",
 		"class<nwg-displays>": " ",
@@ -284,7 +283,7 @@
 		"class<io.missioncenter.MissionCenter>": " ",
 		"title<.*Mission Center.*>": " ",
 		"class<steam>": " ",
-		"class<thunar|nemo|org.gnome.Nautilus>": "󰝰 ",	
+		"class<thunar|nemo|org.gnome.Nautilus|dev\\.noctalia\\.luciole>": "󰝰 ",	
 		"class<Gparted>":"",
 		"class<timeshift-gtk>":"󰁯",
 		"class<btrfs-assistant>":"󰁯",

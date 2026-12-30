@@ -1,0 +1,17 @@
+# Optional user service for AutoRotate.py (screen, touch and pen follow the device on convertibles and tablets).
+# Copied by copy.sh but only enabled on a Lenovo Yoga, when you answer yes to the auto-rotation question, or with
+# --autorotate. The script itself also needs ~/.config/autorotate/enabled, which copy.sh creates together with the enabling.
+[Unit]
+Description=Rotate the screen, touch and pen with the device (convertibles and tablets)
+After=graphical-session.target
+
+[Service]
+Type=simple
+# the service does not inherit Hyprland's environment: the script finds the running instance itself and waits for it to appear
+Environment=AUTOROTATE_WAIT=60
+ExecStart=/usr/bin/env python3 %E/hypr/scripts/AutoRotate.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

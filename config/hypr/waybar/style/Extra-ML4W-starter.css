@@ -21,9 +21,6 @@
     border: none;
     border-radius: 4px;
     font-weight: bold;
-	/* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
-	/* NOTE: Waybar v14+ ignores % font-size values */
-	font-size: 99%;
 	font-feature-settings: '"zero", "ss01", "ss02", "ss03", "ss04", "ss05", "cv31"';
 }
 
@@ -59,7 +56,7 @@ window#waybar {
     border-radius: 12px;
     border: 0px;
     color: @textcolor3;
-    transition: all 0.3s ease-in-out;
+    transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
 }
 
 #taskbar button.active,
@@ -68,7 +65,7 @@ window#waybar {
     background: @workspacesbackground2;
     border-radius: 8px;
     min-width: 40px;
-    transition: all 0.3s ease-in-out;
+    transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
 }
 
 #workspaces button:hover {
@@ -134,7 +131,9 @@ window#waybar.empty #window {
 #network,
 #pulseaudio,
 #battery,
-#clock {
+#clock,
+#custom-qs-network,
+#custom-qs-weather {
     margin-right: 20px;
     font-weight: bold;
     color: @iconcolor;
@@ -201,7 +200,9 @@ window#waybar.empty #window {
 #custom-weather.severe,
 #custom-weather.showyIcyDay,
 #custom-weather.snowyIcyNight,
-#custom-weather.sunnyDay {
+#custom-weather.sunnyDay,
+#custom-qs-network,
+#custom-qs-weather {
   padding-right: 6px;
   padding-left: 6px;
     color: @iconcolor;
@@ -271,7 +272,9 @@ window#waybar.empty #window {
  * Network
  * ----------------------------------------------------- */
 
-#network {
+#network,
+#custom-qs-network,
+#custom-qs-weather {
     background-color: @backgroundlight;
     color: @textcolor2;
     border-radius: 15px;
@@ -402,4 +405,9 @@ label:focus {
 /*-----Submap indicator (visible only while a submap is active)----*/
 #submap {
   margin-right: 8px;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network.disconnected {
+    color: red;
 }

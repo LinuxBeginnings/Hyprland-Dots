@@ -79,6 +79,31 @@
 	"tooltip-format": "Left Click: Quick Tips\nRight Click: Keybinds",
 },
 
+// Quickshell network & bluetooth widget (quickshell/network-widget)
+"custom/qs-network": {
+	"exec": "$HOME/.config/hypr/scripts/QsNetworkPanel.sh status",
+	// Short, so the icon and tooltip follow link changes on their own.
+	// `status` reads the device records only, so a 1s interval stays cheap;
+	// the container and tailnet probes are in `snapshot`, for the panel.
+	"interval": 1,
+	"return-type": "json",
+	"format": "{}",
+	"tooltip": true,
+	"on-click": "$HOME/.config/hypr/scripts/QsNetworkPanel.sh toggle",
+	"on-click-right": "$HOME/.config/hypr/scripts/WaybarScripts.sh --nmtui",
+},
+
+// Quickshell weather widget (quickshell/weather)
+"custom/qs-weather": {
+	"exec": "$HOME/.config/hypr/scripts/QsWeather.sh status",
+	"interval": 900,
+	"return-type": "json",
+	"format": "{}",
+	"tooltip": true,
+	"on-click": "$HOME/.config/hypr/scripts/QsWeather.sh toggle",
+	"on-click-right": "$HOME/.config/hypr/scripts/QsWeather.sh refresh",
+},
+
 // External monitor brightness (ddcutil)
 "custom/brightness_external": {
 	"format": "{}",
@@ -93,8 +118,9 @@
 "custom/dot_update": {
 	"format": " 󰁈 ",
 	"on-click": "$HOME/.config/hypr/scripts/KooLsDotsUpdate.sh",
+	"on-click-right": "$HOME/.config/hypr/scripts/KooLsDotsUpdate.sh --upgrade",
 	"tooltip": true,
-	"tooltip-format": "Check KooL Dots update\nIf available",
+	"tooltip-format": "Left Click: Check KooL Dots update\nRight Click: Download &amp; upgrade (installer + dots)",
 },
 
 // Hypridle inhibitor
@@ -157,6 +183,22 @@
 	"on-click": "$HOME/.config/hypr/scripts/Hyprsunset.sh toggle",
 	"tooltip": true,
 	"tooltip-format": "Night light toggle",
+	"escape": false
+},
+
+// Screen auto-rotation (convertibles). Hidden until the opt-in exists, so the
+// icon only appears on machines that run autorotate.service.
+"custom/autorotate": {
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/scripts/AutoRotateToggle.sh status",
+	"exec-if": "test -f $HOME/.config/autorotate/enabled",
+	// AutoRotateToggle.sh pushes RTMIN+10 when the state changes.
+	"signal": 10,
+	"interval": 60,
+	"format": "{text}",
+	"hide-empty-text": true,
+	"on-click": "$HOME/.config/hypr/scripts/AutoRotateToggle.sh toggle",
+	"tooltip": true,
 	"escape": false
 },
 

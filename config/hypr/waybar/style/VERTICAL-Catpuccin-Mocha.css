@@ -6,9 +6,6 @@
   font-family: "JetBrainsMono Nerd Font";
   font-weight: bold;
   min-height: 0;
-  /* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
-  /* NOTE: Waybar v14+ ignores % font-size values */
-  font-size: 99%;
   font-feature-settings: '"zero", "ss01", "ss02", "ss03", "ss04", "ss05", "cv31"';
 }
 
@@ -133,7 +130,9 @@ tooltip label {
 #custom-weather.severe,
 #custom-weather.showyIcyDay,
 #custom-weather.snowyIcyNight,
-#custom-weather.sunnyDay {
+#custom-weather.sunnyDay,
+#custom-qs-network,
+#custom-qs-weather {
   opacity: 1;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -189,7 +188,8 @@ tooltip label {
   color: @flamingo;
 }
 
-#custom-weather {
+#custom-weather,
+#custom-qs-weather {
   color: @green;
   border-radius: 15px;
   background-color: transparent;
@@ -272,4 +272,9 @@ window#waybar.bottombar #pulseaudio-slider trough {
 /*-----Submap indicator (visible only while a submap is active)----*/
 #submap {
   margin-right: 8px;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network.disconnected {
+    color: red;
 }

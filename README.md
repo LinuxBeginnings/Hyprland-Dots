@@ -172,6 +172,26 @@ chmod +x copy.sh
   already loads, so it survives a reload and a restart.
 - Full description, usage and architecture: [`README-display-layouts.md`](./README-display-layouts.md)
 
+### 🎛️ KoolDots Control Center
+
+- **KoolDots Control Center** (`SUPER + SHIFT + E`) is a native Quickshell GUI settings suite for managing personal desktop configurations.
+- Directly organizes and edits modular user configuration files in `~/.config/hypr/UserConfigs/` (`user_keybinds.lua`, `user_window_rules.lua`, `user_startup.lua`, `user_settings.lua`, `monitors.lua`, `user_env.lua`).
+- **Safety & Resilience**: Automatically validates Lua syntax (`luac -p`) and duplicate key combinations before saving. Features automatic backups in `~/.local/state/hypr/backups/`, one-click revert, direct editing in your default editor, and error logging with a **"Copy Error for AI"** button.
+- See [`docs/KoolDots-Control-Center.md`](./docs/KoolDots-Control-Center.md) for full architecture and documentation.
+
+### 🌦️ Quickshell Weather Applet & Waybar Widget
+
+- A rich graphical weather applet (`quickshell/weather`) and Waybar module (`custom/qs-weather`) built with Quickshell and Wallust theming.
+- **Waybar Module**: Displays live condition glyphs (sunny, clear night, cloudy, rain, snow, severe) and temperature in Celsius, Fahrenheit, or both (e.g. `12°C / 54°F`). Click to toggle the applet; right-click to refresh.
+- **Quickshell Applet**: Opens centered at 40% of screen width over a dimmed backdrop. Includes:
+  - Current condition hero card with temperature, feels-like, humidity, and wind speed.
+  - Hourly forecast throughout the day with time, weather icons, and precipitation probability.
+  - 7-day weekly forecast cards with min/max temperature visual range bars.
+  - Multi-location side-by-side tabs: add multiple cities or coordinates, with single auto-location enforcement (only one location auto-locates via IP; others use specified cities/coordinates).
+  - Settings panel with sliders/toggles for Celsius, Fahrenheit, or dual C/F display on both the panel and Waybar, plus location search.
+- **CLI and Daemon**: Driven by `~/.config/hypr/scripts/QsWeather.sh` (subcommands: `status`, `snapshot`, `toggle`, `search`, `set-unit`, `add-location`, `refresh`). Powered by Open-Meteo with automatic wttr.in fallback.
+- Preferences are saved in `UserConfigs/weather.json` to persist across dots upgrades.
+
 ### ✍️ Contributing
 
 - If you have improvements on the dotfiles or configuration, feel free to submit a PR for improvement.

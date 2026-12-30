@@ -41,7 +41,9 @@
 	], 
 
 "modules-right": [
-	"custom/weather2",	  
+	"custom/qs-network",
+	// "custom/weather2",
+	"custom/qs-weather",	  
 	"battery", 
 	"backlight",
 	"bluetooth",
@@ -95,4 +97,4 @@
 	"pulseaudio#microphone",	  
 	"custom/power",
 	],  
-}],
+}]

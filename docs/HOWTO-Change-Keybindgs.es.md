@@ -119,7 +119,7 @@ A continuación se presentan ejemplos que comparan la configuración predetermin
 | Acción / Función | Predeterminado del sistema (`system_keybinds.lua`) | Cómo modificar en `user_keybinds.lua` |
 |---|---|---|
 | **Lanzador de terminal** | `SUPER + Return` ejecuta `$term` (Kitty) | `unbind("SUPER", "Return")`<br>`bind("SUPER", "Return", exec_cmd("ghostty"))` |
-| **Lanzador de aplicaciones** | `SUPER + D` ejecuta Rofi Drun | `unbind("SUPER", "D")`<br>`bind("SUPER", "SPACE", exec_cmd("rofi -show drun"))` |
+| **Lanzador de aplicaciones** | `SUPER + SHIFT + D` ejecuta `HyprLauncher.sh` (Hyprlauncher, Rofi como respaldo); `SUPER + D` sigue siendo Rofi drun | `unbind("SUPER SHIFT", "D")`<br>`bind("SUPER", "SPACE", exec_cmd("rofi -show drun"))` |
 | **Administrador de archivos** | `SUPER + E` ejecuta `$files` (Thunar) | `unbind("SUPER", "E")`<br>`bind("SUPER", "E", exec_cmd("nautilus"))` |
 | **Cerrar ventana activa** | `SUPER + Q` despacha `killactive` | `unbind("SUPER", "Q")`<br>`bind("SUPER", "C", dispatch("killactive"))` |
 | **Alternar pantalla completa** | `SUPER + SHIFT + F` (completa), `SUPER + F` (maximizar) | `unbind("SUPER", "F")`<br>`bind("SUPER", "F", dispatch("fullscreen", ""))` |
@@ -321,3 +321,9 @@ Si no está seguro del nombre exacto de una tecla especial o no estándar:
 
 ### 4. ¿Cómo puedo ver todos los atajos de teclado actualmente activos?
 - Ejecute `hyprctl binds` en su terminal, o presione `SUPER + SHIFT + K` para abrir el menú de búsqueda de atajos de Rofi.
+
+### 5. ¿Cómo puedo gestionar y personalizar los atajos con una interfaz gráfica?
+- Presione `SUPER + SHIFT + E` para abrir el **Centro de Control de KoolDots**.
+- Vaya a la pestaña **Keybinds** para inspeccionar todos los atajos activos (del sistema y de usuario), buscar por tecla o descripción, reasignar combinaciones y agregar nuevos atajos con validación de sintaxis y detección de duplicados.
+- Alternativamente, edite `~/.config/hypr/UserConfigs/user_keybinds.lua` directamente en su editor de texto.
+- Los cambios guardados en `user_keybinds.lua` se aplican de inmediato gracias a `LuaConfigWatch.sh` sin reiniciar Hyprland.

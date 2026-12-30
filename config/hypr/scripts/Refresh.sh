@@ -5,13 +5,13 @@
 #  License: GNU GPLv3
 #  SPDX-License-Identifier: GPL-3.0-or-later
 # ==================================================
-# Scripts for refreshing ags, waybar, rofi, swaync, wallust
+# Scripts for refreshing waybar, rofi, swaync, wallust
 
 SCRIPTSDIR=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts
 QS_TEXTINPUT_LOG_RULE="qt.qpa.wayland.textinput.warning=false"
 
 # Kill already running processes (exclude waybar and swaync to avoid double reloads)
-_ps=(rofi ags)
+_ps=(rofi)
 for _prs in "${_ps[@]}"; do
   if pidof "${_prs}" >/dev/null; then
     pkill "${_prs}"
@@ -22,17 +22,11 @@ done
 pkill -f 'waybar-cava\..*\.conf' 2>/dev/null || true
 
 
-# quit ags & relaunch ags
-if command -v ags >/dev/null 2>&1; then
-  ags -q >/dev/null 2>&1 || true
-  ags >/dev/null 2>&1 &
-fi
-
 # quit quickshell & relaunch quickshell
 pkill qs && qs --log-rules "$QS_TEXTINPUT_LOG_RULE" &
 
 # some process to kill (exclude waybar and swaync to avoid restart loops)
-for pid in $(pidof rofi ags swaybg); do
+for pid in $(pidof rofi swaybg); do
   kill -SIGUSR1 "$pid"
   sleep 0.1
 done
@@ -103,6 +97,15 @@ restart_waybar() {
   local waybar_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/waybar"
   local restart_cmd
 
+  # NixOS ships no /bin/bash, and systemd-run resolves its command against the
+  # user manager's PATH rather than this script's, so name the interpreter
+  # absolutely. BASH is the one already running this script, and falls back to
+  # a PATH lookup if it is somehow unset.
+  local bash_bin="${BASH:-}"
+  if [ -z "$bash_bin" ] || [ ! -x "$bash_bin" ]; then
+    bash_bin="$(command -v bash 2>/dev/null || printf '%s' bash)"
+  fi
+
   # WaybarStartup.sh owns the Waybar lifecycle and serializes every start and
   # restart on a shared flock (and also decides systemd-service vs direct
   # launch). Delegating here means concurrent Refresh.sh runs - for example the
@@ -125,9 +128,9 @@ restart_waybar() {
       --setenv=XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
       --setenv=HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-}" \
       --setenv=WEATHER_UNITS="${WEATHER_UNITS:-}" \
-      /bin/bash -c "$restart_cmd" >/dev/null 2>&1 || setsid /bin/bash -c "$restart_cmd" >/dev/null 2>&1 &
+      "$bash_bin" -c "$restart_cmd" >/dev/null 2>&1 || setsid "$bash_bin" -c "$restart_cmd" >/dev/null 2>&1 &
   else
-    setsid /bin/bash -c "$restart_cmd" >/dev/null 2>&1 &
+    setsid "$bash_bin" -c "$restart_cmd" >/dev/null 2>&1 &
   fi
 }
 

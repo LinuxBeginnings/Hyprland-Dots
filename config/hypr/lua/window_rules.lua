@@ -296,6 +296,16 @@ apply_window_rule({
 })
 
 apply_window_rule({
+  name = "float-center-luciole",
+  match = {
+    class = "^dev\\.noctalia\\.luciole$",
+  },
+  float = true,
+  center = true,
+  size = "(monitor_w*0.8) (monitor_h*0.8)",
+})
+
+apply_window_rule({
   name = "tag-wallpaper-waytrogen",
   match = {
     class = "^([Ww]aytrogen)$",
@@ -317,14 +327,6 @@ apply_window_rule({
     class = "^([Mm]pv|vlc)$",
   },
   tag = "+multimedia_video",
-})
-
-apply_window_rule({
-  name = "tag-settings-rog-control",
-  match = {
-    title = "^(ROG Control)$",
-  },
-  tag = "+settings",
 })
 
 apply_window_rule({
@@ -490,7 +492,8 @@ apply_window_rule({
 apply_window_rule({
   name = "float-qalculate",
   match = {
-    class = "^([Qq]alculate-gtk)$",
+    -- qalculate-gtk reports its Wayland class as plain "qalculate".
+    class = "^([Qq]alculate(-gtk)?)$",
   },
   float = true,
 })
@@ -601,11 +604,23 @@ apply_window_rule({
 })
 
 apply_window_rule({
-  name = "center-rog-control",
+  name = "float-center-waybar-font-selector",
   match = {
-    title = "^(ROG Control)$",
+    title = "^(Waybar Font Settings)$",
   },
+  float = true,
   center = true,
+  size = "(monitor_w*0.45) (monitor_h*0.45)",
+})
+
+apply_window_rule({
+  name = "float-center-kooldots-control-center",
+  match = {
+    title = "^(KoolDots Control Center)$",
+  },
+  float = true,
+  center = true,
+  size = "(monitor_w*0.75) (monitor_h*0.75)",
 })
 
 apply_window_rule({
@@ -995,7 +1010,7 @@ apply_window_rule({
 apply_window_rule({
   name = "Calculators",
   match = {
-    class = "(org.gnome.Calculator|qalculate-gtk)",
+    class = "(org.gnome.Calculator|qalculate(-gtk)?)",
   },
   float = true,
   center = true,
@@ -1049,19 +1064,6 @@ apply_window_rule({
   float = true,
   center = true,
   size = "(monitor_w*0.6) (monitor_h*0.6)",
-})
-
-apply_window_rule({
-  name = "HyprMod GUI",
-  match = {
-    class = "^(com.github.hyprmod)$",
-    title = "^(HyprMod)$",
-    initial_class = "^(com.github.hyprmod)$",
-    initial_title = "^(HyprMod)$",
-  },
-  float = true,
-  center = true,
-  size = "(monitor_w*0.7) (monitor_h*0.75)",
 })
 
 apply_window_rule({

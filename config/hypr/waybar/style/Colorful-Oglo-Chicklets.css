@@ -4,8 +4,6 @@
 * {
   font-family:
     "JetBrainsMono Nerd Font", FontAwesome, Roboto, Helvetica, Arial, sans-serif;
-  /* NOTE: Waybar v14+ ignores % font-size values */
-  font-size: 99%;
   font-weight: bold;
 }
 
@@ -130,7 +128,9 @@ button.active {
 #custom-weather.severe,
 #custom-weather.showyIcyDay,
 #custom-weather.snowyIcyNight,
-#custom-weather.sunnyDay {
+#custom-weather.sunnyDay,
+#custom-qs-network,
+#custom-qs-weather {
   color: #ffffff;
   padding-top: 2px;
   padding-bottom: 2px;
@@ -159,7 +159,9 @@ button.active {
 #idle_inhibitor,
 #custom-swaync,
 #custom-menu,
-#custom-power {
+#custom-power,
+#custom-qs-network,
+#custom-qs-weather {
   margin-top: 2px;
   margin-bottom: 2px;
 }
@@ -188,7 +190,8 @@ button.active {
   padding-bottom: 2px;
 }
 
-#custom-weather2 {
+#custom-weather2,
+#custom-qs-weather {
   background-color: #343f44;
   color: #d3c6aa;
   border-bottom: 8px solid #2b3539;
@@ -282,7 +285,9 @@ label:focus {
   padding-left: 10px;
 }
 
-#network {
+#network,
+#custom-qs-network,
+#custom-qs-weather {
   background-color: #2980b9;
   border-bottom: 8px solid #1f618d;
 }
@@ -543,4 +548,9 @@ tooltip label {
 /*-----Submap indicator (visible only while a submap is active)----*/
 #submap {
   margin-right: 8px;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network.disconnected {
+    color: red;
 }

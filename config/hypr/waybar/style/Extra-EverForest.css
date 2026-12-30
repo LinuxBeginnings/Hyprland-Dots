@@ -32,9 +32,6 @@
   font-family: "JetBrainsMono Nerd Font";
   font-weight: bold;
   min-height: 0;
-  /* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
-  /* NOTE: Waybar v14+ ignores % font-size values */
-  font-size: 99%;
   font-feature-settings: '"zero", "ss01", "ss02", "ss03", "ss04", "ss05", "cv31"';
   border: 1px solid transparent;
   border-radius: 0px;
@@ -121,7 +118,7 @@ window#waybar.hidden {
   font-weight: bold; /* Makes text bold for more emphasis */
   transition:
     background-color 0.3s,
-    box-shadow 0.3s; /* Smooth transition for hover effect */
+    box-shadow 0.3s, color 0.3s; /* Smooth transition for hover effect */
 }
 
 #cpu {
@@ -200,7 +197,9 @@ window#waybar.hidden {
 }
 
 #network,
-#pulseaudio {
+#pulseaudio,
+#custom-qs-network,
+#custom-qs-weather {
   padding: 0px 5px;
   border-radius: 0px 5px 5px 0px;
   background-color: @blue;
@@ -331,7 +330,9 @@ window#waybar.hidden {
 #custom-weather.severe,
 #custom-weather.showyIcyDay,
 #custom-weather.snowyIcyNight,
-#custom-weather.sunnyDay {
+#custom-weather.sunnyDay,
+#custom-qs-network,
+#custom-qs-weather {
   padding-right: 5px;
   padding-left: 5px;
 }
@@ -363,4 +364,9 @@ window#waybar.hidden {
 /*-----Submap indicator (visible only while a submap is active)----*/
 #submap {
   margin-right: 8px;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network.disconnected {
+    color: red;
 }

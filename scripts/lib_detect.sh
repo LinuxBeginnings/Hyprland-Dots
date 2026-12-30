@@ -10,6 +10,7 @@
 # Nvidia tweaks: uncomments envs and adjusts hardware cursor setting.
 detect_nvidia_adjust() {
   local log="$1"
+  local target_hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
   local pci_info
   local has_nvidia=0
   local has_intel=0
@@ -31,11 +32,11 @@ detect_nvidia_adjust() {
   fi
   if [ "$has_nvidia" -eq 1 ]; then
     echo "${INFO:-[INFO]} Nvidia GPU detected. Setting up proper env's and configs" 2>&1 | tee -a "$log" || true
-    if [ -f config/hypr/lua/env.lua ]; then
-      sed -i 's/^--[[:space:]]*hl\.env("LIBVA_DRIVER_NAME"/hl.env("LIBVA_DRIVER_NAME"/' config/hypr/lua/env.lua
-      sed -i 's/^--[[:space:]]*hl\.env("__GLX_VENDOR_LIBRARY_NAME"/hl.env("__GLX_VENDOR_LIBRARY_NAME"/' config/hypr/lua/env.lua
-      sed -i 's/^--[[:space:]]*hl\.env("NVD_BACKEND"/hl.env("NVD_BACKEND"/' config/hypr/lua/env.lua
-      sed -i 's/^--[[:space:]]*hl\.env("GSK_RENDERER"/hl.env("GSK_RENDERER"/' config/hypr/lua/env.lua
+    if [ -f "$target_hypr_dir/lua/env.lua" ]; then
+      sed -i 's/^--[[:space:]]*hl\.env("LIBVA_DRIVER_NAME"/hl.env("LIBVA_DRIVER_NAME"/' "$target_hypr_dir/lua/env.lua"
+      sed -i 's/^--[[:space:]]*hl\.env("__GLX_VENDOR_LIBRARY_NAME"/hl.env("__GLX_VENDOR_LIBRARY_NAME"/' "$target_hypr_dir/lua/env.lua"
+      sed -i 's/^--[[:space:]]*hl\.env("NVD_BACKEND"/hl.env("NVD_BACKEND"/' "$target_hypr_dir/lua/env.lua"
+      sed -i 's/^--[[:space:]]*hl\.env("GSK_RENDERER"/hl.env("GSK_RENDERER"/' "$target_hypr_dir/lua/env.lua"
     fi
     if [ "$has_intel" -eq 1 ] || [ "$has_amd" -eq 1 ]; then
       echo "${INFO:-[INFO]} Hybrid GPU detected (Intel/NVIDIA or AMD/NVIDIA). Applying cursor handoff fixes." 2>&1 | tee -a "$log" || true
@@ -43,21 +44,22 @@ detect_nvidia_adjust() {
     # 1 = don't use hardware cursors. NVIDIA needs software cursors, hybrids
     # included: the cursor plane has to be handed between the iGPU and the dGPU,
     # and that handoff is what users see as a stuck or corrupt cursor.
-    [ -f config/hypr/lua/settings.lua ] && sed -i -E 's/^([[:space:]]*no_hardware_cursors[[:space:]]*=[[:space:]]*)[0-9]+/\1 1/' config/hypr/lua/settings.lua
+    [ -f "$target_hypr_dir/lua/settings.lua" ] && sed -i -E 's/^([[:space:]]*no_hardware_cursors[[:space:]]*=[[:space:]]*)[0-9]+/\1 1/' "$target_hypr_dir/lua/settings.lua"
   fi
 }
 
 # VM tweaks: enable software renderer envs and virtual monitor defaults.
 detect_vm_adjust() {
   local log="$1"
+  local target_hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
   if hostnamectl | grep -q 'Chassis: vm'; then
     echo "${INFO:-[INFO]} System is running in a virtual machine. Setting up proper env's and configs" 2>&1 | tee -a "$log" || true
-    [ -f config/hypr/lua/env.lua ] && sed -i 's/^--[[:space:]]*hl\.env("WLR_RENDERER_ALLOW_SOFTWARE"/hl.env("WLR_RENDERER_ALLOW_SOFTWARE"/' config/hypr/lua/env.lua
+    [ -f "$target_hypr_dir/lua/env.lua" ] && sed -i 's/^--[[:space:]]*hl\.env("WLR_RENDERER_ALLOW_SOFTWARE"/hl.env("WLR_RENDERER_ALLOW_SOFTWARE"/' "$target_hypr_dir/lua/env.lua"
     # Software cursors, like the NVIDIA path: virtual GPUs (virtio, VMware,
     # VirtualBox) mis-render hardware cursors, so enable no_hardware_cursors.
     # Runs after detect_nvidia_adjust, so a passed-through NVIDIA GPU in a VM
     # ends up enabled here too.
-    [ -f config/hypr/lua/settings.lua ] && sed -i -E 's/^([[:space:]]*no_hardware_cursors[[:space:]]*=[[:space:]]*)[0-9]+/\1 1/' config/hypr/lua/settings.lua
+    [ -f "$target_hypr_dir/lua/settings.lua" ] && sed -i -E 's/^([[:space:]]*no_hardware_cursors[[:space:]]*=[[:space:]]*)[0-9]+/\1 1/' "$target_hypr_dir/lua/settings.lua"
   fi
 }
 
@@ -74,8 +76,6 @@ adjust_qt_quick_controls_style() {
   local source_hypr_dir="config/hypr"
   local target_hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
   local style="Basic"
-  local qt_style_override="Fusion"
-  local has_kvantum_qml=0
   local set_env_lua_vars
   local _restore_nullglob=0
 
@@ -98,12 +98,6 @@ adjust_qt_quick_controls_style() {
     else
       printf '\nhl.env("QT_QUICK_CONTROLS_STYLE", "%s")\n' "$style" >>"$file"
     fi
-
-    if grep -q '^hl\.env("QT_STYLE_OVERRIDE",' "$file"; then
-      sed -i -E "s|^hl\\.env\\(\"QT_STYLE_OVERRIDE\", \".*\"\\)$|hl.env(\"QT_STYLE_OVERRIDE\", \"${qt_style_override}\")|" "$file"
-    else
-      printf 'hl.env("QT_STYLE_OVERRIDE", "%s")\n' "$qt_style_override" >>"$file"
-    fi
   }
 
   local has_hyprland_style=0
@@ -125,35 +119,13 @@ adjust_qt_quick_controls_style() {
     style="org.hyprland.style"
   fi
 
-  for d in \
-    /usr/lib*/qt*/qml \
-    /usr/lib*/*-linux-gnu/qt*/qml \
-    /usr/lib*/qml \
-    /usr/share/qt*/qml \
-    /usr/share/qml; do
-    [ -d "$d" ] || continue
-    if [ -d "$d/kvantum" ] || [ -d "$d/org/kde/kvantum" ]; then
-      has_kvantum_qml=1
-      qt_style_override="kvantum"
-      break
-    fi
-  done
-
-  set_env_lua_vars "$source_hypr_dir/lua/env.lua"
-  set_env_lua_vars "$source_hypr_dir/configs/system_env.lua"
-
+  # Only update the target directory outside the repo
   set_env_lua_vars "$target_hypr_dir/lua/env.lua"
-  set_env_lua_vars "$target_hypr_dir/configs/system_env.lua"
 
   if [ "$style" = "org.hyprland.style" ]; then
     echo "${INFO:-[INFO]} hyprland Qt style module detected. Using QT_QUICK_CONTROLS_STYLE=$style" 2>&1 | tee -a "$log" || true
   else
     echo "${WARN:-[WARN]} hyprland Qt style module not found. Using QT_QUICK_CONTROLS_STYLE=Basic to avoid Qt app crashes." 2>&1 | tee -a "$log" || true
-  fi
-  if [ "$has_kvantum_qml" -eq 1 ]; then
-    echo "${INFO:-[INFO]} Kvantum QML module detected. Using QT_STYLE_OVERRIDE=kvantum" 2>&1 | tee -a "$log" || true
-  else
-    echo "${WARN:-[WARN]} Kvantum QML module not found. Using QT_STYLE_OVERRIDE=Fusion as fallback." 2>&1 | tee -a "$log" || true
   fi
 
   if [ "$_restore_nullglob" -eq 1 ]; then

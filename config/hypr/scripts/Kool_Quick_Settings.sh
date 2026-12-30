@@ -19,6 +19,10 @@ system_env_lua="$hypr_dir/configs/system_env.lua"
 term="${term:-${TERMINAL:-kitty}}"
 edit="${edit:-${EDITOR:-}}"
 visual="${visual:-${VISUAL:-}}"
+# A visual editor replaces edit only when it was configured (user_defaults.lua
+# or an hl.env() in user_env.lua / system_env.lua). A VISUAL inherited from the
+# session must not override the editor the menu wrote.
+visual_explicit=0
 
 # 1. Parse active overrides from user_defaults.lua
 if [[ -f "$lua_defaults_file" ]]; then
@@ -27,7 +31,7 @@ if [[ -f "$lua_defaults_file" ]]; then
   lua_visual=$(sed -n 's/^[[:space:]]*KOOLDOTS_DEFAULTS\.visual[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$lua_defaults_file" | tail -n1)
   [[ -n "$lua_term" ]] && term="$lua_term"
   [[ -n "$lua_edit" ]] && edit="$lua_edit"
-  [[ -n "$lua_visual" ]] && visual="$lua_visual"
+  [[ -n "$lua_visual" ]] && { visual="$lua_visual"; visual_explicit=1; }
 fi
 # 2. Parse env overrides from user_env.lua / system_env.lua
 for env_file in "$user_env_lua" "$system_env_lua"; do
@@ -35,7 +39,7 @@ for env_file in "$user_env_lua" "$system_env_lua"; do
     env_edit=$(sed -n 's/^[[:space:]]*hl\.env([[:space:]]*["\x27]EDITOR["\x27][[:space:]]*,[[:space:]]*["\x27]\([^"\x27]*\)["\x27].*$/\1/p' "$env_file" | tail -n1)
     env_visual=$(sed -n 's/^[[:space:]]*hl\.env([[:space:]]*["\x27]VISUAL["\x27][[:space:]]*,[[:space:]]*["\x27]\([^"\x27]*\)["\x27].*$/\1/p' "$env_file" | tail -n1)
     [[ -n "$env_edit" ]] && edit="$env_edit"
-    [[ -n "$env_visual" ]] && visual="$env_visual"
+    [[ -n "$env_visual" ]] && { visual="$env_visual"; visual_explicit=1; }
   fi
 done
 # 3. Fallback to system lua defaults
@@ -151,7 +155,7 @@ is_tui_editor() {
   base="$(basename "$bin")"
 
   case "$base" in
-  vi | vim | nvim | nano | hx | helix | kak | micro | emacs-nox)
+  vi | vim | nvim | nano | hx | helix | kak | micro | emacs-nox | ttt)
     return 0
     ;;
   emacs | emacsclient)
@@ -257,6 +261,25 @@ stop_lowcpu_rainbow() {
   pkill -f 'RainbowBorders-low-cpu\.sh' >/dev/null 2>&1 || true
 }
 
+# The classic script animates too, and both loops write
+# general:col.active_border, so switching effects has to stop the one that is
+# running. The classic script holds a PID lock, so a new instance would
+# otherwise exit on it and the effect would never change.
+stop_classic_rainbow() {
+  local lockfile="${RB_CLASSIC_LOCKFILE:-/tmp/hypr-rainbowborders-classic.lock}"
+  local oldpid=""
+  if [[ -f "$lockfile" ]]; then
+    oldpid="$(cat "$lockfile" 2>/dev/null || true)"
+    if [[ -n "${oldpid:-}" ]] && kill -0 "$oldpid" 2>/dev/null; then
+      kill "$oldpid" >/dev/null 2>&1 || true
+      sleep 0.1
+      kill -0 "$oldpid" 2>/dev/null && kill -9 "$oldpid" >/dev/null 2>&1 || true
+    fi
+    rm -f "$lockfile" >/dev/null 2>&1 || true
+  fi
+  pkill -f 'RainbowBorders\.sh' >/dev/null 2>&1 || true
+}
+
 start_lowcpu_rainbow() {
   local lowcpu_script="$UserScripts/RainbowBorders-low-cpu.sh"
   if [[ ! -x "$lowcpu_script" ]]; then
@@ -268,8 +291,10 @@ start_lowcpu_rainbow() {
     show_info "RainbowBorders-low-cpu.sh not found in $UserScripts."
     return 1
   fi
+  # Only one loop may own the border; keep the classic script disabled too so
+  # Refresh won't overwrite this one.
+  stop_classic_rainbow
   stop_lowcpu_rainbow
-  # Animated loop; keep classic one-shot script disabled so Refresh won't overwrite.
   "$lowcpu_script" >/dev/null 2>&1 &
   return 0
 }
@@ -351,6 +376,7 @@ toggle_rainbow_borders() {
     fi
   else
     stop_lowcpu_rainbow
+    stop_classic_rainbow
     disable_classic_rainbow || true
     rainbow_write_mode "disabled"
     status="disabled"
@@ -444,6 +470,7 @@ rainbow_borders_menu() {
   case "$choice" in
   "Disable Rainbow Borders")
     stop_lowcpu_rainbow
+    stop_classic_rainbow
     disable_classic_rainbow || true
     rainbow_write_mode "disabled"
     current="disabled"
@@ -460,6 +487,7 @@ rainbow_borders_menu() {
     esac
 
     stop_lowcpu_rainbow
+    stop_classic_rainbow
     if ! ensure_classic_rainbow_enabled; then
       show_info "RainbowBorders script not found in $UserScripts."
       return
@@ -503,6 +531,77 @@ rainbow_borders_menu() {
   fi
 
   # No notifications; mode is shown in the menu
+}
+
+# Submenu to choose which tool extracts the wallpaper palette.
+# (butterpal, wallust)
+palette_source_menu() {
+  local state_file refresh_script current
+  state_file="$(palette_source_state_file)"
+  refresh_script="$scriptsDir/WallustSwww.sh"
+  current="$(palette_source_current)"
+
+  # Map the resolved source onto the friendly label and the row to mark.
+  local current_display="Butterpal"
+  local active_option="Butterpal"
+  case "$current" in
+  wallust)
+    current_display="Wallust"
+    active_option="Wallust"
+    ;;
+  esac
+
+  # Build options and mark the active one
+  local raw_options=(
+    "Butterpal"
+    "Wallust"
+  )
+
+  local default_row=0
+  local MARKER="👉"
+  local menu_options=("${raw_options[@]}")
+  for i in "${!menu_options[@]}"; do
+    if [[ "${menu_options[i]}" == "$active_option" ]]; then
+      menu_options[i]="$MARKER ${menu_options[i]}"
+      default_row=$i
+      break
+    fi
+  done
+
+  local choice
+  "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RofiFocusedWallpaperLink.sh" >/dev/null 2>&1 || true
+  choice=$(printf "%s\n" "${menu_options[@]}" | rofi -i -dmenu -config "$rofi_theme" -mesg "Wallpaper Palette: current = $current_display" -selected-row "$default_row")
+
+  [[ -z "$choice" ]] && return
+
+  choice="${choice#"$MARKER "}"
+
+  local selected=""
+  case "$choice" in
+  "Butterpal") selected="butterpal" ;;
+  "Wallust") selected="wallust" ;;
+  *) return ;;
+  esac
+
+  # Nothing to do when the row already in effect is picked again.
+  [[ "$selected" == "$current" ]] && return
+
+  if [[ "$selected" == "butterpal" ]] && ! command -v butterpal >/dev/null 2>&1; then
+    show_info "butterpal is not installed, so the palette source was left unchanged."
+    return
+  fi
+
+  mkdir -p "$(dirname "$state_file")"
+  printf '%s\n' "$selected" >"$state_file"
+
+  # Regenerate and reload so the change is visible at once. WallustSwww.sh
+  # owns the render and the Waybar/cava/border reloads, so this is the same
+  # path a wallpaper change takes.
+  if [[ -x "$refresh_script" ]]; then
+    "$refresh_script" >/dev/null 2>&1 &
+  fi
+
+  # No notifications; source is shown in the menu
 }
 
 handle_choice() {
@@ -575,6 +674,9 @@ handle_choice() {
       "$scriptsDir/sddm_wallpaper.sh" --normal
     fi
     ;;
+  # The same Quickshell deck SUPER W opens, in front of the rofi menu it falls
+  # back to, so both entry points reach one code path.
+  "Wallpaper Carousel") "$scriptsDir/QsWallpaper.sh select" ;;
   "Choose Kitty Terminal Theme") "$scriptsDir/Kitty_themes.sh" ;;
   "Choose Ghostty Terminal Theme") "$scriptsDir/Ghostty_themes.sh" ;;
   "Choose Wlogout Theme") "$scriptsDir/RofiWlogoutTheme.sh" ;;
@@ -604,10 +706,10 @@ handle_choice() {
     # Pause BEFORE the GUI starts, with our own PID: nwg's reload emits monitor
     # events, and the watcher would re-apply the stored layout over the drag.
     # Writing the pause file after the fork would leave that window open.
-    printf '%s\n' "$$" > "$qs_state_dir/pause"
+    printf '%s\n' "$$" >"$qs_state_dir/pause"
     nwg-displays -m "$qs_discard" 9>&- &
     qs_nwg_pid=$!
-    printf '%s\n' "$qs_nwg_pid" > "$qs_state_dir/pause"
+    printf '%s\n' "$qs_nwg_pid" >"$qs_state_dir/pause"
     wait "$qs_nwg_pid" || true
     rm -f -- "$qs_state_dir/pause"
     if [[ -s $qs_discard ]] && grep -q '^[[:space:]]*monitor=' "$qs_discard" 2>/dev/null; then
@@ -650,9 +752,12 @@ handle_choice() {
   "Choose Monitor Profiles") "$scriptsDir/MonitorProfiles.sh" ;;
   "Choose Rofi Themes") "$scriptsDir/RofiThemeSelector.sh" ;;
   "Search for Keybinds") "$scriptsDir/KeyBinds.sh" ;;
+  "Choose Palette Source") palette_source_menu ;;
   "Toggle Waybar Weather units"* | "Toggle Waybar Weather units (C/F)") "$scriptsDir/Toggle-weather-waybar-units.sh" ;;
   "Toggle Waybar Clock (12H/24H)") "$scriptsDir/ToggleWaybarTime.sh" ;;
+  "Waybar Font & Scaling Settings" | "Waybar Font Settings") "$scriptsDir/WaybarFontSelector.sh" ;;
   "Toggle Game Mode") "$scriptsDir/GameMode.sh" ;;
+  "Toggle Window Wobble"*) "$scriptsDir/ToggleWobble.sh" ;;
   "Rainbow Borders Mode") rainbow_borders_menu ;;
   *) return ;;
   esac
@@ -663,7 +768,13 @@ handle_choice() {
     read -r -a term_cmd <<<"$term"
     [[ -n "$visual" ]] && read -r -a visual_cmd <<<"$visual"
     selected_cmd=("${edit_cmd[@]}")
-    [[ ${#visual_cmd[@]} -gt 0 ]] && selected_cmd=("${visual_cmd[@]}")
+    # A configured visual editor replaces edit only when it is a GUI editor.
+    # A visual that is itself terminal-based (e.g. visual = "nvim") cannot be
+    # opened any way but through edit, so it must not shadow it. See the
+    # visual_explicit note at the top of the script.
+    if [[ $visual_explicit -eq 1 && ${#visual_cmd[@]} -gt 0 ]] && ! is_tui_editor "${visual_cmd[@]}"; then
+      selected_cmd=("${visual_cmd[@]}")
+    fi
 
     (
       if is_tui_editor "${selected_cmd[@]}"; then
@@ -715,6 +826,62 @@ get_weather_units_label() {
   fi
 }
 
+get_wobble_label() {
+  # Delegated to the toggle script so the wobble parsing lives in exactly one
+  # place. --status is read-only and has no side effects, so it is safe to call
+  # every time a menu is drawn.
+  local script="$scriptsDir/ToggleWobble.sh"
+  local label=""
+
+  if [[ -x "$script" ]]; then
+    label="$("$script" --status 2>/dev/null)"
+  fi
+
+  printf '%s\n' "${label:-Unknown}"
+}
+
+get_palette_source_label() {
+  case "$(palette_source_current)" in
+  butterpal) printf 'Butterpal' ;;
+  wallust) printf 'Wallust' ;;
+  *) printf 'Unknown' ;;
+  esac
+}
+
+# Wallpaper palette source: butterpal, or wallust's own extraction.
+#
+# Delegated to WallustConfig.sh so the state-file path and the resolution
+# order (environment, then state file, then auto-detect) live in exactly one
+# place. It is sourced in a subshell so its globals - wallust_args and friends
+# - do not leak into this script.
+palette_source_state_file() {
+  local config="$scriptsDir/WallustConfig.sh"
+  local state_file=""
+
+  if [[ -f "$config" ]]; then
+    state_file="$(
+      . "$config" >/dev/null 2>&1
+      wallust_palette_source_file
+    )"
+  fi
+
+  printf '%s' "${state_file:-${XDG_STATE_HOME:-$HOME/.local/state}/hypr/palette_source}"
+}
+
+palette_source_current() {
+  local config="$scriptsDir/WallustConfig.sh"
+  local source=""
+
+  if [[ -f "$config" ]]; then
+    source="$(
+      . "$config" >/dev/null 2>&1
+      printf '%s' "$palette_source"
+    )"
+  fi
+
+  printf '%s' "${source:-wallust}"
+}
+
 show_category_menu() {
   local category="$1"
   local quick_settings_monitor="$2"
@@ -754,11 +921,14 @@ EOF
   "[[ Toggle Options ]]")
     local weather_label
     weather_label="$(get_weather_units_label)"
+    local wobble_label
+    wobble_label="$(get_wobble_label)"
     options=$(
       cat <<EOF
 Toggle Waybar Weather units [Current: $weather_label]
 Toggle Waybar Clock (12H/24H)
 Toggle Game Mode
+Toggle Window Wobble [Current: $wobble_label]
 EOF
     )
     ;;
@@ -767,6 +937,7 @@ EOF
       cat <<EOF
 Change Starship Prompt
 Set SDDM Wallpaper
+Wallpaper Carousel
 Choose Kitty Terminal Theme
 Choose Ghostty Terminal Theme
 Choose Wlogout Theme
@@ -780,6 +951,8 @@ Choose Hyprland Animations
 Choose Monitor Profiles
 Choose Rofi Themes
 Search for Keybinds
+Choose Palette Source
+Waybar Font & Scaling Settings
 Rainbow Borders Mode
 EOF
     )
@@ -808,11 +981,13 @@ EOF
 show_main_menu() {
   local weather_label
   weather_label="$(get_weather_units_label)"
+  local wobble_label
+  wobble_label="$(get_wobble_label)"
   printf '%s\n' "[ Settings ]"
   printf '%b\n' "[[ User Settings ]]\x00meta\x1fManage User Defaults Edit User Defaults Edit User Keybinds Edit User ENV variables Edit User Startup Apps overlay Edit User Window Rules overlay Edit User Layer Rules overlay Edit User Settings Edit User Decorations Edit User Animations Edit User Laptop Settings Edit User Monitor config Select Hyprview Layout"
   printf '%b\n' "[[ System Settings ]]\x00meta\x1fEdit System Default Keybinds Edit System Default Startup Apps Edit System Default Window Rules Edit System Default Layer Rules Edit System Default Settings"
-  printf '%b\n' "[[ Toggle Options ]]\x00meta\x1fToggle Waybar Weather units C F Toggle Waybar Clock 12H 24H Toggle Game Mode"
-  printf '%b\n' "[[ Misc ]]\x00meta\x1fChange Starship Prompt Set SDDM Wallpaper Choose Kitty Terminal Theme Choose Ghostty Terminal Theme Choose Wlogout Theme Choose Wlogout Wallpaper Arrange Monitors nwg-displays GTK Settings nwg-look QT Apps Settings qt6ct QT Apps Settings qt5ct Set Hyprlock Wallpaper Choose Hyprland Animations Choose Monitor Profiles Choose Rofi Themes Search for Keybinds Rainbow Borders Mode"
+  printf '%b\n' "[[ Toggle Options ]]\x00meta\x1fToggle Waybar Weather units C F Toggle Waybar Clock 12H 24H Toggle Game Mode Toggle Window Wobble On Off"
+  printf '%b\n' "[[ Misc ]]\x00meta\x1fChange Starship Prompt Set SDDM Wallpaper Wallpaper Carousel Choose Kitty Terminal Theme Choose Ghostty Terminal Theme Choose Wlogout Theme Choose Wlogout Wallpaper Arrange Monitors nwg-displays GTK Settings nwg-look QT Apps Settings qt6ct QT Apps Settings qt5ct Set Hyprlock Wallpaper Choose Hyprland Animations Choose Monitor Profiles Choose Rofi Themes Search for Keybinds Choose Palette Source Waybar Font Settings Rainbow Borders Mode"
   printf '%s\n' "[ Quick Links]"
   printf '%s\n' "Manage User Defaults"
   printf '%s\n' "Set User Keybinds"
@@ -839,8 +1014,10 @@ show_main_menu() {
   printf '%s\n' "Toggle Waybar Weather units [Current: $weather_label]"
   printf '%s\n' "Toggle Waybar Clock (12H/24H)"
   printf '%s\n' "Toggle Game Mode"
+  printf '%s\n' "Toggle Window Wobble [Current: $wobble_label]"
   printf '%s\n' "Change Starship Prompt"
   printf '%s\n' "Set SDDM Wallpaper"
+  printf '%s\n' "Wallpaper Carousel"
   printf '%s\n' "Choose Kitty Terminal Theme"
   printf '%s\n' "Choose Ghostty Terminal Theme"
   printf '%s\n' "Choose Wlogout Theme"
@@ -854,6 +1031,8 @@ show_main_menu() {
   printf '%s\n' "Choose Monitor Profiles"
   printf '%s\n' "Choose Rofi Themes"
   printf '%s\n' "Search for Keybinds"
+  printf '%s\n' "Choose Palette Source"
+  printf '%s\n' "Waybar Font & Scaling Settings"
   printf '%s\n' "Rainbow Borders Mode"
 }
 
@@ -887,6 +1066,15 @@ main() {
 # Check if rofi is already running
 if pidof rofi >/dev/null; then
   pkill rofi
+fi
+
+# Direct entry point for the Rainbow Borders mode menu (SUPER SHIFT B), so the
+# menu is one keypress away instead of main menu -> [[ Misc ]]. It calls the
+# same rainbow_borders_menu the main menu reaches, so the mode marker and the
+# apply path cannot drift between the two entry points.
+if [[ "${1:-}" == "--rainbow-borders" ]]; then
+  rainbow_borders_menu
+  exit 0
 fi
 
 main

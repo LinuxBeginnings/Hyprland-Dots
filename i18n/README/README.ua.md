@@ -44,9 +44,6 @@ https://github.com/user-attachments/assets/49bc12b2-abaf-45de-a21c-67aacd9bb872
 ### 📹 Відеоогляди
 - у кінці сторінки
 
-### 🎞️ Демо AGS Overview
-- якщо вам цікаво, ось коротке демо AGS overview [Посилання на YouTube](https://youtu.be/zY5SLNPBJTs)
-
 </details>
 
 ---

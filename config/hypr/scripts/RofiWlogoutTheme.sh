@@ -8,9 +8,19 @@
 # Parse options for CLI / silent mode
 IS_SILENT=0
 CLI_THEME=""
+FORCE_ROFI=0
+DO_BACKUP=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --rofi)
+            FORCE_ROFI=1
+            shift
+            ;;
+        --backup)
+            DO_BACKUP=1
+            shift
+            ;;
         --silent|-s)
             IS_SILENT=1
             shift
@@ -224,9 +234,21 @@ apply_theme() {
 }
 
 # If called via CLI with a preset name, apply directly and exit
+if [[ "$DO_BACKUP" -eq 1 ]]; then
+    backup_active_wlogout 0
+    exit 0
+fi
+
 if [[ -n "$CLI_THEME" ]]; then
     apply_theme "$CLI_THEME" "$IS_SILENT"
     exit $?
+fi
+
+# Prefer Quickshell theme menu unless explicitly forced to use Rofi
+if [[ "$FORCE_ROFI" -ne 1 ]]; then
+    if [[ -x "${SCRIPTSDIR}/QsWlogoutTheme.sh" ]] && "${SCRIPTSDIR}/QsWlogoutTheme.sh" select 2>/dev/null; then
+        exit 0
+    fi
 fi
 
 # Toggle: close rofi if already open

@@ -337,10 +337,13 @@ if hl and hl.on then
 end
 
 -- Lid switch triggers
+-- `locked = true`: Hyprland drops binds without it while the session is locked,
+-- so a lid opened at the lock screen (e.g. on wake from suspend) left the panel
+-- dark, and a lid closed at the lock screen left it on behind the lid.
 hl.bind("switch:on:Lid Switch", function()
   apply_laptop_monitor_layout(true)
-end)
+end, { locked = true })
 
 hl.bind("switch:off:Lid Switch", function()
   apply_laptop_monitor_layout(true)
-end)
+end, { locked = true })

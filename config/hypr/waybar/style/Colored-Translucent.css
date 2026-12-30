@@ -19,9 +19,6 @@
   font-family: "JetBrainsMono Nerd Font";
   font-weight: bold;
   min-height: 0;
-  /* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
-  /* NOTE: Waybar v14+ ignores % font-size values */
-  font-size: 99%;
   font-feature-settings: '"zero", "ss01", "ss02", "ss03", "ss04", "ss05", "cv31"';
 }
 
@@ -59,7 +56,7 @@ tooltip {
   padding: 4px;
   border-radius: 9px;
   animation: gradient_f 20s ease-in infinite;
-  transition: all 0.5s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  transition: background-color 0.5s cubic-bezier(0.55, -0.68, 0.48, 1.682), color 0.5s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 #taskbar button.active,
@@ -69,7 +66,7 @@ tooltip {
   padding-left: 8px;
   padding-right: 8px;
   animation: gradient_f 20s ease-in infinite;
-  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  transition: background-color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682), color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 #taskbar button:hover,
@@ -79,7 +76,7 @@ tooltip {
   padding-left: 2px;
   padding-right: 2px;
   animation: gradient_f 20s ease-in infinite;
-  transition: all 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
+  transition: background-color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682), color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 #workspaces button.focused {
@@ -160,7 +157,9 @@ tooltip {
 #custom-weather.severe,
 #custom-weather.showyIcyDay,
 #custom-weather.snowyIcyNight,
-#custom-weather.sunnyDay {
+#custom-weather.sunnyDay,
+#custom-qs-network,
+#custom-qs-weather {
   padding-top: 4px;
   padding-bottom: 4px;
   padding-right: 6px;
@@ -277,10 +276,12 @@ label:focus {
   min-width: 100px;
 }
 
-#custom-weather {
+#custom-weather,
+#custom-qs-weather {
   color: #66cc99;
 }
-#custom-weather2 {
+#custom-weather2,
+#custom-qs-weather {
   color: #66cc99;
 }
 
@@ -391,4 +392,9 @@ label:focus {
 /*-----Submap indicator (visible only while a submap is active)----*/
 #submap {
   margin-right: 8px;
+}
+
+/* Network & Bluetooth panel launcher (Quickshell widget) */
+#custom-qs-network.disconnected {
+    color: red;
 }

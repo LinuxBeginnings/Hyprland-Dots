@@ -42,7 +42,9 @@
 "modules-right": [
     //"network",
     //"bluetooth",
-	"custom/weather2",
+	"custom/qs-network",
+	// "custom/weather2",
+	"custom/qs-weather",
     "battery", 
     "backlight",
     "pulseaudio",

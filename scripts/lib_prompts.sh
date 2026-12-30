@@ -66,8 +66,8 @@ set_keyboard_layout_configs() {
   export KOOLDOTS_SELECTED_KB_VARIANT="$new_var"
   export KOOLDOTS_SELECTED_KB_MODEL="$new_mod"
 
-  # 1. Update repo UserConfigs/user_settings.lua & active target user_settings.lua
-  local user_lua_files=("$base/config/hypr/UserConfigs/user_settings.lua")
+  # 1. Update active target user_settings.lua only (never inside repository)
+  local user_lua_files=()
   if [ -f "$cfg_home/hypr/UserConfigs/user_settings.lua" ]; then
     user_lua_files+=("$cfg_home/hypr/UserConfigs/user_settings.lua")
   fi
@@ -130,8 +130,8 @@ EOF
     fi
   done
 
-  # 2. Update repo lua/settings.lua default & active target lua/settings.lua
-  local settings_lua_files=("$base/config/hypr/lua/settings.lua")
+  # 2. Update active target lua/settings.lua only (never inside repository)
+  local settings_lua_files=()
   if [ -f "$cfg_home/hypr/lua/settings.lua" ]; then
     settings_lua_files+=("$cfg_home/hypr/lua/settings.lua")
   fi
@@ -232,8 +232,15 @@ prompt_resolution_choice() {
   done
 }
 
-# Prompt for 12H clock; sets waybar/hyprlock/SDDM changes when accepted.
-prompt_clock_12h() {
+# Prompt for the clock format and apply it to the Waybar clocks, the hyprlock
+# hour label and - for the 12H answer - SDDM.
+#
+# The Waybar half is delegated to ToggleWaybarTime.sh, which owns the 12H/24H
+# format pairs. Both answers are applied, so the format a fresh copy happens to
+# ship cannot decide the outcome. The inline sed block this replaces only ever
+# edited for 12H, and its patterns had drifted off the modules files, so the
+# 24H answer changed nothing at all.
+prompt_clock_format() {
   local log="$1"
   local base="${DOTFILES_DIR:-.}"
 
@@ -246,53 +253,95 @@ prompt_clock_12h() {
     echo "${NOTE:-[NOTE]} Upgrade mode: keeping existing clock format (change anytime via Quick Settings -> Toggle Waybar Clock)." 2>&1 | tee -a "$log"
     return 0
   fi
+
+  local answer mode
   while true; do
     echo -e "${NOTE} ${SKY_BLUE} By default, KooL's Dots are configured in 24H clock format."
-    echo -n "$CAT Do you want to change to 12H (AM/PM) clock format? (y/n): "
-    read answer
+    echo -n "$CAT Do you want 24H or 12H (AM/PM) clock format? [24H]: "
+    read -r answer
     answer=$(echo "$answer" | tr '[:upper:]' '[:lower:]')
-    if [[ "$answer" == "y" ]]; then
-      # waybar clocks
-      sed -i 's#^\(\s*\)//\("format": " {:%I:%M %p}",\) #\1\2 #g' "$base/config/hypr/waybar/Modules" 2>&1 | tee -a "$log"
-      sed -i 's#^\(\s*\)\("format": " {:%H:%M:%S}",\) #\1//\2#g' "$base/config/hypr/waybar/Modules" 2>&1 | tee -a "$log"
-      sed -i 's#^\(\s*\)\("format": "  {:%H:%M}",\) #\1//\2#g' "$base/config/hypr/waybar/Modules" 2>&1 | tee -a "$log"
-      sed -i 's#^\(\s*\)//\("format": "{:%I:%M %p - %d/%b}",\) #\1\2#g' "$base/config/hypr/waybar/Modules" 2>&1 | tee -a "$log"
-      sed -i 's#^\(\s*\)\("format": "{:%H:%M - %d/%b}",\) #\1//\2#g' "$base/config/hypr/waybar/Modules" 2>&1 | tee -a "$log"
-      sed -i 's#^\(\s*\)//\("format": "{:%B | %a %d, %Y | %I:%M %p}",\) #\1\2#g' "$base/config/hypr/waybar/Modules" 2>&1 | tee -a "$log"
-      sed -i 's#^\(\s*\)\("format": "{:%B | %a %d, %Y | %H:%M}",\) #\1//\2#g' "$base/config/hypr/waybar/Modules" 2>&1 | tee -a "$log"
-      sed -i 's#^\(\s*\)//\("format": "{:%A, %I:%M %P}",\) #\1\2#g' "$base/config/hypr/waybar/Modules" 2>&1 | tee -a "$log"
-      sed -i 's#^\(\s*\)\("format": "{:%a %d | %H:%M}",\) #\1//\2#g' "$base/config/hypr/waybar/Modules" 2>&1 | tee -a "$log"
-
-      # hyprlock
-      local HYPRLOCK_FILE="$base/config/hypr/hyprlock.conf"
-      if [ ! -f "$HYPRLOCK_FILE" ] && [ -f "$base/config/hypr/hyprlock-1080p.conf" ]; then
-        HYPRLOCK_FILE="$base/config/hypr/hyprlock-1080p.conf"
-      fi
-      if [ -f "$HYPRLOCK_FILE" ]; then
-        sed -i 's/^\s*text = cmd\[update:1000\] echo \"\$(date +\"%H\")\"/# &/' "$HYPRLOCK_FILE" 2>&1 | tee -a "$log"
-        sed -i 's/^\(\s*\)# *text = cmd\[update:1000\] echo \"\$(date +\"%I\")\" #AM\/PM/\1    text = cmd\[update:1000\] echo \"\$(date +\"%I\")\" #AM\/PM/' "$HYPRLOCK_FILE" 2>&1 | tee -a "$log"
-        sed -i 's/^\s*text = cmd\[update:1000\] echo \"\$(date +\"%S\")\"/# &/' "$HYPRLOCK_FILE" 2>&1 | tee -a "$log"
-        sed -i 's/^\(\s*\)# *text = cmd\[update:1000\] echo \"\$(date +\"%S %p\")\" #AM\/PM/\1    text = cmd\[update:1000\] echo \"\$(date +\"%S %p\")\" #AM\/PM/' "$HYPRLOCK_FILE" 2>&1 | tee -a "$log"
-      else
-        echo "${WARN} hyprlock template not found; skipping 12H lock format edits" 2>&1 | tee -a "$log"
-      fi
-
-      if [ "${EXPRESS_MODE:-0}" -eq 0 ]; then
-        apply_sddm_12h_format "/usr/share/sddm/themes/simple-sddm" "$log"
-        apply_sddm_12h_format "/usr/share/sddm/themes/simple_sddm_2" "$log"
-        apply_sddm_12h_format_sequoia "/usr/share/sddm/themes/sequoia_2" "$log"
-      else
-        echo "${NOTE:-[NOTE]} Express mode: skipping SDDM 12H edits to avoid sudo prompts." 2>&1 | tee -a "$log"
-      fi
-      echo "${OK} 12H format set on waybar clocks succesfully." 2>&1 | tee -a "$log"
-      return
-    elif [[ "$answer" == "n" ]]; then
-      echo "${NOTE} You chose not to change to 12H format." 2>&1 | tee -a "$log"
-      return
-    else
-      echo "${ERROR} Invalid choice. Please enter y for yes or n for no."
-    fi
+    case "$answer" in
+      "" | 24 | 24h | h24) mode="24h"; break ;;
+      12 | 12h | h12 | am | pm | ampm) mode="12h"; break ;;
+      *) echo "${ERROR} Please enter 24H or 12H." ;;
+    esac
   done
+
+  export KOOLDOTS_SELECTED_CLOCK_FORMAT="$mode"
+  apply_waybar_clock_format "$base" "$mode" "$log"
+  apply_hyprlock_clock_format "$base" "$mode" "$log"
+
+  if [ "$mode" = "12h" ]; then
+    if [ "${EXPRESS_MODE:-0}" -eq 0 ]; then
+      apply_sddm_12h_format "/usr/share/sddm/themes/simple-sddm" "$log"
+      apply_sddm_12h_format "/usr/share/sddm/themes/simple_sddm_2" "$log"
+      apply_sddm_12h_format_sequoia "/usr/share/sddm/themes/sequoia_2" "$log"
+    else
+      echo "${NOTE:-[NOTE]} Express mode: skipping SDDM 12H edits to avoid sudo prompts." 2>&1 | tee -a "$log"
+    fi
+  fi
+
+  echo "${OK} ${mode^^} format set on waybar clocks successfully." 2>&1 | tee -a "$log"
+}
+
+# Hand the Waybar half to ToggleWaybarTime.sh, the same script the Quick
+# Settings entry runs, so the project keeps one 12H/24H format list.
+#
+# --dir points at the dotfiles tree, which is edited before it is copied, and
+# --no-restart because Waybar is not running yet.
+apply_waybar_clock_format() {
+  local base="$1" mode="$2" log="$3"
+  local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+  local toggle="$cfg_home/hypr/scripts/ToggleWaybarTime.sh"
+  [ -f "$toggle" ] || toggle="$base/config/hypr/scripts/ToggleWaybarTime.sh"
+
+  if [ ! -f "$toggle" ]; then
+    echo "${WARN:-[WARN]} ToggleWaybarTime.sh not found; Waybar clocks left as shipped." 2>&1 | tee -a "$log"
+    return 0
+  fi
+
+  local target_dirs=()
+  if [ -d "$base/config/hypr/waybar" ] && [ ! -d "$base/.git" ] && [ ! -f "$base/copy.sh" ]; then
+    target_dirs+=("$base/config/hypr/waybar")
+  elif [ -d "$cfg_home/hypr/waybar" ]; then
+    target_dirs+=("$cfg_home/hypr/waybar")
+  fi
+
+  for wdir in "${target_dirs[@]}"; do
+    bash "$toggle" --dir "$wdir" --set "$mode" --no-restart 2>&1 | tee -a "$log" || true
+  done
+  return 0
+}
+
+# Point the hyprlock hour label at the chosen format.
+#
+# Only the installed target hyprlock files are edited (never repository files).
+apply_hyprlock_clock_format() {
+  local base="$1" mode="$2" log="$3"
+  local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+  local f disc
+  local target_hypr="$cfg_home/hypr"
+
+  if [ -d "$base/config/hypr" ] && [ ! -d "$base/.git" ] && [ ! -f "$base/copy.sh" ]; then
+    target_hypr="$base/config/hypr"
+  fi
+
+  # %H is the 24H hour, %I the 12H one. %S is deliberately not matched: that is
+  # the seconds label inside a commented-out block, not the hour.
+  if [ "$mode" = "12h" ]; then disc="I"; else disc="H"; fi
+
+  for f in "$target_hypr/hyprlock.conf" \
+    "$target_hypr/hyprlock-1080p.conf" \
+    "$target_hypr/hyprlock-2k.conf"; do
+    [ -f "$f" ] || continue
+    # Comment whichever hour line is live, then enable the one we want. Both
+    # anchors are state-aware, so this works from either starting point and
+    # leaves a line that is already correct alone.
+    sed -i -E 's|^([[:space:]]*)(text = cmd\[update:1000\] echo "\$[(]date \+"%[HI])|# \1\2|' "$f"
+    sed -i -E "s|^#[[:space:]]*([[:space:]]*text = cmd\[update:1000\] echo \"\\\$[(]date \+\"%${disc})|\1|" "$f"
+  done
+
+  echo "${OK} ${mode^^} format set on the hyprlock hour label." 2>&1 | tee -a "$log"
 }
 
 apply_sddm_12h_format() {
@@ -326,6 +375,7 @@ apply_sddm_12h_format_sequoia() {
 
 
 # Confirm Hyprlang -> Lua migration during upgrade/express workflows.
+# Hyprlang (.conf) is no longer supported; the migration archives the old files.
 # Sets MIGRATE_HYPR_TO_LUA=1 (default yes) or 0 when the user declines.
 prompt_lua_migration() {
   local log="${1:-/dev/null}"
@@ -342,9 +392,9 @@ prompt_lua_migration() {
   fi
 
   printf "\n%.0s" {1..1}
-  echo "${WARNING:-[WARN]} Hyprland will be LUA-only in the next release.${RESET:-}"
-  echo "${NOTE:-[NOTE]} This upgrade will migrate your Hyprlang (.conf) configuration to LUA."
-  echo "${NOTE:-[NOTE]} A backup is created first; hyprland.conf remains as fallback."
+  echo "${WARNING:-[WARN]} Hyprlang (.conf) is no longer supported.${RESET:-}"
+  echo "${NOTE:-[NOTE]} This upgrade migrates your Hyprlang (.conf) configuration to LUA (.lua)."
+  echo "${NOTE:-[NOTE]} A backup is made first; the old .conf files move to LegacyConfigs/."
   while true; do
     if ! read -r -p "${CAT:-[ACTION]} Configuration will be migrated to LUA. Continue? (Y/n): " lua_migrate_choice </dev/tty; then
       echo "${WARN:-[WARN]} Unable to read input; defaulting to migrate to LUA." 2>&1 | tee -a "$log"
@@ -358,7 +408,7 @@ prompt_lua_migration() {
       ;;
     [Nn] | [Nn][Oo])
       MIGRATE_HYPR_TO_LUA=0
-      echo "${WARN:-[WARN]} Skipping LUA migration; remaining on Hyprlang (.conf) for now." 2>&1 | tee -a "$log"
+      echo "${WARN:-[WARN]} Skipping LUA migration; the Hyprlang (.conf) config is not loaded." 2>&1 | tee -a "$log"
       echo "${NOTE:-[NOTE]} You can migrate later with: scripts/migrate-hypr-to-lua.sh" 2>&1 | tee -a "$log"
       break
       ;;
@@ -407,4 +457,127 @@ prompt_express_upgrade() {
       done
     fi
   fi
+}
+
+# Optional: run the layout tracker as a user service from login, instead of
+# from the first per-window toggle. Off unless asked for, because it makes every
+# window keep its own layout, including after the global ALT + SHIFT switch.
+# Adapted from tak0-layout, the original project:
+# https://github.com/tak0dan/QoL-Script-For-Hyprland-By-Tak00/tree/main/layout-tracker
+prompt_layout_tracker() {
+  local log="$1"
+  local unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/tak0-layout-tracker.service"
+  local choice=""
+
+  command -v systemctl >/dev/null 2>&1 || return 0
+  command -v python3 >/dev/null 2>&1 || return 0
+  [ -f "$unit" ] || return 0
+
+  if [ "${LAYOUT_TRACKER:-0}" -eq 1 ]; then
+    choice="y"
+  elif [ "${EXPRESS_MODE:-0}" -eq 1 ] || [ "${RUN_MODE:-}" = "upgrade" ]; then
+    echo "${NOTE:-[NOTE]} Keeping the layout tracker service as it is (pass --layout-tracker to enable it)." 2>&1 | tee -a "$log"
+    return 0
+  else
+    while true; do
+      echo "${NOTE:-[NOTE]} The layout tracker keeps a keyboard layout per window and opens new windows in the layout you use most in that app."
+      if ! read -r -p "${CAT:-[ACTION]} Run it as a service from login? (y/N): " choice; then
+        choice="n"
+        break
+      fi
+      case "$choice" in
+        [Yy] | [Nn] | "") break ;;
+        *) echo "${WARN:-[WARN]} Please answer y or n." ;;
+      esac
+    done
+  fi
+
+  case "$choice" in
+    [Yy])
+      pkill -f "Tak0-Layout-Tracker\.py daemon" 2>/dev/null || true
+      pkill -f "Tak0-Per-Window-Switch\.sh.*--listener" 2>/dev/null || true
+      systemctl --user daemon-reload 2>&1 | tee -a "$log" || true
+      if systemctl --user enable --now tak0-layout-tracker.service 2>&1 | tee -a "$log"; then
+        echo "${OK:-[OK]} Layout tracker service enabled." 2>&1 | tee -a "$log"
+      else
+        echo "${WARN:-[WARN]} Could not enable the layout tracker service; it still starts on the first per-window toggle." 2>&1 | tee -a "$log"
+      fi
+      ;;
+    *)
+      echo "${NOTE:-[NOTE]} Skipping the layout tracker service. It still starts on the first per-window toggle." 2>&1 | tee -a "$log"
+      ;;
+  esac
+}
+
+# Screen auto-rotation (AutoRotate.py + autorotate.service). Opt-in: enabled without asking on a Lenovo Yoga, otherwise asked (default: No).
+# --autorotate / --no-autorotate (AUTOROTATE=1 / AUTOROTATE=0) answer it up front; upgrades keep whatever is set.
+prompt_autorotate() {
+  local log="$1"
+  local cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+  local unit="$cfg/systemd/user/autorotate.service"
+  local script="$cfg/hypr/scripts/AutoRotate.py"
+  local choice=""
+
+  command -v systemctl >/dev/null 2>&1 || return 0
+  command -v python3 >/dev/null 2>&1 || return 0
+  [ -f "$unit" ] && [ -f "$script" ] || return 0
+
+  if [ "${AUTOROTATE:-}" = "1" ]; then
+    choice="y"
+  elif [ "${AUTOROTATE:-}" = "0" ]; then
+    choice="n"
+  elif [ "${EXPRESS_MODE:-0}" -eq 1 ] || [ "${RUN_MODE:-}" = "upgrade" ]; then
+    echo "${NOTE:-[NOTE]} Keeping the auto-rotation setting as it is (pass --autorotate to enable it)." 2>&1 | tee -a "$log"
+    return 0
+  elif python3 "$script" is-yoga 2>/dev/null; then
+    echo "${NOTE:-[NOTE]} Lenovo Yoga detected: auto-rotation turns the screen, touch and pen with the device in tablet mode."
+    while true; do
+      # Yes is the default here (Y/n), but it is still an answer: a wrong DMI
+      # match no longer switches a service on without the user seeing it.
+      if ! read -r -p "${CAT:-[ACTION]} Enable it? (Y/n): " choice; then
+        choice="y"
+        break
+      fi
+      case "$choice" in
+        [Yy] | "") choice="y"; break ;;
+        [Nn]) choice="n"; break ;;
+        *) echo "${WARN:-[WARN]} Please answer y or n." ;;
+      esac
+    done
+  else
+    while true; do
+      echo "${NOTE:-[NOTE]} Auto-rotation turns the screen, touch and pen with the device (convertibles and tablets)."
+      if ! read -r -p "${CAT:-[ACTION]} Enable it? (y/N): " choice; then
+        choice="n"
+        break
+      fi
+      case "$choice" in
+        [Yy] | [Nn] | "") break ;;
+        *) echo "${WARN:-[WARN]} Please answer y or n." ;;
+      esac
+    done
+  fi
+
+  case "$choice" in
+    [Yy])
+      python3 "$script" enable 2>&1 | tee -a "$log" || true
+      systemctl --user daemon-reload 2>&1 | tee -a "$log" || true
+      if systemctl --user enable --now autorotate.service 2>&1 | tee -a "$log"; then
+        echo "${OK:-[OK]} Auto-rotation enabled (AutoRotate.py toggle freezes and resumes it)." 2>&1 | tee -a "$log"
+      else
+        echo "${WARN:-[WARN]} Could not enable the auto-rotation service." 2>&1 | tee -a "$log"
+      fi
+      ;;
+    *)
+      # --no-autorotate is explicit, so on an upgrade it takes effect instead of
+      # leaving a service that an earlier install enabled.
+      if [ "${AUTOROTATE:-}" = "0" ] && { [ "${RUN_MODE:-}" = "upgrade" ] || [ "${EXPRESS_MODE:-0}" -eq 1 ]; }; then
+        python3 "$script" disable 2>&1 | tee -a "$log" || true
+        systemctl --user disable --now autorotate.service 2>&1 | tee -a "$log" || true
+        echo "${NOTE:-[NOTE]} Auto-rotation disabled." 2>&1 | tee -a "$log"
+      else
+        echo "${NOTE:-[NOTE]} Skipping auto-rotation." 2>&1 | tee -a "$log"
+      fi
+      ;;
+  esac
 }

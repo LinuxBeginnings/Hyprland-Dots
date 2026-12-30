@@ -61,7 +61,7 @@ hl.config({
   input = {
     kb_layout = "us",
     kb_variant = "",
-    kb_model = "pc105",
+    kb_model = "",
     kb_options = "",
     kb_rules = "",
     repeat_rate = 50,
@@ -126,8 +126,7 @@ local ZOOM_MIN = 1.0
 local ZOOM_MAX = 16.0
 
 local function zoom_factor()
-  local factor = hl and hl.get_config
-    and (hl.get_config("cursor.zoom_factor") or hl.get_config("cursor:zoom_factor"))
+  local factor = hl and hl.get_config and (hl.get_config("cursor.zoom_factor") or hl.get_config("cursor:zoom_factor"))
 
   if type(factor) ~= "number" then
     factor = ZOOM_MIN
@@ -196,6 +195,15 @@ safe_gesture({
 })
 
 hl.config({
+  ecosystem = {
+    -- Hyprland's two nagware banners: the new-version notice on start and the
+    -- request for support. Both ship disabled; set either to false to show it.
+    no_update_news = true,
+    no_donation_nag = true,
+  },
+})
+
+hl.config({
   misc = {
     force_default_wallpaper = 0,
     disable_hyprland_logo = true,
@@ -237,21 +245,36 @@ hl.config({
   },
 })
 
+-- Config options ship with the compositor, not with the dots. `quirks:` is
+-- Hyprland 0.57 and 0.56 is still supported, so the option is written only when
+-- the running build answers for it: hl.get_config returns nil for a key the
+-- build does not have. Same probe as lua/user_decorations_helper.lua.
+local function has_config_option(key)
+  if type(hl) ~= "table" or type(hl.get_config) ~= "function" then
+    return false
+  end
+
+  local ok, value = pcall(hl.get_config, key)
+  return ok and value ~= nil
+end
+
 -- Advertise the renderer's full dmabuf format list, not just the formats the
 -- display can scan out. The default (true) narrows the list to the display's
 -- scanout set; on virtio-gpu that is XRGB8888 only, so clients that need an
 -- alpha config find no matching EGLConfig. kitty (GLFW asks for
 -- EGL_ALPHA_SIZE 8) then fails with "EGL: No EGLConfigs returned".
-hl.config({
-  quirks = {
-    skip_non_kms_dmabuf_formats = false,
-  },
-})
+if has_config_option("quirks.skip_non_kms_dmabuf_formats") then
+  hl.config({
+    quirks = {
+      skip_non_kms_dmabuf_formats = false,
+    },
+  })
+end
 
 hl.config({
   cursor = {
     sync_gsettings_theme = true,
-    no_hardware_cursors =       1,
+    no_hardware_cursors =        1,
     enable_hyprcursor = true,
     warp_on_change_workspace = 2,
     no_warps = true,

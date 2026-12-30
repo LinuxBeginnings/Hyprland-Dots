@@ -8,16 +8,16 @@
 -- Converted from config/hypr/UserConfigs/01-UserDefaults.conf (active values only).
 
 KOOLDOTS_DEFAULTS = KOOLDOTS_DEFAULTS or {}
+-- Never invent an editor here: a fake "nano" default was exported into the
+-- session env and made the Control Center show nano instead of the real EDITOR.
 local editor = os.getenv("EDITOR")
-if editor == nil or editor == "" then
-  editor = "nano"
+if editor ~= nil and editor ~= "" then
+  KOOLDOTS_DEFAULTS.edit = editor
 end
 local visual = os.getenv("VISUAL")
-if visual == nil then
-  visual = ""
+if visual ~= nil and visual ~= "" then
+  KOOLDOTS_DEFAULTS.visual = visual
 end
-KOOLDOTS_DEFAULTS.edit = editor
-KOOLDOTS_DEFAULTS.visual = visual
 KOOLDOTS_DEFAULTS.term = "kitty"
 KOOLDOTS_DEFAULTS.files = "thunar"
 KOOLDOTS_DEFAULTS.search_engine = "https://www.google.com/search?q={}"
@@ -29,5 +29,22 @@ do
   local ok, err = pcall(dofile, userDefaults)
   if not ok and err and tostring(err):find("No such file or directory", 1, true) == nil then
     print("[WARN] Unable to load user defaults file " .. userDefaults .. ": " .. tostring(err))
+  end
+end
+
+-- Make the resolved editor the session default so tools started from a
+-- terminal use the same one. A configured VISUAL is kept; otherwise VISUAL is
+-- pinned to EDITOR, because most tools prefer VISUAL and an inherited or stale
+-- one would shadow the editor chosen in Quick Settings.
+if hl and hl.env then
+  local resolved_edit = KOOLDOTS_DEFAULTS.edit or ""
+  local resolved_visual = KOOLDOTS_DEFAULTS.visual or ""
+  if resolved_edit ~= "" then
+    hl.env("EDITOR", resolved_edit)
+  end
+  if resolved_visual ~= "" then
+    hl.env("VISUAL", resolved_visual)
+  elseif resolved_edit ~= "" then
+    hl.env("VISUAL", resolved_edit)
   end
 end

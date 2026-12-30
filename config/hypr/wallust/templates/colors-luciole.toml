@@ -1,0 +1,77 @@
+# /* ---- 💫 https://github.com/LinuxBeginnings 💫 ---- */
+# /* wallust template - colors-luciole */
+# Palette for the Luciole file manager.
+# Luciole reads `~/.config/luciole/colors.toml` and watches that folder for
+# live reloads, so wallust writes a real file there. A second target keeps
+# `~/.config/hypr/luciole/colors.toml` in sync.
+
+[colors]
+primary = "{{color12}}"
+on_primary = "{{background}}"
+primary_container = "{{color4}}"
+on_primary_container = "{{background}}"
+
+secondary = "{{color13}}"
+on_secondary = "{{background}}"
+secondary_container = "{{color5}}"
+on_secondary_container = "{{background}}"
+
+tertiary = "{{color14}}"
+on_tertiary = "{{background}}"
+tertiary_container = "{{color6}}"
+on_tertiary_container = "{{background}}"
+
+error = "{{color9}}"
+on_error = "{{background}}"
+error_container = "{{color1}}"
+on_error_container = "{{foreground}}"
+
+surface = "{{background}}"
+surface_container_low = "{{background}}"
+surface_container = "{{background}}"
+surface_container_high = "{{color0}}"
+surface_container_highest = "{{color0}}"
+on_surface = "{{foreground}}"
+on_surface_variant = "{{color7}}"
+
+outline_variant = "{{color0}}"
+hover = "{{color12}}"
+on_hover = "{{background}}"
+shadow = "#000000"
+scrim = "#000000"
+
+# Dark uses the same wallpaper palette even if Color Scheme is set to Dark.
+[dark]
+primary = "{{color12}}"
+on_primary = "{{background}}"
+primary_container = "{{color4}}"
+on_primary_container = "{{background}}"
+
+secondary = "{{color13}}"
+on_secondary = "{{background}}"
+secondary_container = "{{color5}}"
+on_secondary_container = "{{background}}"
+
+tertiary = "{{color14}}"
+on_tertiary = "{{background}}"
+tertiary_container = "{{color6}}"
+on_tertiary_container = "{{background}}"
+
+error = "{{color9}}"
+on_error = "{{background}}"
+error_container = "{{color1}}"
+on_error_container = "{{foreground}}"
+
+surface = "{{background}}"
+surface_container_low = "{{background}}"
+surface_container = "{{background}}"
+surface_container_high = "{{color0}}"
+surface_container_highest = "{{color0}}"
+on_surface = "{{foreground}}"
+on_surface_variant = "{{color7}}"
+
+outline_variant = "{{color0}}"
+hover = "{{color12}}"
+on_hover = "{{background}}"
+shadow = "#000000"
+scrim = "#000000"
