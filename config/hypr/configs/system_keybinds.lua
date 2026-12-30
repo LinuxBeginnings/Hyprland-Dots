@@ -528,6 +528,12 @@ bind(
   { description = "Ghostty theme selector" }
 )
 bind(
+  "SUPER CTRL ALT",
+  "W",
+  exec_cmd("$HOME/.config/hypr/scripts/Witty_themes.sh"),
+  { description = "Witty theme selector" }
+)
+bind(
   "SUPER CTRL",
   "W",
   exec_cmd("$HOME/.config/hypr/scripts/RofiWlogoutTheme.sh"),
