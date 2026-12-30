@@ -6,12 +6,14 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
-- Optional Witty Terminal Wallust template and reload signal - `colors-witty.conf`, `wallust.toml`, `WallustSwww.sh`
-  - Added `config/hypr/wallust/templates/colors-witty.conf` using Witty Terminal's `key = value` syntax (matching `colors-ghostty.conf`)
-  - Registered `witty` target (`~/.config/witty/themes/01-Wallust.conf`) in `wallust.toml` and `wallust-v4.toml`
-  - `WallustSwww.sh` creates `~/.config/witty/themes` when missing and sends `signal_terminal_app witty SIGUSR2` when `01-Wallust.conf` is non-empty
-  - Default terminal (`kitty`) and `LaunchTerminal.sh` fallback list are unchanged; opt in with `theme = 01-Wallust.conf` in `~/.config/witty/config.witty`
+- Witty Terminal Wallust integration and theme menu — `colors-witty.conf`, `Witty_themes.sh`
+  - Added `config/hypr/UserConfigs/witty.conf` and `config/witty/config.witty` so personal settings persist across upgrades
+  - Added `config/hypr/wallust/templates/colors-witty.conf` rendering to `UserConfigs/witty-themes/01-Wallust.conf`
+  - Registered `witty` target in `wallust.toml` and `wallust-v4.toml`, signaled via `SIGUSR2` in `WallustSwww.sh`
+  - Added `Witty_themes.sh` and `config-witty-theme.rasi` with live reload, bound to `SUPER CTRL ALT W` and added to Quick Settings
+  - `LaunchTerminal.sh` passes `--config-file` to Witty pointing to `UserConfigs/witty.conf`
   - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
+  - Thanks [@ulises-jeremias](https://github.com/ulises-jeremias)
 
 ## v3.0.0-2
 

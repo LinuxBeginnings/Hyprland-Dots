@@ -267,7 +267,7 @@ cp -f "$wallpaper_path" "$wallpaper_current" || true
 # overwrite it. Same shape as the kitty palette next to it.
 ghostty_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/ghostty-themes"
 ghostty_palette="$ghostty_palette_dir/01-Wallust.conf"
-witty_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/witty/themes"
+witty_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/witty-themes"
 witty_palette="$witty_palette_dir/01-Wallust.conf"
 # Ensure the directories exist so Wallust can write its targets even if they have
 # not been created yet.

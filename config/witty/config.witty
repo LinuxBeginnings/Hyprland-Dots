@@ -1,0 +1,5 @@
+# /* ---- https://github.com/LinuxBeginnings ---- */
+# Witty Terminal runtime configuration
+# Sources UserConfigs/witty.conf so personal settings survive upgrades.
+
+config-file = ~/.config/hypr/UserConfigs/witty.conf
