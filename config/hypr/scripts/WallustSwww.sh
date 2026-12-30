@@ -267,9 +267,11 @@ cp -f "$wallpaper_path" "$wallpaper_current" || true
 # overwrite it. Same shape as the kitty palette next to it.
 ghostty_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/ghostty-themes"
 ghostty_palette="$ghostty_palette_dir/01-Wallust.conf"
-# Ensure the directory exists so Wallust can write its target even if it has
+witty_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/witty/themes"
+witty_palette="$witty_palette_dir/01-Wallust.conf"
+# Ensure the directories exist so Wallust can write its targets even if they have
 # not been created yet.
-mkdir -p "$ghostty_palette_dir" || true
+mkdir -p "$ghostty_palette_dir" "$witty_palette_dir" || true
 wait_for_templates() {
   shift
   local files=("$@")
@@ -477,6 +479,10 @@ fi
     sleep 0.1
   done
   signal_terminal_app ghostty SIGUSR2 >/dev/null 2>&1 || true
+
+  if [ -s "$witty_palette" ]; then
+    signal_terminal_app witty SIGUSR2 >/dev/null 2>&1 || true
+  fi
   # Hyprland reload/keyword updates are applied above to avoid delayed color/gap updates.
 ) >/dev/null 2>&1 &
 

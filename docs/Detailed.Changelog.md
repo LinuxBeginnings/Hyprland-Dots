@@ -2,6 +2,17 @@
 
 The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary line for each change, then the detail under it. Newest version first.
 
+## v3.0.0-3
+
+## Added:
+
+- Optional Witty Terminal Wallust template and reload signal - `colors-witty.conf`, `wallust.toml`, `WallustSwww.sh`
+  - Added `config/hypr/wallust/templates/colors-witty.conf` using Witty Terminal's `key = value` syntax (matching `colors-ghostty.conf`)
+  - Registered `witty` target (`~/.config/witty/themes/01-Wallust.conf`) in `wallust.toml` and `wallust-v4.toml`
+  - `WallustSwww.sh` creates `~/.config/witty/themes` when missing and sends `signal_terminal_app witty SIGUSR2` when `01-Wallust.conf` is non-empty
+  - Default terminal (`kitty`) and `LaunchTerminal.sh` fallback list are unchanged; opt in with `theme = 01-Wallust.conf` in `~/.config/witty/config.witty`
+  - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
+
 ## v3.0.0-2
 
 ## Fixed:

@@ -2,6 +2,13 @@
 
 Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs/Detailed.Changelog.md).
 
+## v3.0.0-3
+
+## Added:
+
+- Optional Witty Terminal Wallust template and reload signal - `colors-witty.conf`, `wallust.toml`, `WallustSwww.sh`
+  - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
+
 ## v3.0.0-2
 
 ## Fixed:
