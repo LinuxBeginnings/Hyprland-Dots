@@ -8,6 +8,9 @@
 # Witty theme selector
 
 user_witty_config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/witty.conf"
+if [ -n "${KOOLDOTS_USER_CONFIGS:-}" ] && [ -f "$KOOLDOTS_USER_CONFIGS/witty.conf" ]; then
+  user_witty_config="$KOOLDOTS_USER_CONFIGS/witty.conf"
+fi
 fallback_witty_config="${XDG_CONFIG_HOME:-$HOME/.config}/witty/config.witty"
 legacy_witty_config="${XDG_CONFIG_HOME:-$HOME/.config}/witty/config"
 config_file="$user_witty_config"
@@ -22,7 +25,11 @@ wallust_refresh_script="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WallustSw
 
 # Signals the terminal, never a CLI invocation of it.
 # shellcheck source=/dev/null
-. "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh"
+if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh" ]; then
+  . "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh"
+elif [ -f "${BASH_SOURCE[0]%/*}/TerminalSignal.sh" ]; then
+  . "${BASH_SOURCE[0]%/*}/TerminalSignal.sh"
+fi
 
 notify_user() {
   local icon="$1"
@@ -66,6 +73,9 @@ ensure_managed_witty_config() {
       config_file="$user_witty_config"
       return 0
     fi
+  elif [[ -f "${BASH_SOURCE[0]%/*}/../UserConfigs/witty.conf" ]]; then
+    config_file="${BASH_SOURCE[0]%/*}/../UserConfigs/witty.conf"
+    return 0
   fi
 
   mkdir -p "$(dirname "$user_witty_config")" 2>/dev/null || true
@@ -131,7 +141,7 @@ collect_themes() {
   fi
 
   if ((${#themes[@]} == 0)); then
-    for dir in "${XDG_CONFIG_HOME:-$HOME/.config}/witty/themes" "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/witty-themes" "/usr/share/witty/themes"; do
+    for dir in "${XDG_CONFIG_HOME:-$HOME/.config}/witty/themes" "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/witty-themes" "${BASH_SOURCE[0]%/*}/../UserConfigs/witty-themes" "/usr/share/witty/themes"; do
       [[ -d "$dir" ]] || continue
       for entry in "$dir"/*; do
         [[ -f "$entry" ]] || continue
@@ -194,6 +204,172 @@ for theme_name in "${available_theme_names[@]}"; do
   fi
 done
 
+format_theme_value() {
+  if [[ "$1" =~ [[:space:]] ]]; then
+    printf "\"%s\"" "$1"
+  else
+    printf "%s" "$1"
+  fi
+}
+
+apply_witty_theme() {
+  local selected_theme="$1"
+  [[ -z "$selected_theme" ]] && return 0
+
+  if [[ "$selected_theme" == "$wallust_option_label" ]]; then
+    [[ "$wallust_enabled" == "1" ]] && return 0
+
+    local tmp_file
+    tmp_file=$(mktemp)
+    awk -v wallust_include_path="$wallust_include_path" '
+    {
+      line=$0
+      if ($0 ~ /^[[:space:]]*theme[[:space:]]*=/) {
+        sub(/^[[:space:]]*theme[[:space:]]*=/, "#theme =", line)
+        print line
+        next
+      }
+      if ($0 ~ /^[[:space:]]*#?[[:space:]]*config-file[[:space:]]*=/ && $0 ~ /[Ww]allust\.conf/) {
+        print "config-file = " wallust_include_path
+        wallust_set=1
+        next
+      }
+      print $0
+    }
+    END {
+      if (!wallust_set) {
+        print "config-file = " wallust_include_path
+      }
+    }
+    ' "$config_file" > "$tmp_file"
+
+    if ! mv "$tmp_file" "$config_file"; then
+      rm -f "$tmp_file"
+      notify_user "$iDIR/error.png" "Witty Theme" "Failed to update $config_file"
+      return 1
+    fi
+    sync_runtime_witty_config
+    refresh_wallpaper_theme
+    notify_user "$iDIR/ja.png" "Witty Theme Applied" "$wallust_option_label"
+    return 0
+  fi
+
+  if [[ "$selected_theme" == "$default_option_label" ]]; then
+    if [[ "$wallust_enabled" != "1" && -z "$current_theme" ]]; then
+      return 0
+    fi
+
+    local tmp_file
+    tmp_file=$(mktemp)
+    awk -v wallust_include_path="$wallust_include_path" '
+    {
+      line=$0
+      if ($0 ~ /^[[:space:]]*theme[[:space:]]*=/) {
+        sub(/^[[:space:]]*theme[[:space:]]*=/, "#theme =", line)
+        print line
+        next
+      }
+      if ($0 ~ /^[[:space:]]*#?[[:space:]]*config-file[[:space:]]*=/ && $0 ~ /[Ww]allust\.conf/) {
+        print "#config-file = " wallust_include_path
+        wallust_seen=1
+        next
+      }
+      print $0
+    }
+    END {
+      if (!wallust_seen) {
+        print "#config-file = " wallust_include_path
+      }
+    }
+    ' "$config_file" > "$tmp_file"
+
+    if ! mv "$tmp_file" "$config_file"; then
+      rm -f "$tmp_file"
+      notify_user "$iDIR/error.png" "Witty Theme" "Failed to update $config_file"
+      return 1
+    fi
+    sync_runtime_witty_config
+    signal_terminal_app witty SIGUSR2 >/dev/null 2>&1 || true
+    notify_user "$iDIR/ja.png" "Witty Theme Applied" "$default_option_label"
+    return 0
+  fi
+
+  if [[ "$wallust_enabled" != "1" && -n "$current_theme" && "$selected_theme" == "$current_theme" ]]; then
+    return 0
+  fi
+
+  local selected_formatted tmp_file
+  selected_formatted=$(format_theme_value "$selected_theme")
+
+  tmp_file=$(mktemp)
+  awk -v selected="$selected_theme" -v selected_formatted="$selected_formatted" -v wallust_include_path="$wallust_include_path" '
+  function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
+  function strip_quotes(s) { gsub(/^"|"$/, "", s); return s }
+  {
+    line=$0
+    if ($0 ~ /^[[:space:]]*#?[[:space:]]*config-file[[:space:]]*=/ && $0 ~ /[Ww]allust\.conf/) {
+      print "#config-file = " wallust_include_path
+      wallust_seen=1
+      next
+    }
+    if ($0 ~ /^[[:space:]]*theme[[:space:]]*=/) {
+      if (!theme_set) {
+        print "theme = " selected_formatted
+        theme_set=1
+      } else {
+        sub(/^[[:space:]]*theme[[:space:]]*=/, "#theme =", line)
+        print line
+      }
+      next
+    }
+    if ($0 ~ /^[[:space:]]*#[[:space:]]*theme[[:space:]]*=/) {
+      val=$0
+      sub(/^[[:space:]]*#[[:space:]]*theme[[:space:]]*=[[:space:]]*/, "", val)
+      val=trim(val)
+      val=strip_quotes(val)
+      if (val == selected && !theme_set) {
+        print "theme = " selected_formatted
+        theme_set=1
+        next
+      }
+    }
+    print $0
+  }
+  END {
+    if (!theme_set) {
+      print "theme = " selected_formatted
+    }
+  }
+  ' "$config_file" > "$tmp_file"
+
+  if ! mv "$tmp_file" "$config_file"; then
+    rm -f "$tmp_file"
+    notify_user "$iDIR/error.png" "Witty Theme" "Failed to update $config_file"
+    return 1
+  fi
+  sync_runtime_witty_config
+  signal_terminal_app witty SIGUSR2 >/dev/null 2>&1 || true
+  notify_user "$iDIR/ja.png" "Witty Theme Applied" "$selected_theme"
+  return 0
+}
+
+if [[ "${1:-}" == "--list" ]]; then
+  for entry in "${menu_entries[@]}"; do
+    printf '%s\n' "${entry#"$MARKER "}"
+  done
+  exit 0
+fi
+
+if [[ "${1:-}" == "--current" ]]; then
+  printf '%s\n' "$current_label"
+  exit 0
+fi
+
+if [[ "${1:-}" == "--set" && -n "${2:-}" ]]; then
+  apply_witty_theme "$2"
+  exit $?
+fi
+
 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RofiFocusedWallpaperLink.sh" >/dev/null 2>&1 || true
 choice=$(
   printf '%s\n' "${menu_entries[@]}" |
@@ -205,145 +381,5 @@ choice=$(
 [[ -z "$choice" ]] && exit 0
 
 selected_theme="${choice#"$MARKER "}"
-
-format_theme_value() {
-  if [[ "$1" =~ [[:space:]] ]]; then
-    printf "\"%s\"" "$1"
-  else
-    printf "%s" "$1"
-  fi
-}
-
-if [[ "$selected_theme" == "$wallust_option_label" ]]; then
-  [[ "$wallust_enabled" == "1" ]] && exit 0
-
-  tmp_file=$(mktemp)
-  awk -v wallust_include_path="$wallust_include_path" '
-  {
-    line=$0
-    if ($0 ~ /^[[:space:]]*theme[[:space:]]*=/) {
-      sub(/^[[:space:]]*theme[[:space:]]*=/, "#theme =", line)
-      print line
-      next
-    }
-    if ($0 ~ /^[[:space:]]*#?[[:space:]]*config-file[[:space:]]*=/ && $0 ~ /[Ww]allust\.conf/) {
-      print "config-file = " wallust_include_path
-      wallust_set=1
-      next
-    }
-    print $0
-  }
-  END {
-    if (!wallust_set) {
-      print "config-file = " wallust_include_path
-    }
-  }
-  ' "$config_file" > "$tmp_file"
-
-  if ! mv "$tmp_file" "$config_file"; then
-    rm -f "$tmp_file"
-    notify_user "$iDIR/error.png" "Witty Theme" "Failed to update $config_file"
-    exit 1
-  fi
-  sync_runtime_witty_config
-  refresh_wallpaper_theme
-  notify_user "$iDIR/ja.png" "Witty Theme Applied" "$wallust_option_label"
-  exit 0
-fi
-
-if [[ "$selected_theme" == "$default_option_label" ]]; then
-  if [[ "$wallust_enabled" != "1" && -z "$current_theme" ]]; then
-    exit 0
-  fi
-
-  tmp_file=$(mktemp)
-  awk -v wallust_include_path="$wallust_include_path" '
-  {
-    line=$0
-    if ($0 ~ /^[[:space:]]*theme[[:space:]]*=/) {
-      sub(/^[[:space:]]*theme[[:space:]]*=/, "#theme =", line)
-      print line
-      next
-    }
-    if ($0 ~ /^[[:space:]]*#?[[:space:]]*config-file[[:space:]]*=/ && $0 ~ /[Ww]allust\.conf/) {
-      print "#config-file = " wallust_include_path
-      wallust_seen=1
-      next
-    }
-    print $0
-  }
-  END {
-    if (!wallust_seen) {
-      print "#config-file = " wallust_include_path
-    }
-  }
-  ' "$config_file" > "$tmp_file"
-
-  if ! mv "$tmp_file" "$config_file"; then
-    rm -f "$tmp_file"
-    notify_user "$iDIR/error.png" "Witty Theme" "Failed to update $config_file"
-    exit 1
-  fi
-  sync_runtime_witty_config
-  signal_terminal_app witty SIGUSR2 >/dev/null 2>&1 || true
-  notify_user "$iDIR/ja.png" "Witty Theme Applied" "$default_option_label"
-  exit 0
-fi
-
-if [[ "$wallust_enabled" != "1" && -n "$current_theme" && "$selected_theme" == "$current_theme" ]]; then
-  exit 0
-fi
-
-selected_formatted=$(format_theme_value "$selected_theme")
-
-tmp_file=$(mktemp)
-awk -v selected="$selected_theme" -v selected_formatted="$selected_formatted" -v wallust_include_path="$wallust_include_path" '
-function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
-function strip_quotes(s) { gsub(/^"|"$/, "", s); return s }
-{
-  line=$0
-  if ($0 ~ /^[[:space:]]*#?[[:space:]]*config-file[[:space:]]*=/ && $0 ~ /[Ww]allust\.conf/) {
-    print "#config-file = " wallust_include_path
-    wallust_seen=1
-    next
-  }
-  if ($0 ~ /^[[:space:]]*theme[[:space:]]*=/) {
-    if (!theme_set) {
-      print "theme = " selected_formatted
-      theme_set=1
-    } else {
-      sub(/^[[:space:]]*theme[[:space:]]*=/, "#theme =", line)
-      print line
-    }
-    next
-  }
-  if ($0 ~ /^[[:space:]]*#[[:space:]]*theme[[:space:]]*=/) {
-    val=$0
-    sub(/^[[:space:]]*#[[:space:]]*theme[[:space:]]*=[[:space:]]*/, "", val)
-    val=trim(val)
-    val=strip_quotes(val)
-    if (val == selected && !theme_set) {
-      print "theme = " selected_formatted
-      theme_set=1
-      next
-    }
-  }
-  print $0
-}
-END {
-  if (!theme_set) {
-    print "theme = " selected_formatted
-  }
-}
-' "$config_file" > "$tmp_file"
-
-if ! mv "$tmp_file" "$config_file"; then
-  rm -f "$tmp_file"
-  notify_user "$iDIR/error.png" "Witty Theme" "Failed to update $config_file"
-  exit 1
-fi
-sync_runtime_witty_config
-signal_terminal_app witty SIGUSR2 >/dev/null 2>&1 || true
-notify_user "$iDIR/ja.png" "Witty Theme Applied" "$selected_theme"
-
-exit 0
+apply_witty_theme "$selected_theme"
+exit $?

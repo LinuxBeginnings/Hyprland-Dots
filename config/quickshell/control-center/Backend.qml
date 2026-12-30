@@ -30,7 +30,10 @@ Item {
         "weather_units": "metric",
         "wobble_enabled": false,
         "update_news_enabled": false,
-        "donation_nag_enabled": false
+        "donation_nag_enabled": false,
+        "kitty_theme": "Default no color",
+        "ghostty_theme": "Default - no color",
+        "witty_theme": "Default - no color"
     })
 
     // Waybar Visual Editor state
@@ -293,6 +296,86 @@ Item {
     function launchWlogoutTheme() {
         launchWlogoutThemeProcess.command = [configHome + "/hypr/scripts/RofiWlogoutTheme.sh"];
         launchWlogoutThemeProcess.running = true;
+    }
+
+    // Terminal Theme Selection State
+    property var currentTerminalThemes: []
+    property string activeThemeTerminal: ""
+    property string activeThemeTerminalName: ""
+    property string activeThemeCurrent: ""
+    property bool themeDialogVisible: false
+
+    function openThemeDialog(term, termName, currentTheme) {
+        backend.activeThemeTerminal = term;
+        backend.activeThemeTerminalName = termName;
+        backend.activeThemeCurrent = currentTheme || "";
+        backend.currentTerminalThemes = [];
+        backend.themeDialogVisible = true;
+        backend.fetchTerminalThemes(term);
+    }
+
+    function closeThemeDialog() {
+        backend.themeDialogVisible = false;
+        backend.activeThemeTerminal = "";
+        backend.activeThemeTerminalName = "";
+        backend.currentTerminalThemes = [];
+    }
+
+    function fetchTerminalThemes(term) {
+        backend.busy = true;
+        fetchTerminalThemesProcess.command = [backend.script, "list-terminal-themes", term];
+        fetchTerminalThemesProcess.running = true;
+    }
+
+    function applyTerminalTheme(term, themeName) {
+        backend.busy = true;
+        backend.statusMessage = "Applying " + term + " theme: " + themeName + "...";
+        backend.statusType = "normal";
+        applyTerminalThemeProcess.command = [backend.script, "apply-terminal-theme", term, themeName];
+        applyTerminalThemeProcess.running = true;
+    }
+
+    Process {
+        id: fetchTerminalThemesProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                backend.busy = false;
+                try {
+                    var res = JSON.parse(text);
+                    if (res && res.themes) {
+                        backend.currentTerminalThemes = res.themes;
+                        if (res.current) {
+                            backend.activeThemeCurrent = res.current;
+                        }
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: applyTerminalThemeProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res && res.applied) {
+                        backend.statusMessage = (res.terminal || "Terminal") + " theme applied: " + (res.theme || "");
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        backend.fetchToggles();
+                    } else {
+                        backend.statusMessage = "Failed to apply theme: " + (res.error || "Unknown error");
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = res.error || "Failed to apply theme";
+                        backend.lastErrorTarget = (res.terminal || "terminal") + " config";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
     }
 
     Process {

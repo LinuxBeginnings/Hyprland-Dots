@@ -6,6 +6,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Kitty, Ghostty and Witty theme selection in Control Center — `TogglesView.qml`, `ThemeSelectionModal.qml`
 - Witty Terminal Wallust integration and theme menu — `colors-witty.conf`, `Witty_themes.sh`
   - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
   - Thanks [@ulises-jeremias](https://github.com/ulises-jeremias)

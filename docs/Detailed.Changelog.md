@@ -6,6 +6,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Kitty, Ghostty and Witty theme selection in Control Center — `TogglesView.qml`, `ThemeSelectionModal.qml`
+  - Quick Toggles switchboard cards display the active theme for Kitty, Ghostty, and Witty
+  - Change Theme button opens an interactive selection dialog with real-time theme filtering
+  - Dialog provides Apply and Cancel buttons to persist selection or discard changes
+  - `KoolSettingsEngine.sh` provides `list-terminal-themes` and `apply-terminal-theme` actions
+  - `KoolSettingsEngine.py` reports live terminal themes in `get-toggles`
 - Witty Terminal Wallust integration and theme menu — `colors-witty.conf`, `Witty_themes.sh`
   - Added `config/hypr/UserConfigs/witty.conf` and `config/witty/config.witty` so personal settings persist across upgrades
   - Added `config/hypr/wallust/templates/colors-witty.conf` rendering to `UserConfigs/witty-themes/01-Wallust.conf`

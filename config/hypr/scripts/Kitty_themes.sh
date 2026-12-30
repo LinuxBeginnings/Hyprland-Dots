@@ -9,7 +9,17 @@
 
 # Define directories and variables
 kitty_themes_DiR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/kitty-themes" # Kitty Themes Directory
+if [ -n "${KOOLDOTS_USER_CONFIGS:-}" ] && [ -d "$KOOLDOTS_USER_CONFIGS/kitty-themes" ]; then
+  kitty_themes_DiR="$KOOLDOTS_USER_CONFIGS/kitty-themes"
+elif [ ! -d "$kitty_themes_DiR" ] && [ -d "${BASH_SOURCE[0]%/*}/../UserConfigs/kitty-themes" ]; then
+  kitty_themes_DiR="${BASH_SOURCE[0]%/*}/../UserConfigs/kitty-themes"
+fi
 user_kitty_config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/kitty.conf"
+if [ -n "${KOOLDOTS_USER_CONFIGS:-}" ] && [ -f "$KOOLDOTS_USER_CONFIGS/kitty.conf" ]; then
+  user_kitty_config="$KOOLDOTS_USER_CONFIGS/kitty.conf"
+elif [ ! -f "$user_kitty_config" ] && [ -f "${BASH_SOURCE[0]%/*}/../UserConfigs/kitty.conf" ]; then
+  user_kitty_config="${BASH_SOURCE[0]%/*}/../UserConfigs/kitty.conf"
+fi
 kitty_config="$user_kitty_config"
 iDIR="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/images" # For notifications
 rofi_theme_for_this_script="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/config-kitty-theme.rasi"
@@ -20,7 +30,11 @@ MARKER="👉"
 # Signals the terminal, never a CLI invocation of it - `kitty +kitten` and
 # `kitty @` share the process name with the terminal.
 # shellcheck source=/dev/null
-. "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh"
+if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh" ]; then
+  . "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh"
+elif [ -f "${BASH_SOURCE[0]%/*}/TerminalSignal.sh" ]; then
+  . "${BASH_SOURCE[0]%/*}/TerminalSignal.sh"
+fi
 
 ensure_managed_kitty_config() {
   if [ -f "$user_kitty_config" ] && [ -r "$user_kitty_config" ]; then
@@ -139,10 +153,6 @@ if [ ! -d "$kitty_themes_DiR" ]; then
   exit 1
 fi
 
-if [ ! -f "$rofi_theme_for_this_script" ]; then
-  notify_user "$iDIR/error.png" "Rofi Config Missing" "Rofi theme for Kitty selector not found at: $rofi_theme_for_this_script."
-  exit 1
-fi
 ensure_managed_kitty_config
 if [ ! -f "$kitty_config" ] || [ ! -r "$kitty_config" ]; then
   notify_user "$iDIR/error.png" "E-R-R-O-R" "Kitty config not found: $kitty_config"
@@ -178,6 +188,28 @@ if [ "$current_active_theme_name" = "01-Wallust" ]; then
   current_active_theme_name="Set by wallpaper"
 elif [ "$current_active_theme_name" = "00-Default" ]; then
   current_active_theme_name="Default no color"
+elif [ -z "$current_active_theme_name" ]; then
+  current_active_theme_name="Default no color"
+fi
+
+if [[ "${1:-}" == "--list" ]]; then
+  printf '%s\n' "${available_theme_names[@]}"
+  exit 0
+fi
+
+if [[ "${1:-}" == "--current" ]]; then
+  printf '%s\n' "$current_active_theme_name"
+  exit 0
+fi
+
+if [[ "${1:-}" == "--set" && -n "${2:-}" ]]; then
+  apply_kitty_theme_to_config "$2" "apply"
+  exit $?
+fi
+
+if [ ! -f "$rofi_theme_for_this_script" ]; then
+  notify_user "$iDIR/error.png" "Rofi Config Missing" "Rofi theme for Kitty selector not found at: $rofi_theme_for_this_script."
+  exit 1
 fi
 
 if [ -n "$current_active_theme_name" ]; then

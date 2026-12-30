@@ -648,8 +648,174 @@ Item {
                     }
                 }
             }
+
+            // Toggle 13: Kitty Terminal Theme
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 68
+                radius: 8
+                color: theme ? theme.surface : "#1c1c20"
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 14
+
+                    Text {
+                        text: "󰄛"
+                        font.family: theme ? theme.iconFont : "sans-serif"
+                        font.pixelSize: 28
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Kitty Theme"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
+                        Text {
+                            text: "Current: " + (backend && backend.toggles && backend.toggles.kitty_theme ? backend.toggles.kitty_theme : "Default no color")
+                            font.pixelSize: 11
+                            color: theme ? theme.muted : "#888888"
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 30
+                        radius: 6
+                        color: t13Mouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                        border.width: 1
+                        border.color: theme ? theme.accent : "#cba6f7"
+                        Text { anchors.centerIn: parent; text: "Change 󰑕"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
+                        MouseArea {
+                            id: t13Mouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                themeModal.open("kitty", "Kitty", backend && backend.toggles ? backend.toggles.kitty_theme : "");
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Toggle 14: Ghostty Terminal Theme
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 68
+                radius: 8
+                color: theme ? theme.surface : "#1c1c20"
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 14
+
+                    Text {
+                        text: "󰊠"
+                        font.family: theme ? theme.iconFont : "sans-serif"
+                        font.pixelSize: 28
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Ghostty Theme"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
+                        Text {
+                            text: "Current: " + (backend && backend.toggles && backend.toggles.ghostty_theme ? backend.toggles.ghostty_theme : "Default - no color")
+                            font.pixelSize: 11
+                            color: theme ? theme.muted : "#888888"
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 30
+                        radius: 6
+                        color: t14Mouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                        border.width: 1
+                        border.color: theme ? theme.accent : "#cba6f7"
+                        Text { anchors.centerIn: parent; text: "Change 󰑕"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
+                        MouseArea {
+                            id: t14Mouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                themeModal.open("ghostty", "Ghostty", backend && backend.toggles ? backend.toggles.ghostty_theme : "");
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Toggle 15: Witty Terminal Theme
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 68
+                radius: 8
+                color: theme ? theme.surface : "#1c1c20"
+                border.width: 1
+                border.color: theme ? theme.border : "#303036"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 14
+
+                    Text {
+                        text: "󰞷"
+                        font.family: theme ? theme.iconFont : "sans-serif"
+                        font.pixelSize: 28
+                        color: theme ? theme.accent : "#cba6f7"
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { text: "Witty Theme"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
+                        Text {
+                            text: "Current: " + (backend && backend.toggles && backend.toggles.witty_theme ? backend.toggles.witty_theme : "Default - no color")
+                            font.pixelSize: 11
+                            color: theme ? theme.muted : "#888888"
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 30
+                        radius: 6
+                        color: t15Mouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                        border.width: 1
+                        border.color: theme ? theme.accent : "#cba6f7"
+                        Text { anchors.centerIn: parent; text: "Change 󰑕"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
+                        MouseArea {
+                            id: t15Mouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                themeModal.open("witty", "Witty", backend && backend.toggles ? backend.toggles.witty_theme : "");
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
+    }
+
+    ThemeSelectionModal {
+        id: themeModal
+        anchors.fill: parent
+        theme: togglesView.theme
+        backend: togglesView.backend
     }
 
     Process {
