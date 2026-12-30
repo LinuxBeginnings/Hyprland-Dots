@@ -25,10 +25,10 @@ iDIR="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/images"
 iDIRi="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/icons"
 
 # swww/awww transition config
-FPS=60
-TYPE="random"
-DURATION=2
-BEZIER=".43,1.19,1,.4"
+FPS="${FPS:-60}"
+TYPE="${TYPE:-random}"
+DURATION="${DURATION:-2}"
+BEZIER="${BEZIER:-0.43,1.19,1,0.4}"
 if [[ "$WWW_CMD" == "swww" || "$WWW_CMD" == "awww" ]]; then
   SWWW_PARAMS=(--transition-fps "$FPS" --transition-type "$TYPE" --transition-duration "$DURATION" --transition-bezier "$BEZIER")
 else
@@ -179,11 +179,10 @@ apply_image_wallpaper() {
   wallpaper_ensure_daemon
   local resize_mode
   resize_mode="$(wallpaper_resize_mode "$image_path" "$focused_monitor")"
-  "$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "$image_path" "${SWWW_PARAMS[@]}" || {
+  "$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "${SWWW_PARAMS[@]}" "$image_path" || {
     sleep 0.2
-    "$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "$image_path" "${SWWW_PARAMS[@]}"
+    "$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "${SWWW_PARAMS[@]}" "$image_path"
   }
-  "$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "$image_path" "${SWWW_PARAMS[@]}"
 
   # Persist per-monitor wallpaper selection
   mkdir -p "$(dirname "$per_monitor_wallpaper_current")" "$(dirname "$per_monitor_wallpaper_link")"

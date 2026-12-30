@@ -43,7 +43,7 @@
 --
 -- 4. CUSTOM SCRIPTS & WALLPAPER ENHANCEMENTS:
 --    "$HOME/.config/hypr/UserScripts/RainbowBorders.sh",
---    "$HOME/.config/hypr/UserScripts/WallpaperAutoChange.sh $HOME/Pictures/wallpapers",
+  -- "$HOME/.config/hypr/scripts/WallpaperAutoChange.sh $HOME/Pictures/wallpapers",
 --    "sleep 3; notify-send 'Welcome' 'Hyprland session started successfully!'",
 --
 -- 5. IDLE / NIGHT LIGHT / RGB:

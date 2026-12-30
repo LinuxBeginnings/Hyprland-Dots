@@ -2,6 +2,18 @@
 
 Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs/Detailed.Changelog.md).
 
+## v3.0.0-2
+
+## Fixed:
+
+- Wallpaper transition effects work when changing wallpaper — `QsWallpaper.sh`, `WallpaperSelect.sh`
+
+## v3.0.0.1
+
+## Fixed:
+
+- Initial installation no longer fails with syntax error — `copy.sh`
+
 ## v3.0.0
 
 ## Fixed:

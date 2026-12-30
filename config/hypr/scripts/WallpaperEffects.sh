@@ -30,7 +30,7 @@ iDIRi="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/icons"
 FPS=60
 TYPE="wipe"
 DURATION=2
-BEZIER=".43,1.19,1,.4"
+BEZIER="0.43,1.19,1,0.4"
 if [[ "$WWW_CMD" == "swww" || "$WWW_CMD" == "awww" ]]; then
     SWWW_PARAMS=(--transition-fps "$FPS" --transition-type "$TYPE" --transition-duration "$DURATION" --transition-bezier "$BEZIER")
 else
@@ -76,7 +76,7 @@ persist_wallpaper_state() {
 no-effects() {
     local resize_mode
     resize_mode="$(wallpaper_resize_mode "$wallpaper_base" "$focused_monitor")"
-    "$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "$wallpaper_base" "${SWWW_PARAMS[@]}" || return 1
+    "$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "${SWWW_PARAMS[@]}" "$wallpaper_base" || return 1
     persist_wallpaper_state "$wallpaper_base"
 
     notify-send -u low -i "$iDIR/ja.png" "No wallpaper" "effects applied"
@@ -125,7 +125,7 @@ main() {
             sleep 1
             local resize_mode
             resize_mode="$(wallpaper_resize_mode "$wallpaper_output" "$focused_monitor")"
-            "$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "$wallpaper_output" "${SWWW_PARAMS[@]}"
+            "$WWW_CMD" img -o "$focused_monitor" --resize "$resize_mode" "${SWWW_PARAMS[@]}" "$wallpaper_output"
             persist_wallpaper_state "$wallpaper_output"
             if [ -x "$SCRIPTSDIR/WallustSwww.sh" ]; then
                 "$SCRIPTSDIR/WallustSwww.sh" "$wallpaper_output" >/dev/null 2>&1 || true

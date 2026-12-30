@@ -153,11 +153,10 @@ apply_wallpaper() {
 
   resize_mode="$(wallpaper_resize_mode "$path" "$monitor")"
 
-  # The carousel cross-fades the backdrop itself, so the set is instant and
-  # there is nothing to fade twice.
-  "$WWW_CMD" img -o "$monitor" --resize "$resize_mode" \
-    --transition-type none "$path" ||
-    "$WWW_CMD" img -o "$monitor" --resize "$resize_mode" "$path" || {
+  "$WWW_CMD" img -o "$monitor" --resize "$resize_mode" "${SWWW_PARAMS[@]}" "$path" || {
+    sleep 0.2
+    "$WWW_CMD" img -o "$monitor" --resize "$resize_mode" "${SWWW_PARAMS[@]}" "$path"
+  } || {
     notify "Wallpaper not set" "Could not apply $(basename "$path")."
     err "failed to apply $path"
     return 1

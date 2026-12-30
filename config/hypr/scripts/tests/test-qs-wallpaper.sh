@@ -190,14 +190,14 @@ assert_eq "wallpapers from the capitalised folder" "$expected" "$actual"
 target="$WALLS/dark/forest.jpg"
 : >"$CALL_LOG"
 
-it "apply sets the wallpaper on the focused monitor without a transition"
+it "apply sets the wallpaper on the focused monitor with random transition"
 out="$(bash "$SCRIPT" apply "$target")"
 status=$?
 if [[ $status -ne 0 ]]; then
   fail "apply exited $status"
 elif [[ $out != "$target" ]]; then
   fail "apply printed '$out'"
-elif grep -qF "awww img -o DP-1 --resize fit --transition-type none $target" "$CALL_LOG"; then
+elif grep -qF "awww img -o DP-1 --resize fit --transition-fps 60 --transition-type random --transition-duration 2 --transition-bezier 0.43,1.19,1,0.4 $target" "$CALL_LOG"; then
   pass_msg
 else
   fail "unexpected awww call: $(grep 'awww img' "$CALL_LOG" || true)"

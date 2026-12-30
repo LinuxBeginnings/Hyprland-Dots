@@ -29,6 +29,17 @@ if [ "$WWW_CMD" = "awww" ]; then
   fi
 fi
 
+# Transition config (swww/awww)
+FPS="${WALLPAPER_TRANSITION_FPS:-60}"
+TYPE="${WALLPAPER_TRANSITION_TYPE:-random}"
+DURATION="${WALLPAPER_TRANSITION_DURATION:-2}"
+BEZIER="${WALLPAPER_TRANSITION_BEZIER:-0.43,1.19,1,0.4}"
+if [ "$WWW_CMD" = "swww" ] || [ "$WWW_CMD" = "awww" ]; then
+  SWWW_PARAMS=(--transition-fps "$FPS" --transition-type "$TYPE" --transition-duration "$DURATION" --transition-bezier "$BEZIER")
+else
+  SWWW_PARAMS=()
+fi
+
 wallpaper_monitor_dimensions() {
   local monitor="${1:-}"
   local dims=""
@@ -156,4 +167,4 @@ wallpaper_ensure_daemon() {
   } 9>"$lock_file"
 }
 
-export WWW_CMD WWW_DAEMON WWW_CACHE_DIR WWW_DAEMON_ARGS WWW_MIGRATION_MARKER
+export WWW_CMD WWW_DAEMON WWW_CACHE_DIR WWW_DAEMON_ARGS WWW_MIGRATION_MARKER FPS TYPE DURATION BEZIER SWWW_PARAMS
