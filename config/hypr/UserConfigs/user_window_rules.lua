@@ -150,3 +150,13 @@ apply_window_rule({
   center = true,
   size = "(monitor_w*0.72) (monitor_h*0.72)",
 })
+
+-- Optional synced lyrics. Uncomment this block to float only the ISAI widget.
+-- apply_window_rule({
+--   name = "user-float-lyrics",
+--   match = { class = "^(isai|music-aesthetic)$" },
+--   float = true,
+--   no_initial_focus = true,
+--   size = "(monitor_w*0.36) (monitor_h*0.56)",
+--   move = "monitor_w-window_w-16 44",
+-- })

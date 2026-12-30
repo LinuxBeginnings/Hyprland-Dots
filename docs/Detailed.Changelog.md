@@ -14,10 +14,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
-- Optional lyrics shortcut example — `user_keybinds.lua`
-  - The commented example runs ISAI in Kitty when enabled by the user
-  - Install ISAI separately and check SUPER ALT M for conflicts before enabling it
-  - No new default binding, installation step, Waybar module or background process
+- Optional floating lyrics from a shortcut or Waybar — `ToggleLyrics.sh`
+  - The examples in `user_keybinds.lua` and `user_window_rules.lua` are disabled by default
+  - The launcher checks for ISAI and Kitty and reports missing tools without installing packages
+  - `HOWTO-Use-Lyrics.md` covers setup, a silent demo, Wallust, the optional Waybar button and removal
 
 ## v3.0.0.1
 

@@ -10,7 +10,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
-- Optional lyrics shortcut example — `user_keybinds.lua`
+- Optional floating lyrics from a shortcut or Waybar — `ToggleLyrics.sh`
 
 ## v3.0.0.1
 
