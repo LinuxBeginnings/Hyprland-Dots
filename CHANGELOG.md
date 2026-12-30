@@ -2,6 +2,12 @@
 
 Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs/Detailed.Changelog.md).
 
+## v3.0.0-2 
+ - Fixed wallpaper not using transision effects  
+
+## v3.0.0.1 
+ - Fixed `copy.sh` syntax error causing initial installation to fail 
+
 ## v3.0.0
 
 ## Fixed:
