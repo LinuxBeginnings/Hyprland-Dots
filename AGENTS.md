@@ -183,7 +183,7 @@ Shape:
   - Finalise the `## vX.Y.Z` heading at the top of `CHANGELOG.md`.
   - Set `DOTS_VERSION` in `config/hypr/lua/env.lua`.
   - Rename the `config/hypr/vX.Y.Z` marker file. `copy.sh` and `KooLsDotsUpdate.sh` read it to detect the installed version.
-  - Merge `development` into `main` and tag `Hyprland-Dots-vX.Y.Z`.
+  - Merge `development` into `main`. Do not tag the release (the user tags releases with a custom script).
   - Sync the wiki changelogs and push them. See Wiki sync.
 - A release is not finished until the wiki carries it.
 - The updater compares against `main`, so an unreleased version on `development` must not be advertised there.
