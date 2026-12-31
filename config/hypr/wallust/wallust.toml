@@ -50,6 +50,9 @@ waybar.target = '~/.config/hypr/waybar/wallust/colors-waybar.css'
 ghostty.template = 'colors-ghostty.conf'
 ghostty.target = '~/.config/hypr/UserConfigs/ghostty-themes/01-Wallust.conf'
 
+witty.template = 'colors-witty.conf'
+witty.target = '~/.config/hypr/UserConfigs/witty-themes/01-Wallust.conf'
+
 quickshell.template = 'qml_color.json'
 quickshell.target = '~/.config/quickshell/qml_color.json'
 

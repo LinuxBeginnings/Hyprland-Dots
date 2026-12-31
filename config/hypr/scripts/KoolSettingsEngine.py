@@ -1498,6 +1498,80 @@ def _autorotate():
     return installed, installed and not os.path.exists(os.path.join(state, "autorotate", "off"))
 
 
+def _kitty_theme():
+    cfg = target_path("kitty.conf")
+    if not os.path.isfile(cfg):
+        return "Default no color"
+    try:
+        with open(cfg, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("include") and "kitty-themes/" in line:
+                    theme = os.path.basename(line.split()[-1]).replace(".conf", "").strip()
+                    if theme == "01-Wallust":
+                        return "Set by wallpaper"
+                    if theme == "00-Default":
+                        return "Default no color"
+                    return theme
+    except Exception:
+        pass
+    return "Default no color"
+
+
+def _ghostty_theme():
+    cfg = target_path("ghostty.conf")
+    if not os.path.isfile(cfg):
+        return "Default - no color"
+    try:
+        wallust = False
+        theme = ""
+        with open(cfg, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("#"):
+                    continue
+                if line.startswith("config-file") and "wallust.conf" in line:
+                    wallust = True
+                if line.startswith("theme") and "=" in line:
+                    val = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val:
+                        theme = val
+        if wallust:
+            return "Set by wallpaper"
+        if theme:
+            return theme
+    except Exception:
+        pass
+    return "Default - no color"
+
+
+def _witty_theme():
+    cfg = target_path("witty.conf")
+    if not os.path.isfile(cfg):
+        return "Default - no color"
+    try:
+        wallust = False
+        theme = ""
+        with open(cfg, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("#"):
+                    continue
+                if line.startswith("config-file") and re.search(r"[Ww]allust\.conf", line):
+                    wallust = True
+                if line.startswith("theme") and "=" in line:
+                    val = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val:
+                        theme = val
+        if wallust:
+            return "Set by wallpaper"
+        if theme:
+            return theme
+    except Exception:
+        pass
+    return "Default - no color"
+
+
 def cmd_toggles():
     weather = "metric"
     env = target_path("user_env.lua")
@@ -1530,6 +1604,9 @@ def cmd_toggles():
         "autorotate_enabled": autorotate_on,
         "update_news_enabled": update_news_enabled,
         "donation_nag_enabled": donation_nag_enabled,
+        "kitty_theme": _kitty_theme(),
+        "ghostty_theme": _ghostty_theme(),
+        "witty_theme": _witty_theme(),
     }
 
 

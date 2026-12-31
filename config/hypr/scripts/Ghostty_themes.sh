@@ -8,6 +8,9 @@
 # Ghostty theme selector
 
 user_ghostty_config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/ghostty.conf"
+if [ -n "${KOOLDOTS_USER_CONFIGS:-}" ] && [ -f "$KOOLDOTS_USER_CONFIGS/ghostty.conf" ]; then
+  user_ghostty_config="$KOOLDOTS_USER_CONFIGS/ghostty.conf"
+fi
 fallback_ghostty_config="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
 config_file="$user_ghostty_config"
 iDIR="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/images"
@@ -22,7 +25,11 @@ MARKER="👉"
 wallust_refresh_script="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WallustSwww.sh"
 # Signals the terminal, never a CLI invocation of it.
 # shellcheck source=/dev/null
-. "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh"
+if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh" ]; then
+  . "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh"
+elif [ -f "${BASH_SOURCE[0]%/*}/TerminalSignal.sh" ]; then
+  . "${BASH_SOURCE[0]%/*}/TerminalSignal.sh"
+fi
 
 notify_user() {
   local icon="$1"
@@ -58,6 +65,11 @@ ensure_managed_ghostty_config() {
       config_file="$user_ghostty_config"
       return 0
     fi
+  fi
+
+  if [[ -f "${BASH_SOURCE[0]%/*}/../UserConfigs/ghostty.conf" ]]; then
+    config_file="${BASH_SOURCE[0]%/*}/../UserConfigs/ghostty.conf"
+    return 0
   fi
 
   config_file="$fallback_ghostty_config"
@@ -112,6 +124,18 @@ mapfile -t available_theme_names < <(
     print val
   }' "$config_file"
 )
+
+if [[ ${#available_theme_names[@]} -eq 0 && -f "${BASH_SOURCE[0]%/*}/../UserConfigs/ghostty.conf" ]]; then
+  mapfile -t available_theme_names < <(
+    awk -F'=' '/^[[:space:]]*#[[:space:]]*theme[[:space:]]*=/ {
+      val=$2
+      sub(/^[[:space:]]+/, "", val)
+      sub(/[[:space:]]+$/, "", val)
+      gsub(/^"|"$/, "", val)
+      print val
+    }' "${BASH_SOURCE[0]%/*}/../UserConfigs/ghostty.conf"
+  )
+fi
 
 original_theme_count=${#available_theme_names[@]}
 
@@ -190,28 +214,26 @@ elif [[ -z "$current_theme" ]]; then
   current_label="$default_option_label"
 fi
 
-# Mark the entry in effect. The marker is removed again before the choice is
-# compared against the labels.
-menu_entries[$current_selection_index]="$MARKER ${menu_entries[$current_selection_index]}"
-
-"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RofiFocusedWallpaperLink.sh" >/dev/null 2>&1 || true
-choice=$(
-  printf "%s\n" "${menu_entries[@]}" |
-    rofi -i -dmenu -p "Ghostty Theme" "${rofi_config_args[@]}" -mesg "Current: $current_label · Select a theme to apply" -selected-row "$current_selection_index"
-)
-
-[[ -z "$choice" ]] && exit 0
-
-choice="${choice#"$MARKER "}"
-selected_theme="$choice"
-
-if [[ "$selected_theme" == "$wallust_option_label" ]]; then
-  if [[ "$wallust_enabled" == "1" ]]; then
-    exit 0
+format_theme_value() {
+  if [[ "$1" =~ [[:space:]] ]]; then
+    printf "\"%s\"" "$1"
+  else
+    printf "%s" "$1"
   fi
+}
 
-  tmp_file=$(mktemp)
-  awk -v wallust_include_path="$wallust_include_path" '
+apply_ghostty_theme() {
+  local selected_theme="$1"
+  [[ -z "$selected_theme" ]] && return 0
+
+  if [[ "$selected_theme" == "$wallust_option_label" ]]; then
+    if [[ "$wallust_enabled" == "1" ]]; then
+      return 0
+    fi
+
+    local tmp_file
+    tmp_file=$(mktemp)
+    awk -v wallust_include_path="$wallust_include_path" '
 function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
 {
   line=$0
@@ -233,26 +255,28 @@ END {
   }
 }
 ' "$config_file" > "$tmp_file"
-  if ! mv "$tmp_file" "$config_file"; then
-    rm -f "$tmp_file"
-    notify_user "$iDIR/error.png" "Ghostty Theme" "Failed to update $config_file"
-    exit 1
-  fi
-  if ! sync_runtime_ghostty_config; then
-    notify_user "$iDIR/error.png" "Ghostty Theme" "Unable to sync config to $fallback_ghostty_config"
-    exit 1
-  fi
-  refresh_wallpaper_theme
-  notify_user "$iDIR/ja.png" "Ghostty Theme Applied" "$wallust_option_label"
-  exit 0
-fi
-if [[ "$selected_theme" == "$default_option_label" ]]; then
-  if [[ "$wallust_enabled" != "1" && -z "$current_theme" ]]; then
-    exit 0
+    if ! mv "$tmp_file" "$config_file"; then
+      rm -f "$tmp_file"
+      notify_user "$iDIR/error.png" "Ghostty Theme" "Failed to update $config_file"
+      return 1
+    fi
+    if ! sync_runtime_ghostty_config; then
+      notify_user "$iDIR/error.png" "Ghostty Theme" "Unable to sync config to $fallback_ghostty_config"
+      return 1
+    fi
+    refresh_wallpaper_theme
+    notify_user "$iDIR/ja.png" "Ghostty Theme Applied" "$wallust_option_label"
+    return 0
   fi
 
-  tmp_file=$(mktemp)
-  awk -v wallust_include_path="$wallust_include_path" '
+  if [[ "$selected_theme" == "$default_option_label" ]]; then
+    if [[ "$wallust_enabled" != "1" && -z "$current_theme" ]]; then
+      return 0
+    fi
+
+    local tmp_file
+    tmp_file=$(mktemp)
+    awk -v wallust_include_path="$wallust_include_path" '
 {
   line=$0
   if ($0 ~ /^[[:space:]]*theme[[:space:]]*=/) {
@@ -271,39 +295,31 @@ END {
   if (!wallust_seen) {
     print "#config-file = " wallust_include_path
   }
-}
-' "$config_file" > "$tmp_file"
-  if ! mv "$tmp_file" "$config_file"; then
-    rm -f "$tmp_file"
-    notify_user "$iDIR/error.png" "Ghostty Theme" "Failed to update $config_file"
-    exit 1
+}' "$config_file" > "$tmp_file"
+    if ! mv "$tmp_file" "$config_file"; then
+      rm -f "$tmp_file"
+      notify_user "$iDIR/error.png" "Ghostty Theme" "Failed to update $config_file"
+      return 1
+    fi
+    if ! sync_runtime_ghostty_config; then
+      notify_user "$iDIR/error.png" "Ghostty Theme" "Unable to sync config to $fallback_ghostty_config"
+      return 1
+    fi
+
+    signal_terminal_app ghostty SIGUSR2 >/dev/null 2>&1 || true
+    notify_user "$iDIR/ja.png" "Ghostty Theme Applied" "$default_option_label"
+    return 0
   fi
-  if ! sync_runtime_ghostty_config; then
-    notify_user "$iDIR/error.png" "Ghostty Theme" "Unable to sync config to $fallback_ghostty_config"
-    exit 1
+
+  if [[ "$wallust_enabled" != "1" && -n "$current_theme" && "$selected_theme" == "$current_theme" ]]; then
+    return 0
   fi
 
-  signal_terminal_app ghostty SIGUSR2 >/dev/null 2>&1 || true
-  notify_user "$iDIR/ja.png" "Ghostty Theme Applied" "$default_option_label"
-  exit 0
-fi
+  local selected_formatted tmp_file
+  selected_formatted=$(format_theme_value "$selected_theme")
 
-if [[ "$wallust_enabled" != "1" && -n "$current_theme" && "$selected_theme" == "$current_theme" ]]; then
-  exit 0
-fi
-
-format_theme_value() {
-  if [[ "$1" =~ [[:space:]] ]]; then
-    printf "\"%s\"" "$1"
-  else
-    printf "%s" "$1"
-  fi
-}
-
-selected_formatted=$(format_theme_value "$selected_theme")
-
-tmp_file=$(mktemp)
-awk -v selected="$selected_theme" -v selected_formatted="$selected_formatted" -v wallust_include_path="$wallust_include_path" '
+  tmp_file=$(mktemp)
+  awk -v selected="$selected_theme" -v selected_formatted="$selected_formatted" -v wallust_include_path="$wallust_include_path" '
 function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
 function strip_quotes(s) { gsub(/^"|"$/, "", s); return s }
 {
@@ -335,18 +351,49 @@ END {
     print "#config-file = " wallust_include_path
   }
 }' "$config_file" > "$tmp_file"
-if ! mv "$tmp_file" "$config_file"; then
-  rm -f "$tmp_file"
-  notify_user "$iDIR/error.png" "Ghostty Theme" "Failed to update $config_file"
-  exit 1
+  if ! mv "$tmp_file" "$config_file"; then
+    rm -f "$tmp_file"
+    notify_user "$iDIR/error.png" "Ghostty Theme" "Failed to update $config_file"
+    return 1
+  fi
+  if ! sync_runtime_ghostty_config; then
+    notify_user "$iDIR/error.png" "Ghostty Theme" "Unable to sync config to $fallback_ghostty_config"
+    return 1
+  fi
+
+  signal_terminal_app ghostty SIGUSR2 >/dev/null 2>&1 || true
+  notify_user "$iDIR/ja.png" "Ghostty Theme Applied" "$selected_theme"
+  return 0
+}
+
+if [[ "${1:-}" == "--list" ]]; then
+  printf '%s\n' "${menu_entries[@]}"
+  exit 0
 fi
-if ! sync_runtime_ghostty_config; then
-  notify_user "$iDIR/error.png" "Ghostty Theme" "Unable to sync config to $fallback_ghostty_config"
-  exit 1
+
+if [[ "${1:-}" == "--current" ]]; then
+  printf '%s\n' "$current_label"
+  exit 0
 fi
 
-signal_terminal_app ghostty SIGUSR2 >/dev/null 2>&1 || true
+if [[ "${1:-}" == "--set" && -n "${2:-}" ]]; then
+  apply_ghostty_theme "$2"
+  exit $?
+fi
 
-notify_user "$iDIR/ja.png" "Ghostty Theme Applied" "$selected_theme"
+# Mark the entry in effect. The marker is removed again before the choice is
+# compared against the labels.
+menu_entries[$current_selection_index]="$MARKER ${menu_entries[$current_selection_index]}"
 
-exit 0
+"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RofiFocusedWallpaperLink.sh" >/dev/null 2>&1 || true
+choice=$(
+  printf "%s\n" "${menu_entries[@]}" |
+    rofi -i -dmenu -p "Ghostty Theme" "${rofi_config_args[@]}" -mesg "Current: $current_label · Select a theme to apply" -selected-row "$current_selection_index"
+)
+
+[[ -z "$choice" ]] && exit 0
+
+choice="${choice#"$MARKER "}"
+selected_theme="$choice"
+apply_ghostty_theme "$selected_theme"
+exit $?

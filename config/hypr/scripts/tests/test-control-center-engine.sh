@@ -798,6 +798,51 @@ run_engine set-toggle update_news >/dev/null
 toggles_back=$(run_engine get-toggles)
 assert_contains "$toggles_back" '"update_news_enabled": false' "update banner was not restored" && pass_msg
 
+it "get-toggles reports kitty, ghostty and witty theme states"
+seed_test_env
+mkdir -p "$UC/kitty-themes"
+cat >"$UC/kitty.conf" <<'EOF'
+include ~/.config/hypr/UserConfigs/kitty-themes/01-Wallust.conf
+EOF
+cat >"$UC/ghostty.conf" <<'EOF'
+theme = "Catppuccin Mocha"
+EOF
+cat >"$UC/witty.conf" <<'EOF'
+theme = "Dracula"
+EOF
+toggles_terms=$(run_engine get-toggles)
+assert_contains "$toggles_terms" '"kitty_theme": "Set by wallpaper"' "kitty theme not reported"
+assert_contains "$toggles_terms" '"ghostty_theme": "Catppuccin Mocha"' "ghostty theme not reported"
+assert_contains "$toggles_terms" '"witty_theme": "Dracula"' "witty theme not reported" && pass_msg
+
+it "list-terminal-themes reports available themes and current selection"
+seed_test_env
+mkdir -p "$UC/kitty-themes" "$HYPR/rofi"
+touch "$HYPR/rofi/config-kitty-theme.rasi"
+for t in 00-Default 01-Wallust Nord Dracula; do
+  touch "$UC/kitty-themes/$t.conf"
+done
+printf 'include ~/.config/hypr/UserConfigs/kitty-themes/Nord.conf\n' >"$UC/kitty.conf"
+kitty_list=$(run_engine list-terminal-themes kitty)
+assert_contains "$kitty_list" '"terminal": "kitty"' "terminal name missing"
+assert_contains "$kitty_list" '"current": "Nord"' "current theme missing"
+assert_contains "$kitty_list" '"themes":' "themes array missing"
+assert_contains "$kitty_list" '"Set by wallpaper"' "Set by wallpaper missing"
+assert_contains "$kitty_list" '"Dracula"' "Dracula missing" && pass_msg
+
+it "apply-terminal-theme modifies terminal config and updates active theme"
+seed_test_env
+mkdir -p "$UC/kitty-themes" "$HYPR/rofi"
+touch "$HYPR/rofi/config-kitty-theme.rasi"
+touch "$UC/kitty-themes/Dracula.conf"
+touch "$UC/kitty-themes/01-Wallust.conf"
+printf 'include ~/.config/hypr/UserConfigs/kitty-themes/01-Wallust.conf\n' >"$UC/kitty.conf"
+apply_out=$(run_engine apply-terminal-theme kitty Dracula)
+assert_contains "$apply_out" '"applied": true' "apply-terminal-theme failed"
+assert_contains "$UC/kitty.conf" 'kitty-themes/Dracula.conf' "theme not written to kitty.conf"
+toggles_after=$(run_engine get-toggles)
+assert_contains "$toggles_after" '"kitty_theme": "Dracula"' "get-toggles did not reflect applied theme" && pass_msg
+
 # --- 13. Control Center Wiring -------------------------------------------------
 # The QML switchboard and this engine are two files that have to agree, and
 # neither breaks loudly when they drift: a card whose setToggle() name has no

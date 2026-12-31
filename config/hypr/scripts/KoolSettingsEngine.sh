@@ -782,10 +782,107 @@ set_toggle() {
     donation_nag)
       toggle_nag "donation_nag"
       ;;
+    kitty_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "kitty" "$val"
+      fi
+      ;;
+    ghostty_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "ghostty" "$val"
+      fi
+      ;;
+    witty_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "witty" "$val"
+      fi
+      ;;
     *)
       printf '{"toggled": false, "error": "Unknown toggle"}\n'
       ;;
   esac
+}
+
+# ------------------------------------------------------------------------------
+# Command: list-terminal-themes & apply-terminal-theme
+# ------------------------------------------------------------------------------
+list_terminal_themes() {
+  local term="${1:-}"
+  local script_file=""
+  case "$term" in
+    kitty)
+      script_file="$SCRIPTS_DIR/Kitty_themes.sh"
+      ;;
+    ghostty)
+      script_file="$SCRIPTS_DIR/Ghostty_themes.sh"
+      ;;
+    witty)
+      script_file="$SCRIPTS_DIR/Witty_themes.sh"
+      ;;
+    *)
+      printf '{"error": "Unknown terminal: %s"}\n' "$term"
+      return 1
+      ;;
+  esac
+
+  if [[ ! -x "$script_file" && -f "$script_file" ]]; then
+    chmod +x "$script_file" || true
+  fi
+
+  if [[ -f "$script_file" ]]; then
+    local cur themes_json
+    cur=$(bash "$script_file" --current 2>/dev/null || echo "")
+    themes_json=$(python3 -c '
+import sys, subprocess, json
+try:
+    out = subprocess.run(["bash", sys.argv[1], "--list"], capture_output=True, text=True, check=True).stdout
+    lines = [l.strip() for l in out.splitlines() if l.strip()]
+    print(json.dumps(lines))
+except Exception:
+    print("[]")
+' "$script_file")
+    python3 -c 'import sys, json; print(json.dumps({"terminal": sys.argv[1], "current": sys.argv[2], "themes": json.loads(sys.argv[3])}))' "$term" "$cur" "$themes_json"
+  else
+    printf '{"terminal": "%s", "current": "", "themes": []}\n' "$term"
+  fi
+}
+
+apply_terminal_theme() {
+  local term="${1:-}"
+  local theme_name="${2:-}"
+  if [[ -z "$term" || -z "$theme_name" ]]; then
+    printf '{"applied": false, "error": "Missing terminal or theme name"}\n'
+    return 1
+  fi
+
+  local script_file=""
+  case "$term" in
+    kitty)
+      script_file="$SCRIPTS_DIR/Kitty_themes.sh"
+      ;;
+    ghostty)
+      script_file="$SCRIPTS_DIR/Ghostty_themes.sh"
+      ;;
+    witty)
+      script_file="$SCRIPTS_DIR/Witty_themes.sh"
+      ;;
+    *)
+      printf '{"applied": false, "error": "Unknown terminal: %s"}\n' "$term"
+      return 1
+      ;;
+  esac
+
+  if [[ -f "$script_file" ]]; then
+    bash "$script_file" --set "$theme_name" >/dev/null 2>&1
+    local ret=$?
+    if [[ $ret -eq 0 ]]; then
+      printf '{"applied": true, "terminal": "%s", "theme": "%s"}\n' "$term" "$theme_name"
+    else
+      printf '{"applied": false, "error": "Failed to apply %s theme"}\n' "$term"
+    fi
+  else
+    printf '{"applied": false, "error": "Theme script not found: %s"}\n' "$(basename "$script_file")"
+  fi
 }
 
 # ------------------------------------------------------------------------------
@@ -1689,6 +1786,12 @@ main() {
     set-toggle)
       set_toggle "$@"
       ;;
+    list-terminal-themes)
+      list_terminal_themes "$@"
+      ;;
+    apply-terminal-theme)
+      apply_terminal_theme "$@"
+      ;;
     list-waybar|list-waybar-configs)
       list_waybar_configs
       ;;
@@ -1729,7 +1832,7 @@ main() {
       reload_hyprland
       ;;
     *)
-      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|apply-layer-rule|delete-layer-rule|list-startup|get-settings|apply-settings|reset-setting|apply-startup|env-list|apply-env|list-monitors|get-toggles|set-toggle|list-waybar|get-waybar|clone-waybar|save-waybar|rename-waybar|delete-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
+      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|apply-layer-rule|delete-layer-rule|list-startup|get-settings|apply-settings|reset-setting|apply-startup|env-list|apply-env|list-monitors|get-toggles|set-toggle|list-terminal-themes|apply-terminal-theme|list-waybar|get-waybar|clone-waybar|save-waybar|rename-waybar|delete-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
       exit 1
       ;;
   esac
