@@ -2,7 +2,7 @@
 
 The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary line for each change, then the detail under it. Newest version first.
 
-## v3.0.0-3
+## v3.1.0
 
 ## Fixed:
 

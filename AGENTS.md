@@ -134,6 +134,9 @@ Two files hold one history. Write both as the change lands.
 - Backtick code, paths, settings and keys.
 - Keep `development` current: add the entry as the change lands, under the next version heading at the top of the file.
 - Create that heading if it is missing. Never edit a section for a version that is already released.
+  - `-N` suffixes (e.g. `v3.0.0-1`, `v3.0.0-2`) are strictly for patch releases (`Fixed:` only).
+  - Major/minor version numbers (e.g. `v3.1.0`, `v4.0.0`) are for releases with new features (`Added:`).
+  - If you are not sure which version number heading to use, prompt the user before writing it.
 - `config/hypr/scripts/tests/test-changelog.sh` enforces the shape and the link.
 
 Shape:
@@ -179,6 +182,7 @@ Shape:
 ## Version bump
 
 - Never bump the version for a normal change. The version stays at the last released one until a release is actually cut.
+- `-N` suffixes (e.g. `v3.0.0-1`, `v3.0.0-2`) are for patch releases only; new features bump the minor or major version (e.g. `v3.1.0`). Prompt the user if the next version number is unclear.
 - A release does all of this together:
   - Finalise the `## vX.Y.Z` heading at the top of `CHANGELOG.md`.
   - Set `DOTS_VERSION` in `config/hypr/lua/env.lua`.

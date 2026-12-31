@@ -2,7 +2,7 @@
 
 Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs/Detailed.Changelog.md).
 
-## v3.0.0-3
+## v3.1.0
 
 ## Fixed:
 
