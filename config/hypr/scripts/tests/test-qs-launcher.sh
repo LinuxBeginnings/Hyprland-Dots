@@ -114,27 +114,29 @@ else
   fail "Theme.qml is missing wallust or catppuccin support"
 fi
 
-it "Backend.qml orders MRU apps on top and starts file manager at HOME"
+it "Backend.qml orders MRU apps on top then alphabetically and starts file manager at HOME"
 if grep -qF 'if (a.lastUsed !== b.lastUsed) return b.lastUsed - a.lastUsed;' "$WIDGET/Backend.qml" && \
+   grep -qF 'return backend.compareAppNames(a.item.name, b.item.name);' "$WIDGET/Backend.qml" && \
    grep -qF 'property string currentDir: homeDir' "$WIDGET/Backend.qml" && \
    grep -qF 'function navigateUp()' "$WIDGET/Backend.qml" && \
    grep -qF 'function navigateTo(targetPath)' "$WIDGET/Backend.qml"; then
   pass_msg
 else
-  fail "Backend.qml is missing MRU ordering or HOME file navigation"
+  fail "Backend.qml is missing MRU + alphabetical ordering or HOME file navigation"
 fi
 
-it "Panel.qml includes wallpaper preview, 4 mode buttons, Catppuccin override, and 3D shadows"
+it "Panel.qml includes wallpaper preview, 4 mode buttons, Catppuccin override, 3D shadows, and no recent badge on app rows"
 if grep -qF 'id: wallpaperImage' "$WIDGET/Panel.qml" && \
    grep -qF '{ key: "apps"' "$WIDGET/Panel.qml" && \
    grep -qF '{ key: "files"' "$WIDGET/Panel.qml" && \
    grep -qF '{ key: "term"' "$WIDGET/Panel.qml" && \
    grep -qF '{ key: "window"' "$WIDGET/Panel.qml" && \
    grep -qF 'id: catppuccinToggleBtn' "$WIDGET/Panel.qml" && \
-   grep -qF 'cellWidth: Math.floor(width / 2)' "$WIDGET/Panel.qml"; then
+   grep -qF 'cellWidth: Math.floor(width / 2)' "$WIDGET/Panel.qml" && \
+   ! grep -qF 'cellRoot.modelData.isRecent' "$WIDGET/Panel.qml"; then
   pass_msg
 else
-  fail "Panel.qml is missing required UI elements"
+  fail "Panel.qml is missing required UI elements or still renders a recent badge on app rows"
 fi
 
 it "SUPER SHIFT R is bound to QsLauncher.sh toggle in system_keybinds.lua and SUPER R stays on cycle_column_width"

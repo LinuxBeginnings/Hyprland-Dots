@@ -1066,13 +1066,10 @@ PanelWindow {
                                     }
                                 }
 
-                                // Right-side indicator badge for folders, recent apps, or windows
+                                // Right-side indicator badge for folders in file manager mode
                                 Rectangle {
                                     id: badgeRect
-                                    visible: Boolean(
-                                        (cellRoot.modelData.kind === "file" && cellRoot.modelData.isDir)
-                                        || (cellRoot.modelData.kind === "app" && cellRoot.modelData.isRecent)
-                                    )
+                                    visible: Boolean(cellRoot.modelData.kind === "file" && cellRoot.modelData.isDir)
                                     implicitWidth: badgeLabel.implicitWidth + 12
                                     implicitHeight: 20
                                     radius: 6
@@ -1083,12 +1080,7 @@ PanelWindow {
                                     Text {
                                         id: badgeLabel
                                         anchors.centerIn: parent
-                                        text: {
-                                            if (cellRoot.modelData.kind === "file") {
-                                                return cellRoot.modelData.isParent ? "⬆ Up" : "Folder ▸";
-                                            }
-                                            return "󰋚";
-                                        }
+                                        text: cellRoot.modelData.isParent ? "⬆ Up" : "Folder ▸"
                                         font.family: panel.theme ? panel.theme.fontFamily : "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                         font.bold: true
@@ -1103,25 +1095,11 @@ PanelWindow {
                                 id: itemMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                cursorShape: {
-                                    if (badgeRect.visible) {
-                                        var pt = mapToItem(badgeRect, mouseX, mouseY);
-                                        if (pt.x >= 0 && pt.x <= badgeRect.width && pt.y >= 0 && pt.y <= badgeRect.height) {
-                                            return Qt.ArrowCursor;
-                                        }
-                                    }
-                                    return Qt.PointingHandCursor;
-                                }
+                                cursorShape: Qt.PointingHandCursor
                                 onEntered: {
                                     panel.selectedIndex = cellRoot.index;
                                 }
-                                onClicked: function(mouse) {
-                                    if (badgeRect.visible) {
-                                        var pt = mapToItem(badgeRect, mouse.x, mouse.y);
-                                        if (pt.x >= 0 && pt.x <= badgeRect.width && pt.y >= 0 && pt.y <= badgeRect.height) {
-                                            return;
-                                        }
-                                    }
+                                onClicked: {
                                     panel.selectedIndex = cellRoot.index;
                                     panel.triggerSelected(false);
                                 }
