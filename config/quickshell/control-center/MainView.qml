@@ -93,6 +93,14 @@ Item {
                     helpService: mainView.helpService
                 }
 
+                ThemesView {
+                    anchors.fill: parent
+                    visible: mainView.currentTab === "themes"
+                    theme: mainView.theme
+                    backend: mainView.backend
+                    helpService: mainView.helpService
+                }
+
                 MonitorsView {
                     anchors.fill: parent
                     visible: mainView.currentTab === "monitors"
@@ -117,6 +125,7 @@ Item {
                               mainView.currentTab !== "rules" &&
                               mainView.currentTab !== "startup" &&
                               mainView.currentTab !== "toggles" &&
+                              mainView.currentTab !== "themes" &&
                               mainView.currentTab !== "monitors" &&
                               mainView.currentTab !== "waybar")
                     theme: mainView.theme

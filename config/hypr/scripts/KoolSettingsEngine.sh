@@ -802,6 +802,16 @@ set_toggle() {
         apply_terminal_theme "zsh" "$val"
       fi
       ;;
+    rofi_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "rofi" "$val"
+      fi
+      ;;
+    global_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "global" "$val"
+      fi
+      ;;
     *)
       printf '{"toggled": false, "error": "Unknown toggle"}\n'
       ;;
@@ -826,6 +836,12 @@ list_terminal_themes() {
       ;;
     zsh)
       script_file="$SCRIPTS_DIR/ZshChangeTheme.sh"
+      ;;
+    rofi)
+      script_file="$SCRIPTS_DIR/RofiThemeSelector.sh"
+      ;;
+    global)
+      script_file="$SCRIPTS_DIR/ThemeChanger.sh"
       ;;
     *)
       printf '{"error": "Unknown terminal: %s"}\n' "$term"
@@ -876,6 +892,12 @@ apply_terminal_theme() {
       ;;
     zsh)
       script_file="$SCRIPTS_DIR/ZshChangeTheme.sh"
+      ;;
+    rofi)
+      script_file="$SCRIPTS_DIR/RofiThemeSelector.sh"
+      ;;
+    global)
+      script_file="$SCRIPTS_DIR/ThemeChanger.sh"
       ;;
     *)
       printf '{"applied": false, "error": "Unknown terminal: %s"}\n' "$term"

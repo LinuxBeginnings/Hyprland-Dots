@@ -17,6 +17,7 @@ Item {
         { "id": "rules", "title": "Window Rules", "icon": "󰖲" },
         { "id": "startup", "title": "Startup", "icon": "󰐥" },
         { "id": "toggles", "title": "Toggles", "icon": "󰔡" },
+        { "id": "themes", "title": "Themes", "icon": "󰏘" },
         { "id": "monitors", "title": "Monitors", "icon": "󰍹" },
         { "id": "waybar", "title": "Waybar Editor", "icon": "󰹯" }
     ]

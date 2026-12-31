@@ -12,13 +12,19 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
-- Oh-My-Zsh theme selection in Control Center — `TogglesView.qml`, `ZshChangeTheme.sh`
-  - Quick Toggles switchboard card displays the active Oh-My-Zsh theme from `.zshrc`
+- Dedicated Themes page with Global and Rofi theme selectors — `ThemesView.qml`, `ThemeChanger.sh`
+  - Replaced the bottom appearance strip in `HomeView.qml` with a shortcut card opening `ThemesView.qml`
+  - Moved Kitty, Ghostty, Witty, Oh-My-Zsh, Desktop Wallpaper, SDDM, Hyprlock, and Wlogout cards from `TogglesView.qml` to `ThemesView.qml`
+  - Added Global Theme (`ThemeChanger.sh`) and Rofi Theme (`RofiThemeSelector.sh`) cards with `--list`, `--current`, and `--set` CLI flags
+  - `KoolSettingsEngine.sh` and `KoolSettingsEngine.py` report and apply `global_theme` and `rofi_theme`
+  - `tests/test-control-center-engine.sh` pins the new theme targets and `ThemesView.qml` wiring
+- Oh-My-Zsh theme selection in Control Center — `ThemesView.qml`, `ZshChangeTheme.sh`
+  - Themes switchboard card displays the active Oh-My-Zsh theme from `.zshrc`
   - Change button opens `ThemeSelectionModal.qml` with search filtering and Apply/Cancel actions
   - `ZshChangeTheme.sh` adds `--list`, `--current`, and `--set` CLI flags
   - `KoolSettingsEngine.sh` and `KoolSettingsEngine.py` support `zsh` in `get-toggles`, `list-terminal-themes`, and `apply-terminal-theme`
   - `tests/test-control-center-engine.sh` and `tests/test-zsh-theme-menu.sh` pin it
-- Kitty, Ghostty and Witty theme selection in Control Center — `TogglesView.qml`, `ThemeSelectionModal.qml`
+- Kitty, Ghostty and Witty theme selection in Control Center — `ThemesView.qml`, `ThemeSelectionModal.qml`
   - Quick Toggles switchboard cards display the active theme for Kitty, Ghostty, and Witty
   - Change Theme button opens an interactive selection dialog with real-time theme filtering
   - Dialog provides Apply and Cancel buttons to persist selection or discard changes

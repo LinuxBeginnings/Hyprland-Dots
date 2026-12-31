@@ -34,7 +34,9 @@ Item {
         "kitty_theme": "Default no color",
         "ghostty_theme": "Default - no color",
         "witty_theme": "Default - no color",
-        "zsh_theme": "Default"
+        "zsh_theme": "Default",
+        "rofi_theme": "Default",
+        "global_theme": "Theme set by wallpaper"
     })
 
     // Waybar Visual Editor state
@@ -328,9 +330,19 @@ Item {
         fetchTerminalThemesProcess.running = true;
     }
 
+    function themeTargetLabel(term) {
+        if (term === "zsh") return "Oh-My-Zsh";
+        if (term === "rofi") return "Rofi";
+        if (term === "global") return "Global";
+        if (term === "kitty") return "Kitty";
+        if (term === "ghostty") return "Ghostty";
+        if (term === "witty") return "Witty";
+        return term || "Terminal";
+    }
+
     function applyTerminalTheme(term, themeName) {
         backend.busy = true;
-        backend.statusMessage = "Applying " + (term === "zsh" ? "Oh-My-Zsh" : term) + " theme: " + themeName + "...";
+        backend.statusMessage = "Applying " + backend.themeTargetLabel(term) + " theme: " + themeName + "...";
         backend.statusType = "normal";
         applyTerminalThemeProcess.command = [backend.script, "apply-terminal-theme", term, themeName];
         applyTerminalThemeProcess.running = true;
@@ -362,7 +374,7 @@ Item {
                 try {
                     var res = JSON.parse(text);
                     if (res && res.applied) {
-                        var termLabel = res.terminal === "zsh" ? "Oh-My-Zsh" : (res.terminal || "Terminal");
+                        var termLabel = backend.themeTargetLabel(res.terminal);
                         backend.statusMessage = termLabel + " theme applied: " + (res.theme || "");
                         backend.statusType = "success";
                         backend.hasError = false;
