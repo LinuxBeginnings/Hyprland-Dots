@@ -6,10 +6,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
-- Optional floating lyrics from a shortcut or Waybar — `ToggleLyrics.sh`
+- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
   - The examples in `user_keybinds.lua` and `user_window_rules.lua` are disabled by default
   - The launcher finds shared ISAI installations on `PATH` and follows the current user’s Wallust palette
-  - `HOWTO-Use-Lyrics.md` covers setup, a silent demo, Wallust, the optional Waybar button and removal
+  - `HOWTO-Use-Lyrics.md` covers shared installation with ISAI v0.27.1, a silent demo, Wallust, the optional Waybar button and removal
 - Kitty, Ghostty and Witty theme selection in Control Center — `TogglesView.qml`, `ThemeSelectionModal.qml`
   - Quick Toggles switchboard cards display the active theme for Kitty, Ghostty, and Witty
   - Change Theme button opens an interactive selection dialog with real-time theme filtering

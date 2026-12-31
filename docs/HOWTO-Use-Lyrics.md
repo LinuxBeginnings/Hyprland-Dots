@@ -6,10 +6,11 @@ Both options are off by default. No new service runs at login.
 
 ## Try it first
 
-An administrator can install Kitty and [ISAI for all accounts](https://github.com/sharan-sudoaccess/ISAI/blob/v0.27.0/docs/system-install.md)
-once. Use the native package for your distribution or run
-`./install.sh --system` from the ISAI v0.27.0 source folder. Native packages
-provide `/usr/bin/isai` and the source installer provides `/usr/local/bin/isai`.
+An administrator can install Kitty and [ISAI for all accounts](https://github.com/sharan-sudoaccess/ISAI/blob/v0.27.1/docs/system-install.md).
+Download the [v0.27.1 preview](https://github.com/sharan-sudoaccess/ISAI/releases/tag/v0.27.1)
+and choose the native package for your distribution, or extract
+`isai-source.zip` and run `./install.sh --system` from the source folder.
+Native packages install `/usr/bin/isai`. The source installer uses `/usr/local/bin/isai`.
 
 Run `command -v isai` in your desktop session. The shortcut and Waybar use
 the session PATH. Each account keeps its own settings, playback session and
