@@ -738,6 +738,19 @@ toggle_nag() {
   fi
 }
 
+toggle_launcher_swap() {
+  local rendered rendered_out
+  if ! rendered=$(run_engine_py toggle-launcher); then
+    printf '{"toggled": false, "error": "Settings engine failed"}\n'
+    return 1
+  fi
+  if rendered_out=$(_install_rendered "$rendered"); then
+    printf '{"toggled": true, "name": "app_launcher"}\n'
+  else
+    printf '{"toggled": false, "error": "Could not update user_keybinds.lua"}\n'
+  fi
+}
+
 set_toggle() {
   local name="$1"
   local val="${2:-}"
@@ -781,6 +794,9 @@ set_toggle() {
       ;;
     donation_nag)
       toggle_nag "donation_nag"
+      ;;
+    app_launcher)
+      toggle_launcher_swap
       ;;
     kitty_theme)
       if [[ -n "$val" ]]; then

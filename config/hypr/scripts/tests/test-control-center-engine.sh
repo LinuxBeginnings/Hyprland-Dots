@@ -913,6 +913,20 @@ zsh_apply=$(ZSH="" ZSH_CUSTOM="" ZDOTDIR="$INST" HOME="$INST" run_engine apply-t
 assert_contains "$zsh_apply" '"applied": true' "apply-terminal-theme zsh failed"
 assert_contains "$INST/.zshrc" 'ZSH_THEME="xiong-chiamiov-plus"' "ZSH_THEME not updated in .zshrc" && pass_msg
 
+it "set-toggle app_launcher swaps SUPER+D and SUPER+SHIFT+R in user_keybinds.lua"
+seed_test_env
+toggles_init=$(run_engine get-toggles)
+assert_contains "$toggles_init" '"kool_launcher_swapped": false' "initial kool_launcher_swapped should be false"
+swap_on=$(run_engine set-toggle app_launcher)
+assert_contains "$swap_on" '"toggled": true' "set-toggle app_launcher on failed"
+assert_contains "$UC/user_keybinds.lua" 'QsLauncher.sh toggle' "QsLauncher.sh not written to user_keybinds.lua"
+toggles_swapped=$(run_engine get-toggles)
+assert_contains "$toggles_swapped" '"kool_launcher_swapped": true' "kool_launcher_swapped should be true after swap"
+swap_off=$(run_engine set-toggle app_launcher)
+assert_contains "$swap_off" '"toggled": true' "set-toggle app_launcher off failed"
+toggles_restored=$(run_engine get-toggles)
+assert_contains "$toggles_restored" '"kool_launcher_swapped": false' "kool_launcher_swapped should be false after second toggle" && pass_msg
+
 # --- 13. Control Center Wiring -------------------------------------------------
 # The QML switchboard and this engine are two files that have to agree, and
 # neither breaks loudly when they drift: a card whose setToggle() name has no
