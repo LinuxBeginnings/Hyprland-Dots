@@ -1068,6 +1068,7 @@ PanelWindow {
 
                                 // Right-side indicator badge for folders, recent apps, or windows
                                 Rectangle {
+                                    id: badgeRect
                                     visible: Boolean(
                                         (cellRoot.modelData.kind === "file" && cellRoot.modelData.isDir)
                                         || (cellRoot.modelData.kind === "app" && cellRoot.modelData.isRecent)
@@ -1102,11 +1103,25 @@ PanelWindow {
                                 id: itemMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
+                                cursorShape: {
+                                    if (badgeRect.visible) {
+                                        var pt = mapToItem(badgeRect, mouseX, mouseY);
+                                        if (pt.x >= 0 && pt.x <= badgeRect.width && pt.y >= 0 && pt.y <= badgeRect.height) {
+                                            return Qt.ArrowCursor;
+                                        }
+                                    }
+                                    return Qt.PointingHandCursor;
+                                }
                                 onEntered: {
                                     panel.selectedIndex = cellRoot.index;
                                 }
-                                onClicked: {
+                                onClicked: function(mouse) {
+                                    if (badgeRect.visible) {
+                                        var pt = mapToItem(badgeRect, mouse.x, mouse.y);
+                                        if (pt.x >= 0 && pt.x <= badgeRect.width && pt.y >= 0 && pt.y <= badgeRect.height) {
+                                            return;
+                                        }
+                                    }
                                     panel.selectedIndex = cellRoot.index;
                                     panel.triggerSelected(false);
                                 }
