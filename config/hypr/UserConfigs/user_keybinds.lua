@@ -138,3 +138,27 @@ bind(
   exec_cmd("$HOME/.config/hypr/scripts/DisplayProfile.sh -- Work"),
   { description = "Display layouts: apply the layout named Work" }
 )
+
+-- =============================================================================
+-- APP LAUNCHER SWAP (SUPER+D <-> SUPER+SHIFT+R)
+-- =============================================================================
+-- Swaps SUPER+D to launch the Quickshell Kool App Launcher and SUPER+SHIFT+R
+-- to launch the Rofi App Launcher. Toggled from Control Center -> Quick Toggles.
+-- >>> kooldots-launcher-swap:start <<<
+unbind("SUPER", "D")
+bind(
+  "SUPER",
+  "D",
+  exec_cmd("$HOME/.config/hypr/scripts/QsLauncher.sh toggle"),
+  { description = "KoolDots app launcher (Quickshell)" }
+)
+unbind("SUPER SHIFT", "R")
+bind(
+  "SUPER SHIFT",
+  "R",
+  exec_cmd(
+    "pkill rofi || true; $HOME/.config/hypr/scripts/RofiFocusedWallpaperLink.sh >/dev/null 2>&1 || true; rofi -show drun -modi drun,filebrowser,run,window -config $HOME/.config/hypr/rofi/config.rasi"
+  ),
+  { description = "app launcher (Rofi)" }
+)
+-- >>> kooldots-launcher-swap:end <<<

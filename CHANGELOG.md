@@ -10,6 +10,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Quickshell app launcher with Control Center swap toggle — `kool-launcher/`, `TogglesView.qml`
 - Dedicated Themes page with Global and Rofi theme selectors — `ThemesView.qml`, `ThemeChanger.sh`
 - Oh-My-Zsh theme selection in Control Center — `ThemesView.qml`, `ZshChangeTheme.sh`
 - Kitty, Ghostty and Witty theme selection in Control Center — `ThemesView.qml`, `ThemeSelectionModal.qml`

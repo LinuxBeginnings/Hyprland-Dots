@@ -12,6 +12,18 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Quickshell app launcher with Control Center swap toggle — `kool-launcher/`, `TogglesView.qml`
+  - Added `config/quickshell/kool-launcher` modeled after `KooL_style-6` with 3D beveled cards and multi-layered drop shadows
+  - Bound `SUPER + SHIFT + R` to `QsLauncher.sh toggle` in `system_keybinds.lua` while keeping `SUPER + R` on `cycle_column_width`
+  - Added default swap block in `UserConfigs/user_keybinds.lua` mapping `SUPER + D` to `QsLauncher.sh toggle` and `SUPER + SHIFT + R` to Rofi
+  - Added `App Launcher (SUPER + D)` swap toggle in `TogglesView.qml`, `KoolSettingsEngine.sh`, and `KoolSettingsEngine.py`
+  - Displays the focused monitor's current wallpaper in the top banner with overlaid search bar and mode switcher buttons (`apps`, `files`, `term`, `window`)
+  - `apps` mode lists `.desktop` applications with Most Recently Used (MRU) entries on top, persisted in `~/.config/quickshell/kool-launcher-state.json`
+  - `files` mode provides a simple file manager starting at `$HOME` with up/down directory navigation, hidden-file toggle, and recursive search
+  - `term` mode scans `$PATH` executables to run commands without `.desktop` files directly or in a terminal
+  - `window` mode lists open Hyprland windows and focuses them via `hl.dsp.focus`
+  - Follows the active Wallust palette with an override button to switch to Catppuccin Mocha
+  - `tests/test-qs-launcher.sh` pins the QML components and `QsLauncher.sh` IPC commands
 - Dedicated Themes page with Global and Rofi theme selectors — `ThemesView.qml`, `ThemeChanger.sh`
   - Replaced the bottom appearance strip in `HomeView.qml` with a shortcut card opening `ThemesView.qml`
   - Moved Kitty, Ghostty, Witty, Oh-My-Zsh, Desktop Wallpaper, SDDM, Hyprlock, and Wlogout cards from `TogglesView.qml` to `ThemesView.qml`

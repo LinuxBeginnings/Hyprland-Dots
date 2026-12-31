@@ -36,7 +36,8 @@ Item {
         "witty_theme": "Default - no color",
         "zsh_theme": "Default",
         "rofi_theme": "Default",
-        "global_theme": "Theme set by wallpaper"
+        "global_theme": "Theme set by wallpaper",
+        "kool_launcher_swapped": false
     })
 
     // Waybar Visual Editor state
@@ -757,6 +758,7 @@ Item {
         onExited: function() {
             backend.busy = false;
             fetchTogglesProcess.running = true;
+            fetchKeybindsProcess.running = true;
         }
     }
 

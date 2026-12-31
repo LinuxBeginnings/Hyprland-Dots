@@ -445,6 +445,7 @@ local function unbind(mods, key)
 end
 
 -- Converted from configs/Keybinds.conf
+unbind("SUPER", "D")
 bind(
   "SUPER",
   "D",
@@ -458,6 +459,13 @@ bind(
   "D",
   exec_cmd("$HOME/.config/hypr/scripts/HyprLauncher.sh"),
   { description = "Hyprlauncher app launcher" }
+)
+unbind("SUPER SHIFT", "R")
+bind(
+  "SUPER SHIFT",
+  "R",
+  exec_cmd("$HOME/.config/hypr/scripts/QsLauncher.sh toggle"),
+  { description = "KoolDots app launcher (Quickshell)" }
 )
 bind("SUPER", "B", exec_cmd('xdg-open "https://"'), { description = "open default browser" })
 bind("SUPER", "A", exec_cmd("$HOME/.config/hypr/scripts/OverviewToggle.sh"), { description = "desktop overview" })
@@ -769,6 +777,7 @@ bind("SUPER SHIFT", "comma", dispatch("layoutmsg", "move -col"), { description =
 bind("SUPER ALT", "comma", dispatch("layoutmsg", "swapcol l"), { description = "swap columns left" })
 bind("SUPER ALT", "period", dispatch("layoutmsg", "swapcol r"), { description = "swap columns right" })
 -- In-process replacement for scripts/ScrollCycleColumnWidth.sh.
+unbind("SUPER", "R")
 bind("SUPER", "R", function()
   local actions = rawget(_G, "KOOLDOTS_WINDOW_ACTIONS")
   if actions and actions.cycle_column_width then

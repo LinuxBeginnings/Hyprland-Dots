@@ -1638,6 +1638,79 @@ def _global_theme():
     return "Theme set by wallpaper"
 
 
+LAUNCHER_SWAP_START = "-- >>> kooldots-launcher-swap:start <<<"
+LAUNCHER_SWAP_END = "-- >>> kooldots-launcher-swap:end <<<"
+LAUNCHER_SWAP_BLOCK = """-- >>> kooldots-launcher-swap:start <<<
+unbind("SUPER", "D")
+bind(
+  "SUPER",
+  "D",
+  exec_cmd("$HOME/.config/hypr/scripts/QsLauncher.sh toggle"),
+  { description = "KoolDots app launcher (Quickshell)" }
+)
+unbind("SUPER SHIFT", "R")
+bind(
+  "SUPER SHIFT",
+  "R",
+  exec_cmd(
+    "pkill rofi || true; $HOME/.config/hypr/scripts/RofiFocusedWallpaperLink.sh >/dev/null 2>&1 || true; rofi -show drun -modi drun,filebrowser,run,window -config $HOME/.config/hypr/rofi/config.rasi"
+  ),
+  { description = "app launcher (Rofi)" }
+)
+-- >>> kooldots-launcher-swap:end <<<"""
+
+
+def _kool_launcher_swapped():
+    path = target_path("user_keybinds.lua")
+    if not os.path.isfile(path):
+        return False
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            text = strip_comments(f.read())
+        return bool(re.search(
+            r'bind\s*\(\s*["\']SUPER["\']\s*,\s*["\']D["\']\s*,[^)]*QsLauncher\.sh',
+            text,
+            re.S,
+        ))
+    except Exception:
+        return False
+
+
+def cmd_toggle_launcher_swap():
+    path = target_path("user_keybinds.lua")
+    if not os.path.isfile(path):
+        return {"files": [], "errors": ["user_keybinds.lua not found"]}
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+        text = f.read()
+
+    currently_swapped = _kool_launcher_swapped()
+    block_re = re.compile(
+        r"\n*" + re.escape(LAUNCHER_SWAP_START) + r".*?" + re.escape(LAUNCHER_SWAP_END) + r"\n?",
+        re.S,
+    )
+
+    if currently_swapped:
+        if block_re.search(text):
+            new_text = block_re.sub("\n", text)
+        else:
+            # Remove manual bind/unbind pairs for SUPER+D -> QsLauncher and SUPER+SHIFT+R -> rofi
+            new_text = text
+            for mods, key in (("SUPER", "D"), ("SUPER SHIFT", "R")):
+                for verb in ("unbind", "bind"):
+                    pat = re.compile(
+                        r"\n*" + verb + r"\(\s*[\"']" + re.escape(mods) + r"[\"']\s*,\s*[\"']"
+                        + re.escape(key) + r"[\"'].*?\n?\)\s*\n?",
+                        re.S,
+                    )
+                    new_text = pat.sub("\n", new_text)
+        new_text = new_text.rstrip() + "\n"
+    else:
+        cleaned = block_re.sub("\n", text).rstrip()
+        new_text = cleaned + "\n\n" + LAUNCHER_SWAP_BLOCK + "\n"
+
+    return {"files": [{"path": path, "content": new_text}], "errors": []}
+
+
 def cmd_toggles():
     weather = "metric"
     env = target_path("user_env.lua")
@@ -1676,6 +1749,7 @@ def cmd_toggles():
         "zsh_theme": _zsh_theme(),
         "rofi_theme": _rofi_theme(),
         "global_theme": _global_theme(),
+        "kool_launcher_swapped": _kool_launcher_swapped(),
     }
 
 
@@ -1777,6 +1851,8 @@ def main(argv):
         print(json.dumps(cmd_toggles()))
     elif cmd == "toggle-nag":
         print(json.dumps(cmd_toggle_nag(argv[2] if len(argv) > 2 else "")))
+    elif cmd == "toggle-launcher":
+        print(json.dumps(cmd_toggle_launcher_swap()))
     elif cmd == "startup-list":
         print(json.dumps(cmd_startup_list()))
     elif cmd == "startup-render":
