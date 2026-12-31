@@ -50,6 +50,9 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - `LaunchTerminal.sh` passes `--config-file` to Witty pointing to `UserConfigs/witty.conf`
   - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
   - Thanks [@ulises-jeremias](https://github.com/ulises-jeremias)
+- Witty Terminal workspace icon in Waybar rewrite module — `ModulesWorkspaces`
+  - Added `com.witty_terminal.witty` and `witty` window rewrite rule mapping to terminal icon
+  - Windows opened in Witty display the terminal glyph ` ` in dynamic workspace bars
 
 ## v3.0.0-2
 

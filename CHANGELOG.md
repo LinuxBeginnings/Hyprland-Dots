@@ -17,6 +17,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 - Witty Terminal Wallust integration and theme menu — `colors-witty.conf`, `Witty_themes.sh`
   - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
   - Thanks [@ulises-jeremias](https://github.com/ulises-jeremias)
+- Witty Terminal workspace icon in Waybar rewrite module — `ModulesWorkspaces`
 
 ## v3.0.0-2
 

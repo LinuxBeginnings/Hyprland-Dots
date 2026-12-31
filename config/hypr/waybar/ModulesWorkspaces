@@ -200,6 +200,7 @@
 		"class<kitty|konsole|[Aa]lacritty>": " ",
 		"class<kitty-dropterm>": " ",
 		"class<com.mitchellh.ghostty>": " ",
+		"class<com.witty_terminal.witty|[Ww]itty>": " ",
 		"class<org.wezfurlong.wezterm>": " ",
 		"class<waveterm>": " 🌊",
 		"class<play.mii.Boxxy>": " ",

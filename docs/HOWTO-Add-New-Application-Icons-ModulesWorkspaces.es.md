@@ -167,6 +167,7 @@ Algunas aplicaciones contenedorizadas o envueltas tienen prefijos de clase espec
 ```jsonc
 "class<virt-manager|\\.virt-manager-wrapped>": " ",
 "class<com\\.mitchellh\\.ghostty>": " ",
+"class<com\\.witty_terminal\\.witty|[Ww]itty>": " ",
 ```
 
 ---

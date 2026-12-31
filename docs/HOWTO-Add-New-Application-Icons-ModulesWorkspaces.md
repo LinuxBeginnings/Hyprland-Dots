@@ -167,6 +167,7 @@ Some containerized or wrapped applications have unique class prefixes:
 ```jsonc
 "class<virt-manager|\.virt-manager-wrapped>": " ",
 "class<com\.mitchellh\.ghostty>": " ",
+"class<com\.witty_terminal\.witty|[Ww]itty>": " ",
 ```
 
 ---
