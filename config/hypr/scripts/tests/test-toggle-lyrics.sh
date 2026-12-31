@@ -14,6 +14,7 @@ source "$HERE/lib_test.sh"
 make_sandbox
 trap cleanup_sandbox EXIT
 export HOME="$SANDBOX/test home"
+export XDG_CONFIG_HOME="$HOME/.config"
 mkdir -p "$HOME/.local/bin"
 ln -s "$BASH" "$BIN/bash"
 
@@ -40,7 +41,14 @@ check "no launch without Kitty" test ! -e "$HOME/args"
 ln -s "$BASH" "$BIN/kitty"
 check "user install with spaces in HOME" toggle --demo
 assert_eq "silent demo" "--toggle --no-visualizer --demo" "$(<"$HOME/args")"
+mkdir -p "$HOME/.config/hypr/UserConfigs/kitty-themes"
+touch "$XDG_CONFIG_HOME/hypr/UserConfigs/kitty-themes/01-Wallust.conf"
+check "Wallust palette picked up" toggle --demo
+assert_eq "Wallust is selected" "--toggle --no-visualizer --theme wallust --demo" "$(<"$HOME/args")"
+check "explicit theme wins" toggle --theme spotify
+assert_eq "explicit theme kept" "--toggle --no-visualizer --theme spotify" "$(<"$HOME/args")"
 
+rm "$XDG_CONFIG_HOME/hypr/UserConfigs/kitty-themes/01-Wallust.conf"
 mv "$app" "$BIN/isai"
 check "system install" toggle
 assert_eq "normal toggle" "--toggle --no-visualizer" "$(<"$HOME/args")"

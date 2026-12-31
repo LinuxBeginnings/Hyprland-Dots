@@ -26,8 +26,21 @@ if ! command -v kitty >/dev/null; then
   exit 127
 fi
 
-# Leave the user's theme and player selection intact. No audio capture.
-"$app" --toggle --no-visualizer "$@" || {
+# Match the desktop palette when Wallust has generated one. An explicit
+# --theme argument always takes precedence.
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+palette="$config_home/kitty/kitty-themes/01-Wallust.conf"
+kooldots_palette="$config_home/hypr/UserConfigs/kitty-themes/01-Wallust.conf"
+if [[ -f $kooldots_palette ]]; then
+  palette=$kooldots_palette
+fi
+theme_args=()
+if [[ -f $palette ]] && [[ " $* " != *" --theme "* ]]; then
+  theme_args+=(--theme wallust)
+fi
+
+# No audio capture.
+"$app" --toggle --no-visualizer "${theme_args[@]}" "$@" || {
   result=$?
   report "Could not toggle lyrics. Check for a fullscreen app or run isai --check."
   exit "$result"
