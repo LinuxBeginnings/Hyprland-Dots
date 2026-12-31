@@ -135,4 +135,15 @@ assert_contains "$ROWS_FILE" '👉 Random' "the Random row carries the marker"
 assert_contains "$ROFI_LOG" '-selected-row 0' "the marked row is pre-selected"
 pass_msg
 
+# --- CLI flags (--list, --current, --set) ---------------------------------
+it "--list, --current and --set drive ZshChangeTheme.sh without rofi"
+write_zshrc robbyrussell
+cli_list=$(env -u ZSH -u ZSH_CUSTOM -u ZDOTDIR PATH="$BIN:$PATH" HOME="$HOME_DIR" XDG_CONFIG_HOME="$CFG" bash "$SCRIPT" --list)
+assert_contains "$cli_list" "Random" "Random missing from --list"
+assert_contains "$cli_list" "agnoster" "agnoster missing from --list"
+cli_cur=$(env -u ZSH -u ZSH_CUSTOM -u ZDOTDIR PATH="$BIN:$PATH" HOME="$HOME_DIR" XDG_CONFIG_HOME="$CFG" bash "$SCRIPT" --current)
+assert_eq "--current reports robbyrussell" "robbyrussell" "$cli_cur"
+env -u ZSH -u ZSH_CUSTOM -u ZDOTDIR PATH="$BIN:$PATH" HOME="$HOME_DIR" XDG_CONFIG_HOME="$CFG" bash "$SCRIPT" --set clean
+assert_eq "--set updates ZSH_THEME in .zshrc" 'ZSH_THEME="clean"' "$(grep '^ZSH_THEME=' "$ZSHRC")"
+
 summary "test-zsh-theme-menu"

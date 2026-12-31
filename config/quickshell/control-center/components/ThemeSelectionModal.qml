@@ -1,4 +1,4 @@
-// Modal dialog for selecting terminal themes (Kitty, Ghostty, Witty) with apply / cancel
+// Modal dialog for selecting terminal and shell themes (Kitty, Ghostty, Witty, Oh-My-Zsh) with apply / cancel
 
 import QtQuick
 import QtQuick.Layouts
@@ -62,7 +62,7 @@ Item {
                 spacing: 10
 
                 Text {
-                    text: backend ? (backend.activeThemeTerminal === "kitty" ? "󰄛" : (backend.activeThemeTerminal === "ghostty" ? "󰊠" : "󰞷")) : ""
+                    text: backend ? (backend.activeThemeTerminal === "kitty" ? "󰄛" : (backend.activeThemeTerminal === "ghostty" ? "󰊠" : (backend.activeThemeTerminal === "witty" ? "󰞷" : ""))) : ""
                     font.family: theme ? theme.iconFont : "sans-serif"
                     font.pixelSize: 22
                     color: theme ? theme.accent : "#cba6f7"

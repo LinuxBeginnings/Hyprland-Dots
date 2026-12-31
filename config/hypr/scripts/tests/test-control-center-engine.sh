@@ -58,6 +58,12 @@ EOS
 chmod +x "$WAYBAR_STUB"
 : >"$WAYBAR_LOG"
 
+cat >"$WORK/bin/notify-send" <<'EOS'
+#!/usr/bin/env bash
+exit 0
+EOS
+chmod +x "$WORK/bin/notify-send"
+
 seed_test_env() {
   rm -rf "$INST"
   mkdir -p "$UC" "$SYS" "$HYPR/waybar/configs" "$STATE/hypr"
@@ -798,7 +804,7 @@ run_engine set-toggle update_news >/dev/null
 toggles_back=$(run_engine get-toggles)
 assert_contains "$toggles_back" '"update_news_enabled": false' "update banner was not restored" && pass_msg
 
-it "get-toggles reports kitty, ghostty and witty theme states"
+it "get-toggles reports kitty, ghostty, witty and zsh theme states"
 seed_test_env
 mkdir -p "$UC/kitty-themes"
 cat >"$UC/kitty.conf" <<'EOF'
@@ -810,10 +816,14 @@ EOF
 cat >"$UC/witty.conf" <<'EOF'
 theme = "Dracula"
 EOF
-toggles_terms=$(run_engine get-toggles)
+cat >"$INST/.zshrc" <<'EOF'
+ZSH_THEME="agnoster"
+EOF
+toggles_terms=$(ZDOTDIR="$INST" run_engine get-toggles)
 assert_contains "$toggles_terms" '"kitty_theme": "Set by wallpaper"' "kitty theme not reported"
 assert_contains "$toggles_terms" '"ghostty_theme": "Catppuccin Mocha"' "ghostty theme not reported"
-assert_contains "$toggles_terms" '"witty_theme": "Dracula"' "witty theme not reported" && pass_msg
+assert_contains "$toggles_terms" '"witty_theme": "Dracula"' "witty theme not reported"
+assert_contains "$toggles_terms" '"zsh_theme": "agnoster"' "zsh theme not reported" && pass_msg
 
 it "list-terminal-themes reports available themes and current selection"
 seed_test_env
@@ -842,6 +852,25 @@ assert_contains "$apply_out" '"applied": true' "apply-terminal-theme failed"
 assert_contains "$UC/kitty.conf" 'kitty-themes/Dracula.conf' "theme not written to kitty.conf"
 toggles_after=$(run_engine get-toggles)
 assert_contains "$toggles_after" '"kitty_theme": "Dracula"' "get-toggles did not reflect applied theme" && pass_msg
+
+it "list-terminal-themes and apply-terminal-theme support zsh themes"
+seed_test_env
+mkdir -p "$INST/.oh-my-zsh/themes"
+for t in agnoster robbyrussell xiong-chiamiov-plus; do
+  printf '# %s\n' "$t" >"$INST/.oh-my-zsh/themes/$t.zsh-theme"
+done
+cat >"$INST/.zshrc" <<EOF
+export ZSH="$INST/.oh-my-zsh"
+ZSH_THEME="robbyrussell"
+EOF
+zsh_list=$(ZSH="" ZSH_CUSTOM="" ZDOTDIR="$INST" HOME="$INST" run_engine list-terminal-themes zsh)
+assert_contains "$zsh_list" '"terminal": "zsh"' "zsh terminal name missing"
+assert_contains "$zsh_list" '"current": "robbyrussell"' "zsh current theme missing"
+assert_contains "$zsh_list" '"Random"' "Random missing from zsh themes"
+assert_contains "$zsh_list" '"xiong-chiamiov-plus"' "xiong-chiamiov-plus missing from zsh themes"
+zsh_apply=$(ZSH="" ZSH_CUSTOM="" ZDOTDIR="$INST" HOME="$INST" run_engine apply-terminal-theme zsh xiong-chiamiov-plus)
+assert_contains "$zsh_apply" '"applied": true' "apply-terminal-theme zsh failed"
+assert_contains "$INST/.zshrc" 'ZSH_THEME="xiong-chiamiov-plus"' "ZSH_THEME not updated in .zshrc" && pass_msg
 
 # --- 13. Control Center Wiring -------------------------------------------------
 # The QML switchboard and this engine are two files that have to agree, and

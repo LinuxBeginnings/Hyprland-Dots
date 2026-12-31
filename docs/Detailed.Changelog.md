@@ -4,8 +4,20 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## v3.0.0-3
 
+## Fixed:
+
+- Keybinds panel no longer draws a semi-transparent backdrop box — `keybinds/modules/Panel.qml`
+  - `Panel.qml` drew a `0.35`-opacity `#000000` `Rectangle` filling `PanelWindow` around the centered card
+  - Replaced the dimmed `Rectangle` with a transparent `MouseArea` so clicking outside still closes the panel without drawing a semi-clear box around its borders
+
 ## Added:
 
+- Oh-My-Zsh theme selection in Control Center — `TogglesView.qml`, `ZshChangeTheme.sh`
+  - Quick Toggles switchboard card displays the active Oh-My-Zsh theme from `.zshrc`
+  - Change button opens `ThemeSelectionModal.qml` with search filtering and Apply/Cancel actions
+  - `ZshChangeTheme.sh` adds `--list`, `--current`, and `--set` CLI flags
+  - `KoolSettingsEngine.sh` and `KoolSettingsEngine.py` support `zsh` in `get-toggles`, `list-terminal-themes`, and `apply-terminal-theme`
+  - `tests/test-control-center-engine.sh` and `tests/test-zsh-theme-menu.sh` pin it
 - Kitty, Ghostty and Witty theme selection in Control Center — `TogglesView.qml`, `ThemeSelectionModal.qml`
   - Quick Toggles switchboard cards display the active theme for Kitty, Ghostty, and Witty
   - Change Theme button opens an interactive selection dialog with real-time theme filtering

@@ -74,5 +74,5 @@ and stay sharp at any scale.
 ## Layer rule
 
 `configs/system_layer_rules.lua` matches the namespace `quickshell:keybinds` and
-blurs it with `ignore_alpha = 0.5`: the opaque card is blurred, the 0.35-alpha
-backdrop is not.
+blurs it with `ignore_alpha = 0.5`: the opaque card is blurred, the transparent
+surround is not.

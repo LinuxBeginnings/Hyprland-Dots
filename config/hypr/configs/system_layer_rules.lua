@@ -105,7 +105,7 @@ apply_layer_rule({
 })
 
 -- Quickshell keybind panel. ignore_alpha is what keeps the blur on the card:
--- the card is nearly opaque and the dimmed backdrop behind it is 0.35.
+-- the card is nearly opaque and the transparent surround is not blurred.
 apply_layer_rule({
   name = "system-layer-layerrule-010",
   match = {
