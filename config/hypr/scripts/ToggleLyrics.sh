@@ -15,10 +15,9 @@ report() {
   fi
 }
 
-# Hyprland may start before the login shell adds the user's bin directory.
-app=$(command -v isai) || app="$HOME/.local/bin/isai"
-if [[ ! -f $app || ! -x $app ]]; then
-  report "Install ISAI in standalone mode. See docs/HOWTO-Use-Lyrics.md."
+# Resolve shared packages and user installations through the session PATH.
+if ! app=$(type -P isai); then
+  report "ISAI is missing from PATH. See docs/HOWTO-Use-Lyrics.md for shared installation."
   exit 127
 fi
 if ! command -v kitty >/dev/null; then
@@ -26,17 +25,25 @@ if ! command -v kitty >/dev/null; then
   exit 127
 fi
 
-# Match the desktop palette when Wallust has generated one. An explicit
-# --theme argument always takes precedence.
+# Follow the same Kitty palette as WallustSwww.sh, including after a
+# wallpaper change. Respect custom palette paths and explicit CLI themes.
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
-palette="$config_home/kitty/kitty-themes/01-Wallust.conf"
-kooldots_palette="$config_home/hypr/UserConfigs/kitty-themes/01-Wallust.conf"
-if [[ -f $kooldots_palette ]]; then
-  palette=$kooldots_palette
+palette="${ISAI_PALETTE:-${MUSIC_AESTHETIC_PALETTE:-}}"
+if [[ -z $palette ]]; then
+  palette="$config_home/hypr/UserConfigs/kitty-themes/01-Wallust.conf"
+  if [[ ! -s $palette ]]; then
+    palette="$config_home/kitty/kitty-themes/01-Wallust.conf"
+  fi
 fi
 theme_args=()
-if [[ -f $palette ]] && [[ " $* " != *" --theme "* ]]; then
-  theme_args+=(--theme wallust)
+if [[ -f $palette && -r $palette && -s $palette ]]; then
+  export ISAI_PALETTE="$palette"
+  theme_args=(--theme wallust)
+  for arg in "$@"; do
+    case "$arg" in
+      --theme|--theme=*|-t|-t?*) theme_args=(); break ;;
+    esac
+  done
 fi
 
 # No audio capture.

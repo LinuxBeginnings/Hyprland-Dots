@@ -6,6 +6,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Optional floating lyrics from a shortcut or Waybar — `ToggleLyrics.sh`
 - Kitty, Ghostty and Witty theme selection in Control Center — `TogglesView.qml`, `ThemeSelectionModal.qml`
 - Witty Terminal Wallust integration and theme menu — `colors-witty.conf`, `Witty_themes.sh`
   - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
@@ -16,10 +17,6 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 ## Fixed:
 
 - Wallpaper transition effects work when changing wallpaper — `QsWallpaper.sh`, `WallpaperSelect.sh`
-
-## Added:
-
-- Optional floating lyrics from a shortcut or Waybar — `ToggleLyrics.sh`
 
 ## v3.0.0.1
 

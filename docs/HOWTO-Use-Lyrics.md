@@ -6,13 +6,15 @@ Both options are off by default. No new service runs at login.
 
 ## Try it first
 
-Install Kitty and [ISAI](https://github.com/sharan-sudoaccess/ISAI) separately.
-KoolDots does not bundle or install ISAI. Choose its **standalone** installer
-(`./install.sh --standalone` from the ISAI source directory). This keeps ISAI
-outside your KoolDots configuration and avoids adding an application package
-dependency to the dotfiles. The launcher accepts `isai` from PATH or the
-standard `~/.local/bin/isai` standalone install. If ISAI already manages your
-shortcut and window rules, keep those and skip the Lua changes below.
+An administrator can install Kitty and [ISAI for all accounts](https://github.com/sharan-sudoaccess/ISAI/blob/v0.27.0/docs/system-install.md)
+once. Use the native package for your distribution or run
+`./install.sh --system` from the ISAI v0.27.0 source folder. Native packages
+provide `/usr/bin/isai` and the source installer provides `/usr/local/bin/isai`.
+
+Run `command -v isai` in your desktop session. The shortcut and Waybar use
+the session PATH. Each account keeps its own settings, playback session and
+Wallust colors. Existing personal installs also work if available on PATH.
+If ISAI already manages your shortcut and window rules, skip the Lua changes.
 
 From a terminal, run this twice to open and close a silent demo.
 
@@ -27,7 +29,7 @@ When a Wallust palette exists at either
 `hypr/UserConfigs/kitty-themes/01-Wallust.conf`, the launcher passes
 `--theme wallust` so the player follows the desktop colors. An explicit
 `--theme` argument takes precedence. Without a palette, ISAI uses its selected
-theme. Re-run after Wallust regenerates the palette to pick up new colors.
+theme. ISAI watches the palette for updates while the widget is open.
 
 ## Float the window and choose a shortcut
 

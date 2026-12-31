@@ -14,8 +14,9 @@ source "$HERE/lib_test.sh"
 make_sandbox
 trap cleanup_sandbox EXIT
 export HOME="$SANDBOX/test home"
+unset ISAI_PALETTE MUSIC_AESTHETIC_PALETTE
 export XDG_CONFIG_HOME="$HOME/.config"
-mkdir -p "$HOME/.local/bin"
+mkdir -p "$XDG_CONFIG_HOME"
 ln -s "$BASH" "$BIN/bash"
 
 toggle() {
@@ -24,9 +25,9 @@ toggle() {
 
 toggle
 assert_eq "missing ISAI" 127 "$?"
-check "notification suggests standalone setup" grep -q standalone "$CALL_LOG"
+check "notification points to shared setup" grep -q shared "$CALL_LOG"
 
-app="$HOME/.local/bin/isai"
+app="$BIN/isai"
 cat > "$app" <<'APP'
 #!/usr/bin/env bash
 printf '%s\n' "$*" > "$HOME/args"
@@ -39,18 +40,17 @@ check "missing Kitty is explained" grep -q Kitty "$SANDBOX/error"
 check "no launch without Kitty" test ! -e "$HOME/args"
 
 ln -s "$BASH" "$BIN/kitty"
-check "user install with spaces in HOME" toggle --demo
+check "shared install with spaces in HOME" toggle --demo
 assert_eq "silent demo" "--toggle --no-visualizer --demo" "$(<"$HOME/args")"
 mkdir -p "$HOME/.config/hypr/UserConfigs/kitty-themes"
-touch "$XDG_CONFIG_HOME/hypr/UserConfigs/kitty-themes/01-Wallust.conf"
+printf "background #112233\nforeground #eeeeee\n" > "$XDG_CONFIG_HOME/hypr/UserConfigs/kitty-themes/01-Wallust.conf"
 check "Wallust palette picked up" toggle --demo
 assert_eq "Wallust is selected" "--toggle --no-visualizer --theme wallust --demo" "$(<"$HOME/args")"
 check "explicit theme wins" toggle --theme spotify
 assert_eq "explicit theme kept" "--toggle --no-visualizer --theme spotify" "$(<"$HOME/args")"
 
 rm "$XDG_CONFIG_HOME/hypr/UserConfigs/kitty-themes/01-Wallust.conf"
-mv "$app" "$BIN/isai"
-check "system install" toggle
+check "shared install without a palette" toggle
 assert_eq "normal toggle" "--toggle --no-visualizer" "$(<"$HOME/args")"
 rm "$BIN/notify-send"
 APP_STATUS=9 toggle
