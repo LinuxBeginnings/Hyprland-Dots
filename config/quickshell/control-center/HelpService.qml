@@ -44,7 +44,13 @@ Item {
             "title": "Quick Toggles Switchboard",
             "file": "Kool Quick Settings & Environmental Toggles",
             "summary": "Fast toggles for desktop utilities and visual modes.",
-            "description": "Switch between configuration presets without opening text files:\n\n• Waybar Weather Units: Toggle Celsius (°C) and Fahrenheit (°F).\n• Waybar Clock: Switch between 12-hour and 24-hour time.\n• Game Mode: Instantly disable blur, rounding, and animations to maximize FPS.\n• Window Wobble: Toggle live window transformation physics.\n• Screen Auto-Rotation: Freeze or resume rotation on convertibles (Yoga); hidden until it is enabled.\n• Rainbow Borders: Cycle border styles (Off, Original, Wallust, Gradient Flow).\n• Hyprland Update Banner: Hide or show the new-version banner.\n• Hyprland Support Request: Hide or show the request for support.\n• SDDM Wallpaper: Update login screen background (or press Ctrl+S in Wallpaper Carousel).\n• Hyprlock Screen: Update lock screen wallpaper (or press Ctrl+H in Wallpaper Carousel).\n• Wlogout Theme: Choose visual theme preset layout and icon style."
+            "description": "Switch between configuration presets without opening text files:\n\n• Waybar Weather Units: Toggle Celsius (°C) and Fahrenheit (°F).\n• Waybar Clock: Switch between 12-hour and 24-hour time.\n• Game Mode: Instantly disable blur, rounding, and animations to maximize FPS.\n• Window Wobble: Toggle live window transformation physics.\n• Screen Auto-Rotation: Freeze or resume rotation on convertibles (Yoga); hidden until it is enabled.\n• Rainbow Borders: Cycle border styles (Off, Original, Wallust, Gradient Flow).\n• Hyprland Update Banner: Hide or show the new-version banner.\n• Hyprland Support Request: Hide or show the request for support."
+        },
+        "themes": {
+            "title": "Themes & Wallpaper",
+            "file": "Wallust Global Themes, Rofi, Terminal, Shell & Screen Styling",
+            "summary": "Manage global Wallust palettes, Rofi, terminals, Oh-My-Zsh, and wallpapers.",
+            "description": "Customize your desktop appearance and application themes from one place:\n\n• Global Theme: Apply a Wallust global color scheme across Waybar, Rofi, Hyprland, and terminals, or follow the current wallpaper.\n• Rofi Theme: Switch Rofi launcher layout and styling presets.\n• Terminal & Shell Themes: Switch Kitty, Ghostty, Witty, and Oh-My-Zsh themes.\n• Desktop Wallpaper: Browse and apply a new desktop background wallpaper.\n• SDDM Wallpaper: Update the login screen background.\n• Hyprlock Screen: Update the lock screen background.\n• Wlogout Theme: Choose power menu layout and icon style preset."
         },
         "monitors": {
             "title": "Monitors & Display Profiles",

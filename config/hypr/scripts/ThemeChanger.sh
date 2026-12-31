@@ -11,10 +11,16 @@ wallust_args=()
 # shellcheck source=/dev/null
 if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WallustConfig.sh" ]; then
   . "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WallustConfig.sh"
+elif [ -f "${BASH_SOURCE[0]%/*}/WallustConfig.sh" ]; then
+  . "${BASH_SOURCE[0]%/*}/WallustConfig.sh"
 fi
 # Signals the terminal, never a CLI invocation of it.
 # shellcheck source=/dev/null
-. "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh"
+if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh" ]; then
+  . "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/TerminalSignal.sh"
+elif [ -f "${BASH_SOURCE[0]%/*}/TerminalSignal.sh" ]; then
+  . "${BASH_SOURCE[0]%/*}/TerminalSignal.sh"
+fi
 
 # SPDX-FileCopyrightText: 2025-present Ahum Maitra theahummaitra@gmail.com
 #
@@ -28,9 +34,6 @@ require() {
     exit 127
   }
 }
-
-require wallust
-require rofi
 
 # notify-send is optional
 have_notify() { command -v notify-send >/dev/null 2>&1; }
@@ -70,7 +73,7 @@ cache_max_age=86400 # seconds
 
 theme_state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hypr"
 global_theme_file="$theme_state_dir/global_theme"
-legacy_global_theme_file="$HOME/.cache/.global_theme"
+legacy_global_theme_file="$cache_dir/.global_theme"
 
 read_global_theme() {
   local theme=""
@@ -84,7 +87,7 @@ read_global_theme() {
 
 save_global_theme() {
   local theme="$1"
-  mkdir -p "$theme_state_dir" "$HOME/.cache"
+  mkdir -p "$theme_state_dir" "$cache_dir"
   printf '%s\n' "$theme" > "$global_theme_file"
   printf '%s\n' "$theme" > "$legacy_global_theme_file"
 }
@@ -144,10 +147,34 @@ update_theme_cache() {
   return 1
 }
 
-cache_mtime=$(stat -c %Y "$theme_cache" 2>/dev/null || echo 0)
-cache_age=$(( $(date +%s) - cache_mtime ))
-if [ ! -s "$theme_cache" ] || [ "$cache_age" -gt "$cache_max_age" ]; then
-  update_theme_cache || true
+if [[ "${1:-}" == "--current" ]]; then
+  current_global_theme="$(read_global_theme)"
+  printf '%s\n' "${current_global_theme:-$WALLPAPER_THEME_OPT}"
+  exit 0
+fi
+
+if command -v wallust >/dev/null 2>&1; then
+  cache_mtime=$(stat -c %Y "$theme_cache" 2>/dev/null || echo 0)
+  cache_age=$(( $(date +%s) - cache_mtime ))
+  if [ ! -s "$theme_cache" ] || [ "$cache_age" -gt "$cache_max_age" ]; then
+    update_theme_cache || true
+  fi
+fi
+
+if [[ "${1:-}" == "--list" ]]; then
+  printf '%s\n' "$WALLPAPER_THEME_OPT"
+  if [ -s "$theme_cache" ]; then
+    while IFS= read -r t; do
+      [ -n "$t" ] || continue
+      printf '%s\n' "$t"
+    done < "$theme_cache"
+  elif command -v wallust >/dev/null 2>&1; then
+    while IFS= read -r t; do
+      [ -n "$t" ] || continue
+      printf '%s\n' "$t"
+    done < <(build_theme_list)
+  fi
+  exit 0
 fi
 
 ensure_wallust_waybar_style() {
@@ -206,40 +233,57 @@ apply_hypr_border_fallback() {
   ' >/dev/null 2>&1 || true
 }
 
-# Prompt for theme; guard -e on cancel
-set +e
-"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RofiFocusedWallpaperLink.sh" >/dev/null 2>&1 || true
-current_global_theme="$(read_global_theme)"
-menu_options="$(build_menu_options "$current_global_theme")"
-
-# Pre-select the marked row. The marker is the only statement of which theme is
-# active - it is what build_menu_options decided from the cache - so the row is
-# found in the list rather than recomputed here and left to drift.
-default_row=0
-row=0
-while IFS= read -r option_line; do
-  if [[ "$option_line" == "$MARKER "* ]]; then
-    default_row=$row
-    break
+is_cli_set=0
+if [[ "${1:-}" == "--set" ]]; then
+  is_cli_set=1
+  choice="${2:-}"
+  if [[ -z "$choice" ]]; then
+    exit 1
   fi
-  row=$((row + 1))
-done <<<"$menu_options"
-
-if [[ -n "$menu_options" ]]; then
-  choice="$(printf '%s\n' "$menu_options" | rofi -dmenu -i -p 'Select Global Theme' -config "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/config.rasi" -selected-row "$default_row")"
+  choice="${choice#"$MARKER "}"
+  choice="$(echo "$choice" | awk '{$1=$1};1')"
+  if [[ "$choice" != "$WALLPAPER_THEME_OPT" ]]; then
+    require wallust
+  fi
 else
-  choice=""
-fi
-prompt_status=$?
-set -e
+  require wallust
+  require rofi
 
-# Exit cleanly on cancel or empty selection
-if (( prompt_status != 0 )) || [[ -z "${choice}" ]]; then
-  exit 0
-fi
+  # Prompt for theme; guard -e on cancel
+  set +e
+  "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RofiFocusedWallpaperLink.sh" >/dev/null 2>&1 || true
+  current_global_theme="$(read_global_theme)"
+  menu_options="$(build_menu_options "$current_global_theme")"
 
-choice="${choice#"$MARKER "}"
-choice="$(echo "$choice" | awk '{$1=$1};1')"
+  # Pre-select the marked row. The marker is the only statement of which theme is
+  # active - it is what build_menu_options decided from the cache - so the row is
+  # found in the list rather than recomputed here and left to drift.
+  default_row=0
+  row=0
+  while IFS= read -r option_line; do
+    if [[ "$option_line" == "$MARKER "* ]]; then
+      default_row=$row
+      break
+    fi
+    row=$((row + 1))
+  done <<<"$menu_options"
+
+  if [[ -n "$menu_options" ]]; then
+    choice="$(printf '%s\n' "$menu_options" | rofi -dmenu -i -p 'Select Global Theme' -config "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/config.rasi" -selected-row "$default_row")"
+  else
+    choice=""
+  fi
+  prompt_status=$?
+  set -e
+
+  # Exit cleanly on cancel or empty selection
+  if (( prompt_status != 0 )) || [[ -z "${choice}" ]]; then
+    exit 0
+  fi
+
+  choice="${choice#"$MARKER "}"
+  choice="$(echo "$choice" | awk '{$1=$1};1')"
+fi
 
 # Check if reverting to wallpaper-based theme
 if [[ "$choice" == "$WALLPAPER_THEME_OPT" ]]; then
@@ -247,11 +291,13 @@ if [[ "$choice" == "$WALLPAPER_THEME_OPT" ]]; then
   have_notify && notify-send -a ThemeChanger \
     -h string:x-dunst-stack-tag:themechanger \
     "Global theme reset" "Theme set by wallpaper"
-  if [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WallustSwww.sh" ]; then
-    "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WallustSwww.sh"
-  fi
-  if [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Refresh.sh" ]; then
-    "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Refresh.sh" &
+  if [ -z "${KOOLDOTS_HYPR_DIR:-}" ]; then
+    if [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WallustSwww.sh" ]; then
+      "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WallustSwww.sh"
+    fi
+    if [ "$is_cli_set" -eq 0 ] && [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Refresh.sh" ]; then
+      "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Refresh.sh" &
+    fi
   fi
   exit 0
 fi
@@ -352,29 +398,46 @@ if wallust "${wallust_args[@]}" theme -- "${choice}" >"$wallust_log" 2>&1; then
     fi
   fi
 
-  apply_hypr_border_fallback
-  if [ "${HYPR_FULL_RELOAD_ON_THEME:-0}" = "1" ] || [ "${KOOLDOTS_FULL_RELOAD_ON_WALLPAPER:-0}" = "1" ]; then
-    reload_hypr_preserve_layout
-  fi
-  ensure_wallust_waybar_style
-  reload_running_cava_colors
-
-  # Refresh bars/menus after files are ready
-  if [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Refresh.sh" ]; then
-    "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Refresh.sh" >/dev/null 2>&1 || true
-  else
-    if command -v waybar-msg >/dev/null 2>&1; then
-      waybar-msg cmd reload >/dev/null 2>&1 || true
-    else
-      pkill -SIGUSR2 waybar >/dev/null 2>&1 || true
+  if [ -z "${KOOLDOTS_HYPR_DIR:-}" ]; then
+    apply_hypr_border_fallback
+    if [ "${HYPR_FULL_RELOAD_ON_THEME:-0}" = "1" ] || [ "${KOOLDOTS_FULL_RELOAD_ON_WALLPAPER:-0}" = "1" ]; then
+      reload_hypr_preserve_layout
     fi
+    ensure_wallust_waybar_style
+    reload_running_cava_colors
+
+    # Refresh bars/menus after files are ready. In CLI --set mode (called by
+    # Control Center), avoid Refresh.sh's `pkill qs` so the Control Center stays open.
+    if [ "$is_cli_set" -eq 1 ]; then
+      if [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WaybarStartup.sh" ]; then
+        "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WaybarStartup.sh" --restart >/dev/null 2>&1 &
+      elif command -v waybar-msg >/dev/null 2>&1; then
+        waybar-msg cmd reload >/dev/null 2>&1 || true
+      else
+        pkill -SIGUSR2 waybar >/dev/null 2>&1 || true
+      fi
+      if command -v swaync-client >/dev/null 2>&1; then
+        (swaync-client -R -rs --skip-wait >/dev/null 2>&1 &)
+      fi
+      if [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RainbowBordersStartup.sh" ]; then
+        "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/RainbowBordersStartup.sh" >/dev/null 2>&1 &
+      fi
+    elif [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Refresh.sh" ]; then
+      "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Refresh.sh" >/dev/null 2>&1 || true
+    else
+      if command -v waybar-msg >/dev/null 2>&1; then
+        waybar-msg cmd reload >/dev/null 2>&1 || true
+      else
+        pkill -SIGUSR2 waybar >/dev/null 2>&1 || true
+      fi
+    fi
+
+    # Ask kitty to reload its config so the new 01-Wallust.conf is picked up
+    signal_terminal_app kitty SIGUSR1 >/dev/null 2>&1 || true
+
+    # Ask ghostty to reload its config so the updated wallust.conf is applied
+    signal_terminal_app ghostty SIGUSR2 >/dev/null 2>&1 || true
   fi
-
-  # Ask kitty to reload its config so the new 01-Wallust.conf is picked up
-  signal_terminal_app kitty SIGUSR1 >/dev/null 2>&1 || true
-
-  # Ask ghostty to reload its config so the updated wallust.conf is applied
-  signal_terminal_app ghostty SIGUSR2 >/dev/null 2>&1 || true
 else
   have_notify && notify-send -u critical -a ThemeChanger \
     -h string:x-dunst-stack-tag:themechanger \

@@ -16,7 +16,7 @@ rofi_theme="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/config-zsh-theme.rasi"
 # Same indicator the other selection menus use. Never part of a theme name.
 MARKER="👉"
 
-if [ -n "$(grep -i nixos < /etc/os-release)" ]; then
+if [[ "${1:-}" != "--list" && "${1:-}" != "--current" && -z "${KOOLDOTS_USER_CONFIGS:-}" ]] && [ -n "$(grep -i nixos < /etc/os-release 2>/dev/null)" ]; then
   notify-send -i "$iDIR/note.png" "NOT Supported" "Sorry NixOS does not support this KooL feature"
   exit 1
 fi
@@ -93,7 +93,7 @@ if [ "${#themes_array[@]}" -gt 0 ]; then
 fi
 
 # If no themes were found, show diagnostic info in the notification
-if [ "${#themes_array[@]}" -eq 0 ]; then
+if [ "${#themes_array[@]}" -eq 0 ] && [[ "${1:-}" != "--list" && "${1:-}" != "--current" ]]; then
     if [ -z "$omz_root" ]; then
         notify-send -i "$iDIR/error.png" "Oh My Zsh not found" "Checked ~/.oh-my-zsh, .zshrc ZSH=, and system paths. Install Oh My Zsh or set ZSH in .zshrc."
     else
@@ -116,6 +116,62 @@ if [ -f "$zsh_path" ]; then
         current_theme="${current_theme%\"}"; current_theme="${current_theme#\"}"
         current_theme="${current_theme%\'}"; current_theme="${current_theme#\'}"
     fi
+fi
+
+apply_zsh_theme() {
+    local choice="$1"
+    if [ -z "$choice" ]; then
+        return 1
+    fi
+
+    # Strip the marker before the choice is written to .zshrc.
+    choice="${choice#"$MARKER "}"
+
+    local var_name="ZSH_THEME"
+    local theme_to_set=""
+
+    if [[ "$choice" == "Random" ]]; then
+        if [ "${#themes_array[@]}" -le 1 ]; then
+            notify-send -i "$iDIR/error.png" "No themes available" "Oh My Zsh was not found; nothing to randomize."
+            return 1
+        fi
+        # Pick a random theme from the original themes_array (excluding "Random")
+        local random_theme=${themes_array[$((RANDOM % (${#themes_array[@]} - 1) + 1))]}
+        theme_to_set="$random_theme"
+        notify-send -i "$iDIR/ja.png" "Random theme:" "selected: $random_theme"
+    else
+        # Set theme to the selected choice
+        theme_to_set="$choice"
+        notify-send -i "$iDIR/ja.png" "Theme selected:" "$choice"
+    fi
+
+    if [ -f "$zsh_path" ]; then
+        sed -i -E "s|^[[:space:]]*(export[[:space:]]+)?$var_name=.*|\1$var_name=\"$theme_to_set\"|" "$zsh_path"
+        notify-send -i "$iDIR/ja.png" "OMZ theme" "applied. restart your terminal"
+        return 0
+    else
+        notify-send -i "$iDIR/error.png" "E-R-R-O-R" "~.zshrc file not found!"
+        return 1
+    fi
+}
+
+if [[ "${1:-}" == "--list" ]]; then
+    printf '%s\n' "${themes_array[@]}"
+    exit 0
+fi
+
+if [[ "${1:-}" == "--current" ]]; then
+    if [[ "$current_theme" == "random" ]]; then
+        printf 'Random\n'
+    else
+        printf '%s\n' "${current_theme:-Default}"
+    fi
+    exit 0
+fi
+
+if [[ "${1:-}" == "--set" && -n "${2:-}" ]]; then
+    apply_zsh_theme "$2"
+    exit $?
 fi
 
 # Mark the theme in effect and pre-select its row.
@@ -148,33 +204,8 @@ main() {
         exit 0
     fi
 
-    # Strip the marker before the choice is written to .zshrc.
-    choice="${choice#"$MARKER "}"
-
     zsh_path="$HOME/.zshrc"
-    var_name="ZSH_THEME"
-
-    if [[ "$choice" == "Random" ]]; then
-        if [ "${#themes_array[@]}" -le 1 ]; then
-            notify-send -i "$iDIR/error.png" "No themes available" "Oh My Zsh was not found; nothing to randomize."
-            exit 1
-        fi
-        # Pick a random theme from the original themes_array (excluding "Random")
-        random_theme=${themes_array[$((RANDOM % (${#themes_array[@]} - 1) + 1))]}
-        theme_to_set="$random_theme"
-        notify-send -i "$iDIR/ja.png" "Random theme:" "selected: $random_theme"
-    else
-        # Set theme to the selected choice
-        theme_to_set="$choice"
-        notify-send -i "$iDIR/ja.png" "Theme selected:" "$choice"
-    fi
-
-    if [ -f "$zsh_path" ]; then
-        sed -i "s/^$var_name=.*/$var_name=\"$theme_to_set\"/" "$zsh_path"
-        notify-send -i "$iDIR/ja.png" "OMZ theme" "applied. restart your terminal"
-    else
-        notify-send -i "$iDIR/error.png" "E-R-R-O-R" "~.zshrc file not found!"
-    fi
+    apply_zsh_theme "$choice" || exit 1
 }
 
 # Check if rofi is already running

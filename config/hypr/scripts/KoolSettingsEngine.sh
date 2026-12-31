@@ -797,6 +797,21 @@ set_toggle() {
         apply_terminal_theme "witty" "$val"
       fi
       ;;
+    zsh_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "zsh" "$val"
+      fi
+      ;;
+    rofi_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "rofi" "$val"
+      fi
+      ;;
+    global_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "global" "$val"
+      fi
+      ;;
     *)
       printf '{"toggled": false, "error": "Unknown toggle"}\n'
       ;;
@@ -818,6 +833,15 @@ list_terminal_themes() {
       ;;
     witty)
       script_file="$SCRIPTS_DIR/Witty_themes.sh"
+      ;;
+    zsh)
+      script_file="$SCRIPTS_DIR/ZshChangeTheme.sh"
+      ;;
+    rofi)
+      script_file="$SCRIPTS_DIR/RofiThemeSelector.sh"
+      ;;
+    global)
+      script_file="$SCRIPTS_DIR/ThemeChanger.sh"
       ;;
     *)
       printf '{"error": "Unknown terminal: %s"}\n' "$term"
@@ -866,6 +890,15 @@ apply_terminal_theme() {
     witty)
       script_file="$SCRIPTS_DIR/Witty_themes.sh"
       ;;
+    zsh)
+      script_file="$SCRIPTS_DIR/ZshChangeTheme.sh"
+      ;;
+    rofi)
+      script_file="$SCRIPTS_DIR/RofiThemeSelector.sh"
+      ;;
+    global)
+      script_file="$SCRIPTS_DIR/ThemeChanger.sh"
+      ;;
     *)
       printf '{"applied": false, "error": "Unknown terminal: %s"}\n' "$term"
       return 1
@@ -876,6 +909,9 @@ apply_terminal_theme() {
     bash "$script_file" --set "$theme_name" >/dev/null 2>&1
     local ret=$?
     if [[ $ret -eq 0 ]]; then
+      if [[ "$term" == "zsh" && "$theme_name" == "Random" ]]; then
+        theme_name=$(bash "$script_file" --current 2>/dev/null || echo "$theme_name")
+      fi
       printf '{"applied": true, "terminal": "%s", "theme": "%s"}\n' "$term" "$theme_name"
     else
       printf '{"applied": false, "error": "Failed to apply %s theme"}\n' "$term"

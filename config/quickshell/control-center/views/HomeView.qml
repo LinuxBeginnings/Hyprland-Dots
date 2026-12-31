@@ -448,141 +448,59 @@ Item {
 
         // Section Title: Screen Lock & Appearance
         Text {
-            text: "Wallpaper & Screen Theming"
+            text: "Themes & Wallpaper"
             font.family: theme ? theme.fontFamily : "sans-serif"
             font.pixelSize: 13
             font.bold: true
             color: theme ? theme.text : "#ffffff"
         }
 
-        // One Card Managing All Three Features: SDDM, Hyprlock, Wlogout
+        // Card 7: Themes & Wallpaper
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 72
+            implicitHeight: 78
             radius: 8
-            color: theme ? theme.surface : "#1c1c20"
+            color: c7Mouse.containsMouse ? (theme ? theme.hover : "#26262e") : (theme ? theme.surface : "#1c1c20")
             border.width: 1
             border.color: theme ? theme.border : "#303036"
 
-            RowLayout {
+            ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                anchors.topMargin: 10
-                anchors.bottomMargin: 10
-                spacing: 14
+                anchors.margins: 10
+                spacing: 3
 
                 Text {
-                    text: "󰸉"
-                    font.family: theme ? theme.iconFont : "sans-serif"
-                    font.pixelSize: 26
+                    text: "󰏘 Themes & Wallpaper"
+                    font.family: theme ? theme.fontFamily : "sans-serif"
+                    font.pixelSize: 12
+                    font.bold: true
                     color: theme ? theme.accent : "#cba6f7"
                 }
-
-                ColumnLayout {
+                Text {
                     Layout.fillWidth: true
-                    spacing: 2
-                    Text {
-                        text: "Screen Theming & Appearance"
-                        font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 13
-                        font.bold: true
-                        color: theme ? theme.text : "#ffffff"
-                    }
-                    Text {
-                        text: "Configure login wallpaper, lock screen background, and power menu style."
-                        font.family: theme ? theme.fontFamily : "sans-serif"
-                        font.pixelSize: 10
-                        color: theme ? theme.muted : "#888888"
-                    }
+                    text: "Global Wallust theme, Rofi, Kitty, Ghostty, Witty, Oh-My-Zsh, SDDM, Hyprlock, and Wlogout themes."
+                    font.family: theme ? theme.fontFamily : "sans-serif"
+                    font.pixelSize: 10
+                    color: theme ? theme.muted : "#999999"
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
                 }
-
-                // Action 1: SDDM Wallpaper
-                Rectangle {
-                    implicitWidth: sddmText.implicitWidth + 20
-                    implicitHeight: 32
-                    radius: 6
-                    color: sddmMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
-                    border.width: 1
-                    border.color: theme ? theme.accent : "#cba6f7"
-
-                    Text {
-                        id: sddmText
-                        anchors.centerIn: parent
-                        text: "󰍂 SDDM Wallpaper"
-                        font.pixelSize: 11
-                        font.bold: true
-                        color: theme ? theme.accent : "#cba6f7"
-                    }
-
-                    MouseArea {
-                        id: sddmMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (backend) backend.launchSddmWallpaper();
-                        }
-                    }
+                Item { Layout.fillHeight: true }
+                Text {
+                    text: "Open Themes & Wallpaper →"
+                    font.pixelSize: 10
+                    font.bold: true
+                    color: theme ? theme.info : "#89b4fa"
                 }
+            }
 
-                // Action 2: Hyprlock Screen
-                Rectangle {
-                    implicitWidth: lockText.implicitWidth + 20
-                    implicitHeight: 32
-                    radius: 6
-                    color: lockMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
-                    border.width: 1
-                    border.color: theme ? theme.accent : "#cba6f7"
-
-                    Text {
-                        id: lockText
-                        anchors.centerIn: parent
-                        text: "󰌾 Hyprlock Screen"
-                        font.pixelSize: 11
-                        font.bold: true
-                        color: theme ? theme.accent : "#cba6f7"
-                    }
-
-                    MouseArea {
-                        id: lockMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (backend) backend.launchHyprlockWallpaper();
-                        }
-                    }
-                }
-
-                // Action 3: Wlogout Theme
-                Rectangle {
-                    implicitWidth: wlogoutText.implicitWidth + 20
-                    implicitHeight: 32
-                    radius: 6
-                    color: wlogoutMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
-                    border.width: 1
-                    border.color: theme ? theme.accent : "#cba6f7"
-
-                    Text {
-                        id: wlogoutText
-                        anchors.centerIn: parent
-                        text: "󰐥 Wlogout Theme"
-                        font.pixelSize: 11
-                        font.bold: true
-                        color: theme ? theme.accent : "#cba6f7"
-                    }
-
-                    MouseArea {
-                        id: wlogoutMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (backend) backend.launchWlogoutTheme();
-                        }
-                    }
-                }
+            MouseArea {
+                id: c7Mouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: homeView.switchTab("themes")
             }
         }
     }

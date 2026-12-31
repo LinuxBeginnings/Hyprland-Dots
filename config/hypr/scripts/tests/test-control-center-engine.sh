@@ -58,6 +58,12 @@ EOS
 chmod +x "$WAYBAR_STUB"
 : >"$WAYBAR_LOG"
 
+cat >"$WORK/bin/notify-send" <<'EOS'
+#!/usr/bin/env bash
+exit 0
+EOS
+chmod +x "$WORK/bin/notify-send"
+
 seed_test_env() {
   rm -rf "$INST"
   mkdir -p "$UC" "$SYS" "$HYPR/waybar/configs" "$STATE/hypr"
@@ -798,9 +804,9 @@ run_engine set-toggle update_news >/dev/null
 toggles_back=$(run_engine get-toggles)
 assert_contains "$toggles_back" '"update_news_enabled": false' "update banner was not restored" && pass_msg
 
-it "get-toggles reports kitty, ghostty and witty theme states"
+it "get-toggles reports kitty, ghostty, witty, zsh, rofi and global theme states"
 seed_test_env
-mkdir -p "$UC/kitty-themes"
+mkdir -p "$UC/kitty-themes" "$HYPR/rofi" "$STATE/hypr"
 cat >"$UC/kitty.conf" <<'EOF'
 include ~/.config/hypr/UserConfigs/kitty-themes/01-Wallust.conf
 EOF
@@ -810,10 +816,55 @@ EOF
 cat >"$UC/witty.conf" <<'EOF'
 theme = "Dracula"
 EOF
-toggles_terms=$(run_engine get-toggles)
+cat >"$INST/.zshrc" <<'EOF'
+ZSH_THEME="agnoster"
+EOF
+cat >"$HYPR/rofi/config.rasi" <<'EOF'
+@theme "~/.config/hypr/rofi/themes/KooL_style-4.rasi"
+EOF
+printf 'Catppuccin-Mocha\n' >"$STATE/hypr/global_theme"
+toggles_terms=$(ZDOTDIR="$INST" XDG_CACHE_HOME="$WORK/cache" run_engine get-toggles)
 assert_contains "$toggles_terms" '"kitty_theme": "Set by wallpaper"' "kitty theme not reported"
 assert_contains "$toggles_terms" '"ghostty_theme": "Catppuccin Mocha"' "ghostty theme not reported"
-assert_contains "$toggles_terms" '"witty_theme": "Dracula"' "witty theme not reported" && pass_msg
+assert_contains "$toggles_terms" '"witty_theme": "Dracula"' "witty theme not reported"
+assert_contains "$toggles_terms" '"zsh_theme": "agnoster"' "zsh theme not reported"
+assert_contains "$toggles_terms" '"rofi_theme": "KooL_style-4"' "rofi theme not reported"
+assert_contains "$toggles_terms" '"global_theme": "Catppuccin-Mocha"' "global theme not reported" && pass_msg
+
+it "list-terminal-themes and apply-terminal-theme support rofi themes"
+seed_test_env
+mkdir -p "$HYPR/rofi/themes"
+for t in KooL_style-1 KooL_style-4; do
+  touch "$HYPR/rofi/themes/$t.rasi"
+done
+cat >"$HYPR/rofi/config.rasi" <<'EOF'
+@theme "~/.config/hypr/rofi/themes/KooL_style-1.rasi"
+EOF
+rofi_list=$(HOME="$INST" run_engine list-terminal-themes rofi)
+assert_contains "$rofi_list" '"terminal": "rofi"' "rofi terminal name missing"
+assert_contains "$rofi_list" '"current": "KooL_style-1"' "rofi current theme missing"
+assert_contains "$rofi_list" '"KooL_style-4"' "KooL_style-4 missing from rofi themes"
+rofi_apply=$(HOME="$INST" run_engine apply-terminal-theme rofi KooL_style-4)
+assert_contains "$rofi_apply" '"applied": true' "apply-terminal-theme rofi failed"
+assert_contains "$HYPR/rofi/config.rasi" 'KooL_style-4.rasi' "rofi theme not written to config.rasi" && pass_msg
+
+it "list-terminal-themes and apply-terminal-theme support global wallust themes"
+seed_test_env
+mkdir -p "$WORK/cache" "$STATE/hypr"
+printf 'Catppuccin-Mocha\nGruvbox-Dark\n' >"$WORK/cache/wallust_theme_list.txt"
+printf 'Gruvbox-Dark\n' >"$STATE/hypr/global_theme"
+global_list=$(XDG_CACHE_HOME="$WORK/cache" HOME="$INST" run_engine list-terminal-themes global)
+assert_contains "$global_list" '"terminal": "global"' "global terminal name missing"
+assert_contains "$global_list" '"current": "Gruvbox-Dark"' "global current theme missing"
+assert_contains "$global_list" '"Theme set by wallpaper"' "Theme set by wallpaper missing from global themes"
+assert_contains "$global_list" '"Catppuccin-Mocha"' "Catppuccin-Mocha missing from global themes"
+global_reset=$(XDG_CACHE_HOME="$WORK/cache" HOME="$INST" run_engine apply-terminal-theme global "Theme set by wallpaper")
+assert_contains "$global_reset" '"applied": true' "apply-terminal-theme global reset failed"
+if [[ -f "$STATE/hypr/global_theme" ]]; then
+  fail "global_theme state file should be removed when reset to wallpaper"
+else
+  pass_msg
+fi
 
 it "list-terminal-themes reports available themes and current selection"
 seed_test_env
@@ -843,6 +894,25 @@ assert_contains "$UC/kitty.conf" 'kitty-themes/Dracula.conf' "theme not written 
 toggles_after=$(run_engine get-toggles)
 assert_contains "$toggles_after" '"kitty_theme": "Dracula"' "get-toggles did not reflect applied theme" && pass_msg
 
+it "list-terminal-themes and apply-terminal-theme support zsh themes"
+seed_test_env
+mkdir -p "$INST/.oh-my-zsh/themes"
+for t in agnoster robbyrussell xiong-chiamiov-plus; do
+  printf '# %s\n' "$t" >"$INST/.oh-my-zsh/themes/$t.zsh-theme"
+done
+cat >"$INST/.zshrc" <<EOF
+export ZSH="$INST/.oh-my-zsh"
+ZSH_THEME="robbyrussell"
+EOF
+zsh_list=$(ZSH="" ZSH_CUSTOM="" ZDOTDIR="$INST" HOME="$INST" run_engine list-terminal-themes zsh)
+assert_contains "$zsh_list" '"terminal": "zsh"' "zsh terminal name missing"
+assert_contains "$zsh_list" '"current": "robbyrussell"' "zsh current theme missing"
+assert_contains "$zsh_list" '"Random"' "Random missing from zsh themes"
+assert_contains "$zsh_list" '"xiong-chiamiov-plus"' "xiong-chiamiov-plus missing from zsh themes"
+zsh_apply=$(ZSH="" ZSH_CUSTOM="" ZDOTDIR="$INST" HOME="$INST" run_engine apply-terminal-theme zsh xiong-chiamiov-plus)
+assert_contains "$zsh_apply" '"applied": true' "apply-terminal-theme zsh failed"
+assert_contains "$INST/.zshrc" 'ZSH_THEME="xiong-chiamiov-plus"' "ZSH_THEME not updated in .zshrc" && pass_msg
+
 # --- 13. Control Center Wiring -------------------------------------------------
 # The QML switchboard and this engine are two files that have to agree, and
 # neither breaks loudly when they drift: a card whose setToggle() name has no
@@ -851,17 +921,18 @@ assert_contains "$toggles_after" '"kitty_theme": "Dracula"' "get-toggles did not
 # purpose, so it resolves in a checkout and in an installed copy.
 CONTROL_CENTER="$(cd -- "$HERE/../../../quickshell/control-center" 2>/dev/null && pwd || true)"
 TOGGLES_QML="$CONTROL_CENTER/views/TogglesView.qml"
+THEMES_QML="$CONTROL_CENTER/views/ThemesView.qml"
 
-if [ -n "$CONTROL_CENTER" ] && [ -f "$TOGGLES_QML" ]; then
+if [ -n "$CONTROL_CENTER" ] && [ -f "$TOGGLES_QML" ] && [ -f "$THEMES_QML" ]; then
   it "every toggle the Control Center offers is handled by set-toggle"
   unhandled=""
   while IFS= read -r name; do
     [ -n "$name" ] || continue
     grep -qE "^[[:space:]]*${name}\)" "$ENGINE" || unhandled="$unhandled $name"
-  done < <(grep -oE 'backend\.setToggle\("[a-z_]+"\)' "$TOGGLES_QML" \
+  done < <(grep -hoE 'backend\.setToggle\("[a-z_]+"\)' "$TOGGLES_QML" "$THEMES_QML" \
              | sed -E 's/.*\("([a-z_]+)"\)/\1/' | sort -u)
   if [ -n "$unhandled" ]; then
-    fail "TogglesView.qml calls set-toggle for names the engine ignores:$unhandled"
+    fail "Control Center calls set-toggle for names the engine ignores:$unhandled"
   else
     pass_msg
   fi
@@ -872,9 +943,9 @@ if [ -n "$CONTROL_CENTER" ] && [ -f "$TOGGLES_QML" ]; then
   while IFS= read -r key; do
     [ -n "$key" ] || continue
     [[ $toggles_live == *"\"$key\":"* ]] || unreported="$unreported $key"
-  done < <(grep -oE 'backend\.toggles\.[a-z_]+' "$TOGGLES_QML" | sed 's/.*\.//' | sort -u)
+  done < <(grep -hoE 'backend\.toggles\.[a-z_]+' "$TOGGLES_QML" "$THEMES_QML" | sed 's/.*\.//' | sort -u)
   if [ -n "$unreported" ]; then
-    fail "TogglesView.qml reads keys get-toggles never reports:$unreported"
+    fail "Control Center reads keys get-toggles never reports:$unreported"
   else
     pass_msg
   fi

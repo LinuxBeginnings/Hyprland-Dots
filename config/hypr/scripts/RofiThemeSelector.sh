@@ -8,10 +8,14 @@
 # Rofi Themes - Script to preview and apply themes by live-reloading the config.
 
 # --- Configuration ---
-ROFI_THEMES_DIR_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/themes"
+HYPR_DIR="${KOOLDOTS_HYPR_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr}"
+if [ ! -d "$HYPR_DIR/rofi" ] && [ -d "${BASH_SOURCE[0]%/*}/../rofi" ]; then
+  HYPR_DIR="$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)"
+fi
+ROFI_THEMES_DIR_CONFIG="$HYPR_DIR/rofi/themes"
 ROFI_THEMES_DIR_LOCAL="$HOME/.local/share/rofi/themes"
-ROFI_CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/config.rasi"
-ROFI_THEME_FOR_THIS_SCRIPT="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/config-rofi-theme.rasi" # A separate rofi theme for the picker itself
+ROFI_CONFIG_FILE="$HYPR_DIR/rofi/config.rasi"
+ROFI_THEME_FOR_THIS_SCRIPT="$HYPR_DIR/rofi/config-rofi-theme.rasi" # A separate rofi theme for the picker itself
 IDIR="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/images"                                     # For notifications
 # Same indicator the other selection menus use. Never part of a theme name.
 MARKER="👉"
@@ -26,6 +30,10 @@ notify_user() {
 # Function to apply the selected rofi theme to the main config file
 apply_rofi_theme_to_config() {
   local theme_name_to_apply="$1"
+  theme_name_to_apply="${theme_name_to_apply#"$MARKER "}"
+  if [[ "$theme_name_to_apply" != *.rasi ]]; then
+    theme_name_to_apply="${theme_name_to_apply}.rasi"
+  fi
 
   # Find the full path of the theme file
   local theme_path
@@ -71,6 +79,42 @@ apply_rofi_theme_to_config() {
 
 # --- Main Script Execution ---
 
+if [[ "${1:-}" == "--current" ]]; then
+  current_active_theme_path=""
+  if [ -f "$ROFI_CONFIG_FILE" ]; then
+    current_active_theme_path=$(sed -n 's/^[[:space:]]*@theme[[:space:]]*"\([^"]*\)".*/\1/p' "$ROFI_CONFIG_FILE" | tail -n 1)
+  fi
+  if [ -n "$current_active_theme_path" ]; then
+    basename "$current_active_theme_path" .rasi
+  else
+    printf 'Default\n'
+  fi
+  exit 0
+fi
+
+if [[ "${1:-}" == "--list" ]]; then
+  mapfile -t available_theme_names < <((
+    find "$ROFI_THEMES_DIR_CONFIG" -maxdepth 1 -name "*.rasi" -type f -printf "%f\n" 2>/dev/null
+    find "$ROFI_THEMES_DIR_LOCAL" -maxdepth 1 -name "*.rasi" -type f -printf "%f\n" 2>/dev/null
+  ) | sort -V -u)
+  for name in "${available_theme_names[@]}"; do
+    [ -n "$name" ] && basename "$name" .rasi
+  done
+  exit 0
+fi
+
+if [[ "${1:-}" == "--set" && -n "${2:-}" ]]; then
+  if [ ! -f "$ROFI_CONFIG_FILE" ]; then
+    notify_user "$IDIR/error.png" "E-R-R-O-R" "Rofi config file not found: $ROFI_CONFIG_FILE"
+    exit 1
+  fi
+  if apply_rofi_theme_to_config "$2"; then
+    notify_user "$IDIR/ja.png" "Rofi Theme Applied" "$(basename "$2" .rasi)"
+    exit 0
+  fi
+  exit 1
+fi
+
 # Check for required directories and files
 if [ ! -d "$ROFI_THEMES_DIR_CONFIG" ] && [ ! -d "$ROFI_THEMES_DIR_LOCAL" ]; then
   notify_user "$IDIR/error.png" "E-R-R-O-R" "No Rofi themes directory found."
@@ -98,7 +142,7 @@ fi
 
 # Find the currently active theme to set as the initial selection
 current_selection_index=0
-current_active_theme_path=$(grep -oP '^\s*@theme\s*"\K[^"]+' "$ROFI_CONFIG_FILE" | tail -n 1)
+current_active_theme_path=$(sed -n 's/^[[:space:]]*@theme[[:space:]]*"\([^"]*\)".*/\1/p' "$ROFI_CONFIG_FILE" | tail -n 1)
 if [ -n "$current_active_theme_path" ]; then
   current_active_theme_name=$(basename "$current_active_theme_path")
   for i in "${!available_theme_names[@]}"; do

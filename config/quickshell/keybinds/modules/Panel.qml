@@ -1,5 +1,5 @@
-// The keybind panel: a centred frame over a dimmed backdrop, with a search box,
-// a header per category and the chord list.
+// The keybind panel: a centred frame with a search box, a header per category
+// and the chord list.
 //
 // The list is one scrollable page of paired rows - a category header, then that
 // category's binds two to a row. One page rather than two scroll areas, so both
@@ -7,11 +7,11 @@
 //
 // The surface fills the monitor while it is open and collapses to a single pixel
 // while it is closed. Filling the monitor is what makes "click outside to
-// dismiss" work without a second surface: the backdrop is part of this window.
-// Collapsing matters twice over - quickshell exits once no window is left, so a
-// mapped surface is what keeps the shell alive between toggles, and a
-// full-screen surface that stayed mapped would swallow every click on the
-// desktop, not just the ones aimed at the panel.
+// dismiss" work without a second surface. Collapsing matters twice over -
+// quickshell exits once no window is left, so a mapped surface is what keeps
+// the shell alive between toggles, and a full-screen surface that stayed mapped
+// would swallow every click on the desktop, not just the ones aimed at the
+// panel.
 
 import QtQuick
 import QtQuick.Layouts
@@ -216,17 +216,11 @@ PanelWindow {
         search.forceActiveFocus();
     }
 
-    // Dimmed backdrop, and the click target for "click outside to dismiss".
-    Rectangle {
+    // Click outside the card closes the panel.
+    MouseArea {
         anchors.fill: parent
         visible: panel.shown
-        color: "#000000"
-        opacity: 0.35
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: panel.shown = false
-        }
+        onClicked: panel.shown = false
     }
 
     Rectangle {

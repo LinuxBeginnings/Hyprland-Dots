@@ -1572,6 +1572,72 @@ def _witty_theme():
     return "Default - no color"
 
 
+def _zsh_theme():
+    zdotdir = os.environ.get("ZDOTDIR") or os.path.expanduser("~")
+    zsh_path = os.path.join(zdotdir, ".zshrc")
+    if not os.path.isfile(zsh_path):
+        fallback = os.path.join(os.path.expanduser("~"), ".zshrc")
+        if os.path.isfile(fallback):
+            zsh_path = fallback
+        else:
+            return "Default"
+    try:
+        with open(zsh_path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                m = re.match(r"^\s*(?:export\s+)?ZSH_THEME=(.*)$", line)
+                if m:
+                    val = m.group(1).split("#", 1)[0].strip()
+                    val = re.sub(r"\s+", "", val).strip('"').strip("'")
+                    if val == "random":
+                        return "Random"
+                    if val:
+                        return val
+                    break
+    except Exception:
+        pass
+    return "Default"
+
+
+def _rofi_theme():
+    cfg = os.path.join(hypr_dir(), "rofi", "config.rasi")
+    if not os.path.isfile(cfg):
+        return "Default"
+    try:
+        active = ""
+        with open(cfg, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                m = re.match(r'^\s*@theme\s+"([^"]+)"', line)
+                if m:
+                    active = m.group(1).strip()
+        if active:
+            name = os.path.basename(active)
+            if name.endswith(".rasi"):
+                name = name[:-5]
+            if name:
+                return name
+    except Exception:
+        pass
+    return "Default"
+
+
+def _global_theme():
+    state = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
+    cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
+    for path in (
+        os.path.join(state, "hypr", "global_theme"),
+        os.path.join(cache, ".global_theme"),
+    ):
+        if os.path.isfile(path):
+            try:
+                with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                    val = " ".join(f.read().split())
+                    if val:
+                        return val
+            except Exception:
+                pass
+    return "Theme set by wallpaper"
+
+
 def cmd_toggles():
     weather = "metric"
     env = target_path("user_env.lua")
@@ -1607,6 +1673,9 @@ def cmd_toggles():
         "kitty_theme": _kitty_theme(),
         "ghostty_theme": _ghostty_theme(),
         "witty_theme": _witty_theme(),
+        "zsh_theme": _zsh_theme(),
+        "rofi_theme": _rofi_theme(),
+        "global_theme": _global_theme(),
     }
 
 

@@ -4,13 +4,19 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## v3.0.0-3
 
+## Fixed:
+
+- Keybinds panel no longer draws a semi-transparent backdrop box — `keybinds/modules/Panel.qml`
+
 ## Added:
 
-- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
-- Kitty, Ghostty and Witty theme selection in Control Center — `TogglesView.qml`, `ThemeSelectionModal.qml`
+- Dedicated Themes page with Global and Rofi theme selectors — `ThemesView.qml`, `ThemeChanger.sh`
+- Oh-My-Zsh theme selection in Control Center — `ThemesView.qml`, `ZshChangeTheme.sh`
+- Kitty, Ghostty and Witty theme selection in Control Center — `ThemesView.qml`, `ThemeSelectionModal.qml`
 - Witty Terminal Wallust integration and theme menu — `colors-witty.conf`, `Witty_themes.sh`
   - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
   - Thanks [@ulises-jeremias](https://github.com/ulises-jeremias)
+- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
 
 ## v3.0.0-2
 

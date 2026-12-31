@@ -4,13 +4,27 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## v3.0.0-3
 
+## Fixed:
+
+- Keybinds panel no longer draws a semi-transparent backdrop box — `keybinds/modules/Panel.qml`
+  - `Panel.qml` drew a `0.35`-opacity `#000000` `Rectangle` filling `PanelWindow` around the centered card
+  - Replaced the dimmed `Rectangle` with a transparent `MouseArea` so clicking outside still closes the panel without drawing a semi-clear box around its borders
+
 ## Added:
 
-- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
-  - The examples in `user_keybinds.lua` and `user_window_rules.lua` are disabled by default
-  - The launcher finds shared ISAI installations on `PATH` and follows the current user’s Wallust palette
-  - `HOWTO-Use-Lyrics.md` covers shared installation with ISAI v0.27.1, a silent demo, Wallust, the optional Waybar button and removal
-- Kitty, Ghostty and Witty theme selection in Control Center — `TogglesView.qml`, `ThemeSelectionModal.qml`
+- Dedicated Themes page with Global and Rofi theme selectors — `ThemesView.qml`, `ThemeChanger.sh`
+  - Replaced the bottom appearance strip in `HomeView.qml` with a shortcut card opening `ThemesView.qml`
+  - Moved Kitty, Ghostty, Witty, Oh-My-Zsh, Desktop Wallpaper, SDDM, Hyprlock, and Wlogout cards from `TogglesView.qml` to `ThemesView.qml`
+  - Added Global Theme (`ThemeChanger.sh`) and Rofi Theme (`RofiThemeSelector.sh`) cards with `--list`, `--current`, and `--set` CLI flags
+  - `KoolSettingsEngine.sh` and `KoolSettingsEngine.py` report and apply `global_theme` and `rofi_theme`
+  - `tests/test-control-center-engine.sh` pins the new theme targets and `ThemesView.qml` wiring
+- Oh-My-Zsh theme selection in Control Center — `ThemesView.qml`, `ZshChangeTheme.sh`
+  - Themes switchboard card displays the active Oh-My-Zsh theme from `.zshrc`
+  - Change button opens `ThemeSelectionModal.qml` with search filtering and Apply/Cancel actions
+  - `ZshChangeTheme.sh` adds `--list`, `--current`, and `--set` CLI flags
+  - `KoolSettingsEngine.sh` and `KoolSettingsEngine.py` support `zsh` in `get-toggles`, `list-terminal-themes`, and `apply-terminal-theme`
+  - `tests/test-control-center-engine.sh` and `tests/test-zsh-theme-menu.sh` pin it
+- Kitty, Ghostty and Witty theme selection in Control Center — `ThemesView.qml`, `ThemeSelectionModal.qml`
   - Quick Toggles switchboard cards display the active theme for Kitty, Ghostty, and Witty
   - Change Theme button opens an interactive selection dialog with real-time theme filtering
   - Dialog provides Apply and Cancel buttons to persist selection or discard changes
@@ -24,6 +38,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - `LaunchTerminal.sh` passes `--config-file` to Witty pointing to `UserConfigs/witty.conf`
   - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
   - Thanks [@ulises-jeremias](https://github.com/ulises-jeremias)
+- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
+  - The examples in `user_keybinds.lua` and `user_window_rules.lua` are disabled by default
+  - The launcher finds shared ISAI installations on `PATH` and follows the current user’s Wallust palette
+  - `HOWTO-Use-Lyrics.md` covers shared installation with ISAI v0.27.1, a silent demo, Wallust, the optional Waybar button and removal
 
 ## v3.0.0-2
 
