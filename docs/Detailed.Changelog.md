@@ -28,8 +28,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
-- Superfile Wallust theme template and TUI launcher support — `colors-superfile.toml`, `LaunchFileManager.sh`
-  - Added `config/hypr/wallust/templates/colors-superfile.toml` rendering to `~/.config/superfile/theme/wallust.toml`
+- `superfile` Wallust theme (`spf` restart required after wallpaper change) — `colors-superfile.toml`, `copy.sh`
+  - Added `config/hypr/wallust/templates/colors-superfile.toml` rendering to `~/.config/superfile/theme/wallust.toml` and default fallback `config/superfile/theme/wallust.toml`
+  - Added `config/superfile/config.toml` defaulting to `theme = "wallust"`; `copy.sh` updates `theme = "wallust"` if `~/.config/superfile/config.toml` exists or copies the default config if missing
+  - Caveat: `superfile` loads its theme only at startup and has no runtime reload signal or file watcher, so running `superfile` (`spf`) instances require a restart after a wallpaper or theme change
   - Registered `superfile` in both `wallust.toml` and `wallust-v4.toml` and ensured `~/.config/superfile/theme` exists in `WallustSwww.sh`
   - Mapped backgrounds, foregrounds, borders, and selected items to `{{background}}`, `{{foreground}}`, `{{cursor}}`, and `{{color12}}` so both Wallust and Butterpal palettes stay readable
   - `LaunchFileManager.sh` launches TUI file managers (`spf`, `superfile`, `yazi`, `ranger`, `lf`, `nnn`, `mc`, `vifm`, `broot`) inside the configured terminal and includes `spf` in `RofiUserDefaults.sh`

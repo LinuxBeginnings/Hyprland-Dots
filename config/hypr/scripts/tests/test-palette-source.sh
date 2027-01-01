@@ -99,6 +99,14 @@ for key, entry in v3_tpl.items():
         with open(tpl_file, "r", encoding="utf-8") as f:
             rendered = re.sub(r"\{\{[^}]+\}\}", "#112233", f.read())
         tomllib.loads(rendered)
+
+superfile_cfg = os.path.join(wallust_dir, "..", "..", "superfile", "config.toml")
+if os.path.isfile(superfile_cfg):
+    with open(superfile_cfg, "rb") as f:
+        sf = tomllib.load(f)
+    if sf.get("theme") != "wallust":
+        print(f"Expected superfile config.toml theme='wallust', got {sf.get('theme')!r}", file=sys.stderr)
+        sys.exit(1)
 PY
     pass_msg
   else

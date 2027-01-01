@@ -13,7 +13,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
-- Superfile Wallust theme template and TUI launcher support — `colors-superfile.toml`, `LaunchFileManager.sh`
+- `superfile` Wallust theme (`spf` restart required after wallpaper change) — `colors-superfile.toml`, `copy.sh`
   - PR: [#185](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/185)
   - Thanks [@Treinator](https://github.com/Treinator)
 - Animation preset selector grid in Control Center — `AnimationsEditor.qml`, `KoolSettingsEngine.py`

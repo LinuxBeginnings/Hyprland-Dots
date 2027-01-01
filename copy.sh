@@ -1234,6 +1234,26 @@ if [ -f "$LUCIOLE_COLORS_HOST" ]; then
   fi
 fi
 
+# Superfile: if ~/.config/superfile/config.toml exists, set theme = "wallust";
+# otherwise create ~/.config/superfile and copy config/superfile/config.toml.
+SUPERFILE_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/superfile"
+SUPERFILE_SRC_DIR="$DOTFILES_DIR/config/superfile"
+mkdir -p "$SUPERFILE_CFG_DIR/theme"
+if [ -f "$SUPERFILE_CFG_DIR/config.toml" ]; then
+  if grep -qE '^[[:space:]]*theme[[:space:]]*=' "$SUPERFILE_CFG_DIR/config.toml"; then
+    sed -i -E 's/^[[:space:]]*theme[[:space:]]*=.*/theme = "wallust"/' "$SUPERFILE_CFG_DIR/config.toml"
+  else
+    sed -i '1i theme = "wallust"' "$SUPERFILE_CFG_DIR/config.toml"
+  fi
+  echo "${OK} Set ${YELLOW}theme = \"wallust\"${RESET} in $SUPERFILE_CFG_DIR/config.toml." | tee -a "$LOG"
+elif [ -f "$SUPERFILE_SRC_DIR/config.toml" ]; then
+  cp -f "$SUPERFILE_SRC_DIR/config.toml" "$SUPERFILE_CFG_DIR/config.toml"
+  echo "${OK} Copied default ${YELLOW}$SUPERFILE_CFG_DIR/config.toml${RESET} with wallust theme." | tee -a "$LOG"
+fi
+if [ ! -e "$SUPERFILE_CFG_DIR/theme/wallust.toml" ] && [ -f "$SUPERFILE_SRC_DIR/theme/wallust.toml" ]; then
+  cp -f "$SUPERFILE_SRC_DIR/theme/wallust.toml" "$SUPERFILE_CFG_DIR/theme/wallust.toml"
+fi
+
 # wallpaper stuff
 PICTURES_DIR="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")"
 mkdir -p "$PICTURES_DIR/wallpapers"

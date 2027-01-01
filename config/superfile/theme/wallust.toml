@@ -1,0 +1,77 @@
+# /* ---- 💫 https://github.com/LinuxBeginnings 💫 ---- */
+# /* wallust template - colors-superfile */
+# Rendered to ~/.config/superfile/theme/wallust.toml.
+# Enable in ~/.config/superfile/config.toml with:
+#   theme = "wallust"
+
+##############################################
+#                                            #
+#               Wallust Theme                #
+#                                            #
+##############################################
+
+###############################################################################
+#                           Code Syntax Highlighting                          #
+###############################################################################
+
+# Find one you like at: https://github.com/alecthomas/chroma/blob/master/styles.
+code_syntax_highlight = "native"
+
+###############################################################################
+#                                 Base Colors                                 #
+###############################################################################
+
+#-- Full Screen
+full_screen_fg = "#FDF8FE"
+full_screen_bg = "#010102"
+
+#-- Gradient
+# Note: This currently only supports two colors.
+gradient_color = ["#7D4AB4", "#9A5BDD"]
+directory_icon_color = "#7D4AB4"
+
+#-- File Panel
+file_panel_fg = "#FDF8FE"
+file_panel_bg = "#010102"
+file_panel_border = "#AAA5AC"
+file_panel_border_active = "#7D4AB4"
+file_panel_top_directory_icon = "#2D1D5F"
+file_panel_top_path = "#F8EAFC"
+file_panel_item_selected_fg = "#7D4AB4"
+file_panel_item_selected_bg = "#313131"
+
+#-- Footer
+footer_fg = "#FDF8FE"
+footer_bg = "#010102"
+footer_border = "#AAA5AC"
+footer_border_active = "#7D4AB4"
+
+#-- Sidebar
+sidebar_fg = "#FDF8FE"
+sidebar_bg = "#010102"
+sidebar_title = "#9A5BDD"
+sidebar_border = "#010102"
+sidebar_border_active = "#7D4AB4"
+sidebar_item_selected_fg = "#7D4AB4"
+sidebar_item_selected_bg = "#313131"
+sidebar_divider = "#AAA5AC"
+
+#-- Modals
+modal_fg = "#FDF8FE"
+modal_bg = "#010102"
+modal_border_active = "#7D4AB4"
+modal_cancel_fg = "#FDF8FE"
+modal_cancel_bg = "#AAA5AC"
+modal_confirm_fg = "#010102"
+modal_confirm_bg = "#7D4AB4"
+
+#-- Help Menu
+help_menu_hotkey = "#7D4AB4"
+help_menu_title = "#9A5BDD"
+
+#-- Special
+cursor = "#9A5BDD"
+correct = "#2D1D5F"
+error = "#0B0711"
+hint = "#F8EAFC"
+cancel = "#AAA5AC"
