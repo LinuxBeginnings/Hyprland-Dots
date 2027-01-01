@@ -265,6 +265,23 @@ is_running() {
   return 1
 }
 
+# Return 0 if a running foot --server currently has any active client shell
+# child processes (open footclient windows).
+server_has_active_clients() {
+  local pid cpid comm
+  while IFS= read -r pid; do
+    [[ "$pid" =~ ^[0-9]+$ ]] || continue
+    for cpid in $(cat "/proc/$pid"/task/*/children 2>/dev/null); do
+      if [[ "$cpid" =~ ^[0-9]+$ ]] && kill -0 "$cpid" 2>/dev/null; then
+        comm="$(tr -d '[:space:]' <"/proc/$cpid/comm" 2>/dev/null || true)"
+        [[ "$comm" == "sleep" ]] && continue
+        return 0
+      fi
+    done
+  done < <(foot_server_pids || true)
+  return 1
+}
+
 first_pid() {
   foot_server_pids 2>/dev/null | head -n1 || true
 }
@@ -318,6 +335,20 @@ do_start() {
   if is_running; then
     return 0
   fi
+
+  local runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  if [[ -z "${WAYLAND_DISPLAY:-}" || ! -S "$runtime_dir/$WAYLAND_DISPLAY" ]]; then
+    local sock
+    for sock in "$runtime_dir"/wayland-[0-9]*; do
+      [[ -S "$sock" ]] || continue
+      case "$(basename "$sock")" in
+        *awww*) continue ;;
+      esac
+      export WAYLAND_DISPLAY="$(basename "$sock")"
+      break
+    done
+  fi
+  export XDG_RUNTIME_DIR="$runtime_dir"
 
   local pid_file="${KOOLDOTS_FOOT_PID_FILE:-}"
   local need_cleanup_pid=0
@@ -421,6 +452,9 @@ for arg in "$@"; do
     restart|--restart)
       action="restart"
       ;;
+    reload-if-idle|--reload-if-idle)
+      action="reload-if-idle"
+      ;;
     enable|--enable)
       action="enable"
       ;;
@@ -472,6 +506,14 @@ case "$action" in
       emit_result "restart" "0" "$last_error" "$json_mode"
       exit 1
     fi
+    ;;
+  reload-if-idle)
+    if is_running && ! server_has_active_clients; then
+      do_stop || true
+      do_start || true
+    fi
+    emit_result "reload-if-idle" "1" "" "$json_mode"
+    exit 0
     ;;
   enable)
     if do_enable_startup; then

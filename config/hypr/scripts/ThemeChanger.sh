@@ -439,6 +439,14 @@ if wallust "${wallust_args[@]}" theme -- "${choice}" >"$wallust_log" 2>&1; then
 
     # Ask ghostty to reload its config so the updated wallust.conf is applied
     signal_terminal_app ghostty SIGUSR2 >/dev/null 2>&1 || true
+
+    # Reload foot and foot --server if Foot is set to follow the wallpaper/global palette
+    if [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Foot_themes.sh" ]; then
+      foot_cur="$("${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Foot_themes.sh" --current 2>/dev/null || true)"
+      if [ "$foot_cur" = "Set by wallpaper" ]; then
+        "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Foot_themes.sh" --reload-only >/dev/null 2>&1 || true
+      fi
+    fi
   fi
 else
   have_notify && notify-send -u critical -a ThemeChanger \

@@ -20,6 +20,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - Notifies `"Foot terminal not installed"` without enabling when `foot` is missing, and `"Foot themes not installed"` when themes are missing
   - Added Foot Theme card with server status, Start/Stop/Restart, Startup toggle, and config Edit buttons for Foot, Witty, Ghostty, and Kitty (`$VISUAL` -> `$EDITOR` -> `nano`) in `ThemesView.qml`
   - `tests/test-foot-theme-menu.sh` and `tests/test-control-center-engine.sh` pin it
+- Foot server live theme reload and `footclient` theme sync — `Foot_themes.sh`, `FootServer.sh`
+  - `Foot_themes.sh` now broadcasts OSC 4/10/11/12/112 palette escape sequences to all open `foot` and `footclient` PTYs so existing windows recolor immediately on theme change
+  - `FootServer.sh` adds `reload-if-idle` to automatically restart `foot --server` when no client windows are open, and resolves `WAYLAND_DISPLAY` when started outside a terminal environment
+  - `LaunchTerminal.sh` passes `-o colors.*` and `-o cursor.*` overrides from the active Foot theme to `footclient` so new client windows always follow the selected theme even if the server was started earlier with another theme
+  - `WallustSwww.sh` and `ThemeChanger.sh` trigger `Foot_themes.sh --reload-only` when Foot is set to `Set by wallpaper`
+  - `kool-launcher` routes `foot`, `footclient`, and `foot --server` desktop entries through `LaunchTerminal.sh` and `FootServer.sh`
 - Foot and footclient workspace icon and red diamond fallback in Waybar — `ModulesWorkspaces`
   - Added `foot`, `footclient`, `foot-client`, and `org.codeberg.dnkl.foot` window rewrite rule mapping to terminal icon ` `
   - Changed `window-rewrite-default` fallback indicator from red `✘` to red diamond `◆` (` <span foreground='#ff0000'>◆</span> `)

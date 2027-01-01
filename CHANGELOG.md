@@ -11,6 +11,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 ## Added:
 
 - Foot terminal themes, server controls and config edit buttons — `Foot_themes.sh`, `FootServer.sh`, `ThemesView.qml`
+- Foot server live theme reload and `footclient` theme sync — `Foot_themes.sh`, `FootServer.sh`
 - Foot and footclient workspace icon and red diamond fallback in Waybar — `ModulesWorkspaces`
 - Quickshell app launcher with Control Center swap toggle — `kool-launcher/`, `TogglesView.qml`
 - Dedicated Themes page with Global and Rofi theme selectors — `ThemesView.qml`, `ThemeChanger.sh`

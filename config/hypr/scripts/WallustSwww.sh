@@ -485,6 +485,13 @@ fi
   if [ -s "$witty_palette" ]; then
     signal_terminal_app witty SIGUSR2 >/dev/null 2>&1 || true
   fi
+
+  if [ -s "$foot_palette" ] && [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Foot_themes.sh" ]; then
+    foot_cur="$("${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Foot_themes.sh" --current 2>/dev/null || true)"
+    if [ "$foot_cur" = "Set by wallpaper" ]; then
+      "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Foot_themes.sh" --reload-only >/dev/null 2>&1 || true
+    fi
+  fi
   # Hyprland reload/keyword updates are applied above to avoid delayed color/gap updates.
 ) >/dev/null 2>&1 &
 

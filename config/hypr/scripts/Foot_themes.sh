@@ -24,6 +24,145 @@ wallust_option_label="Set by wallpaper"
 default_option_label="Default - no color"
 MARKER="👉"
 wallust_refresh_script="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/WallustSwww.sh"
+foot_server_script="${BASH_SOURCE[0]%/*}/FootServer.sh"
+if [[ ! -f "$foot_server_script" && -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/FootServer.sh" ]]; then
+  foot_server_script="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/FootServer.sh"
+fi
+
+# Generate OSC 4 / 10 / 11 / 12 / 104 / 110 / 111 / 112 escape sequences for a
+# foot theme file and write them to all open PTYs belonging to running foot
+# and foot --server instances so existing foot and footclient windows update
+# their colors live without closing.
+build_foot_osc_sequences() {
+  local theme_file="${1:-}"
+  if [[ -z "$theme_file" || ! -f "$theme_file" ]]; then
+    # Default starlight palette (foot built-in defaults)
+    printf '\033]10;#ffffff\007\033]11;#242424\007\033]112\007'
+    printf '\033]4;0;#242424\007\033]4;1;#f62b5a\007\033]4;2;#47b413\007\033]4;3;#e3c401\007'
+    printf '\033]4;4;#24acd4\007\033]4;5;#f2affd\007\033]4;6;#13c299\007\033]4;7;#e6e6e6\007'
+    printf '\033]4;8;#616161\007\033]4;9;#ff4d51\007\033]4;10;#35d450\007\033]4;11;#e9e836\007'
+    printf '\033]4;12;#5dc5f8\007\033]4;13;#feabf2\007\033]4;14;#24dfc4\007\033]4;15;#ffffff\007'
+    return 0
+  fi
+
+  awk '
+    function trim(s) {
+      sub(/^[[:space:]]+/, "", s)
+      sub(/[[:space:]]+$/, "", s)
+      return s
+    }
+    function strip_comment(s,    idx) {
+      idx = index(s, "#")
+      if (idx > 0) s = substr(s, 1, idx - 1)
+      return trim(s)
+    }
+    function hex6(s) {
+      gsub(/^#/, "", s)
+      if (length(s) >= 6) return substr(s, 1, 6)
+      return ""
+    }
+    /^[[:space:]]*\[/ {
+      sec = $0
+      sub(/^[[:space:]]*\[/, "", sec)
+      sub(/\].*$/, "", sec)
+      sec = tolower(trim(sec))
+      next
+    }
+    /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+    index($0, "=") > 0 {
+      eq = index($0, "=")
+      key = tolower(trim(substr($0, 1, eq - 1)))
+      val = strip_comment(substr($0, eq + 1))
+      if (sec ~ /^colors/) {
+        if (key == "foreground") fg = hex6(val)
+        else if (key == "background") bg = hex6(val)
+        else if (key ~ /^regular[0-7]$/) {
+          idx = substr(key, 8) + 0
+          pal[idx] = hex6(val)
+        } else if (key ~ /^bright[0-7]$/) {
+          idx = substr(key, 7) + 8
+          pal[idx] = hex6(val)
+        } else if (key ~ /^[0-9]+$/) {
+          idx = key + 0
+          if (idx >= 0 && idx <= 255) pal[idx] = hex6(val)
+        }
+      } else if (sec == "cursor") {
+        if (key == "color") {
+          n = split(val, parts, /[[:space:]]+/)
+          if (n >= 2) cur = hex6(parts[2])
+          else if (n == 1) cur = hex6(parts[1])
+        }
+      }
+    }
+    END {
+      if (fg != "") printf "%c]10;#%s%c", 27, fg, 7
+      if (bg != "") printf "%c]11;#%s%c", 27, bg, 7
+      if (cur != "") printf "%c]12;#%s%c", 27, cur, 7
+      else printf "%c]112%c", 27, 7
+      for (i = 0; i < 256; i++) {
+        if ((i in pal) && pal[i] != "") {
+          printf "%c]4;%d;#%s%c", 27, i, pal[i], 7
+        }
+      }
+    }
+  ' "$theme_file"
+}
+
+broadcast_osc_to_foot_ptys() {
+  local theme_file="${1:-}"
+  local osc_seq
+  osc_seq="$(build_foot_osc_sequences "$theme_file" 2>/dev/null || true)"
+  [[ -n "$osc_seq" ]] || return 0
+
+  local -A target_ptys=()
+  local fpid cpid fdinfo tty_idx pty_dev
+
+  if command -v pidof >/dev/null 2>&1; then
+    for fpid in $(pidof foot 2>/dev/null); do
+      [[ "$fpid" =~ ^[0-9]+$ ]] || continue
+      for fdinfo in "/proc/$fpid"/fdinfo/*; do
+        [[ -r "$fdinfo" ]] || continue
+        tty_idx="$(awk '/^tty-index:/ {print $2; exit}' "$fdinfo" 2>/dev/null || true)"
+        if [[ "$tty_idx" =~ ^[0-9]+$ ]]; then
+          pty_dev="/dev/pts/$tty_idx"
+          if [[ -w "$pty_dev" ]]; then
+            target_ptys["$pty_dev"]=1
+          fi
+        fi
+      done
+      for cpid in $(cat "/proc/$fpid"/task/*/children 2>/dev/null); do
+        [[ "$cpid" =~ ^[0-9]+$ ]] || continue
+        pty_dev="$(readlink "/proc/$cpid/fd/0" 2>/dev/null || true)"
+        if [[ "$pty_dev" == /dev/pts/* && -w "$pty_dev" ]]; then
+          target_ptys["$pty_dev"]=1
+        fi
+      done
+    done
+  fi
+
+  local pty
+  for pty in "${!target_ptys[@]}"; do
+    printf '%s' "$osc_seq" >"$pty" 2>/dev/null || true
+  done
+}
+
+# Reload foot --server when its config changes:
+# 1. Broadcast OSC palette escape codes to any currently open foot/footclient PTYs.
+# 2. If foot --server is running with no open client windows (0 child shells),
+#    restart the server daemon so future `footclient` windows inherit the new
+#    theme from foot.ini without killing any active terminal sessions.
+reload_foot_instances() {
+  local theme_file="${1:-}"
+  broadcast_osc_to_foot_ptys "$theme_file"
+
+  if [[ -f "$foot_server_script" && -z "${KOOLDOTS_FOOT_NO_SYSTEM_THEMES:-}" ]]; then
+    KOOLDOTS_USER_CONFIGS="${KOOLDOTS_USER_CONFIGS:-$(dirname "$user_foot_config")}" \
+      "$BASH" "$foot_server_script" reload-if-idle >/dev/null 2>&1 || true
+  elif [[ -f "$foot_server_script" && -n "${KOOLDOTS_FOOT_SOCKET:-}" ]]; then
+    KOOLDOTS_USER_CONFIGS="${KOOLDOTS_USER_CONFIGS:-$(dirname "$user_foot_config")}" \
+      "$BASH" "$foot_server_script" reload-if-idle >/dev/null 2>&1 || true
+  fi
+}
 
 notify_user() {
   local icon="$1"
@@ -369,6 +508,7 @@ apply_foot_theme() {
     fi
     sync_runtime_foot_config
     refresh_wallpaper_theme
+    reload_foot_instances "$wallust_include_path"
     notify_user "$iDIR/ja.png" "Foot Theme Applied" "$wallust_option_label"
     return 0
   fi
@@ -380,6 +520,7 @@ apply_foot_theme() {
       return 1
     fi
     sync_runtime_foot_config
+    reload_foot_instances ""
     notify_user "$iDIR/ja.png" "Foot Theme Applied" "$default_option_label"
     return 0
   fi
@@ -395,9 +536,29 @@ apply_foot_theme() {
     return 1
   fi
   sync_runtime_foot_config
+  reload_foot_instances "$resolved_theme_path"
   notify_user "$iDIR/ja.png" "Foot Theme Applied" "$selected_theme"
   return 0
 }
+
+if [[ "${1:-}" == "--reload-only" ]]; then
+  if [[ "$wallust_enabled" == "1" && -f "$wallust_include_path" ]]; then
+    reload_foot_instances "$wallust_include_path"
+  elif [[ -n "$active_include" ]]; then
+    exp_inc="$active_include"
+    [[ "$exp_inc" == "~/"* ]] && exp_inc="$HOME/${exp_inc#\~/}"
+    if [[ -f "$exp_inc" ]]; then
+      reload_foot_instances "$exp_inc"
+    elif resolved_inc="$(resolve_theme_path "$(basename "$active_include")" 2>/dev/null)"; then
+      reload_foot_instances "$resolved_inc"
+    else
+      reload_foot_instances ""
+    fi
+  else
+    reload_foot_instances ""
+  fi
+  exit 0
+fi
 
 if [[ "${1:-}" == "--list" ]]; then
   if ((${#available_theme_names[@]} == 0)); then

@@ -277,4 +277,45 @@ stop_json=$(env PATH="$BIN:$PATH" XDG_CONFIG_HOME="$CFG" KOOLDOTS_USER_CONFIGS="
   bash "$SERVER_SCRIPT" stop --json)
 assert_contains "$stop_json" '"running": false' "foot server did not stop" && pass_msg
 
+it "reloads idle foot server and passes active theme overrides to footclient via LaunchTerminal.sh"
+start_json=$(env PATH="$BIN:$PATH" XDG_CONFIG_HOME="$CFG" KOOLDOTS_USER_CONFIGS="$CFG/hypr/UserConfigs" \
+  FOOT_THEMES_DIR="$NIX_STORE/share/foot/themes" KOOLDOTS_FOOT_NO_SYSTEM_THEMES=1 \
+  KOOLDOTS_FOOT_SOCKET="$FOOT_SOCK" KOOLDOTS_FOOT_PID_FILE="$FOOT_PID_FILE" \
+  bash "$SERVER_SCRIPT" start --json)
+old_pid=$(cat "$FOOT_PID_FILE" 2>/dev/null || echo "")
+
+# Applying a theme when the server is idle should restart the server (new PID)
+env PATH="$BIN:$PATH" XDG_CONFIG_HOME="$CFG" KOOLDOTS_USER_CONFIGS="$CFG/hypr/UserConfigs" \
+  FOOT_THEMES_DIR="$NIX_STORE/share/foot/themes" KOOLDOTS_FOOT_NO_SYSTEM_THEMES=1 \
+  KOOLDOTS_FOOT_SOCKET="$FOOT_SOCK" KOOLDOTS_FOOT_PID_FILE="$FOOT_PID_FILE" \
+  bash "$THEME_SCRIPT" --set dracula >/dev/null 2>&1
+new_pid=$(cat "$FOOT_PID_FILE" 2>/dev/null || echo "")
+if [[ -n "$old_pid" && -n "$new_pid" && "$old_pid" != "$new_pid" ]]; then
+  pass_msg
+else
+  fail "idle foot server was not restarted on theme change (old=$old_pid new=$new_pid)"
+fi
+
+# Verify build_foot_osc_sequences emits non-empty OSC 10/11/4 escape codes under system awk (mawk/gawk)
+osc_out=$(bash -c "source <(sed -n '36,110p' \"$THEME_SCRIPT\"); build_foot_osc_sequences \"$NIX_STORE/share/foot/themes/dracula\"" | cat -v)
+assert_contains "$osc_out" ']10;#f8f8f2' "OSC 10 foreground sequence missing"
+assert_contains "$osc_out" ']11;#282a36' "OSC 11 background sequence missing"
+
+# Verify LaunchTerminal.sh passes -o colors.* overrides to footclient
+FC_LOG="$WORK/footclient.log"
+cat >"$BIN/footclient" <<EOS
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >"$FC_LOG"
+exit 0
+EOS
+chmod +x "$BIN/footclient"
+env PATH="$BIN:$PATH" XDG_CONFIG_HOME="$CFG" \
+  bash "$HERE/../LaunchTerminal.sh" "footclient" >/dev/null 2>&1
+assert_contains "$FC_LOG" 'colors.background=282a36' "footclient did not receive theme background override"
+assert_contains "$FC_LOG" 'colors.foreground=f8f8f2' "footclient did not receive theme foreground override"
+
+env PATH="$BIN:$PATH" XDG_CONFIG_HOME="$CFG" KOOLDOTS_USER_CONFIGS="$CFG/hypr/UserConfigs" \
+  KOOLDOTS_FOOT_SOCKET="$FOOT_SOCK" KOOLDOTS_FOOT_PID_FILE="$FOOT_PID_FILE" \
+  bash "$SERVER_SCRIPT" stop --json >/dev/null 2>&1 && pass_msg
+
 summary "test-foot-theme-menu"

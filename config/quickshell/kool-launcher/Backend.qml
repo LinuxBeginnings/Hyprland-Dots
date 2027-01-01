@@ -706,11 +706,38 @@ Item {
 
         if (entry.kind === "app") {
             recordAppUse(entry.id || entry.name);
+            var execCmd = (entry.execString || "").replace(/%[fFuUdDnNickvm]/g, "").trim();
+            if (execCmd === "foot" || execCmd === "footclient") {
+                actionProcess.command = [
+                    "bash", "-c",
+                    "term_script=\"$1/LaunchTerminal.sh\"; "
+                    + "if [ -x \"$term_script\" ]; then "
+                    + "  setsid -f \"$term_script\" \"$2\" >/dev/null 2>&1 & "
+                    + "else "
+                    + "  setsid -f bash -lc \"$2\" >/dev/null 2>&1 & "
+                    + "fi",
+                    "_", backend.scriptsDir, execCmd
+                ];
+                actionProcess.running = true;
+                return true;
+            }
+            if (execCmd === "foot --server") {
+                actionProcess.command = [
+                    "bash", "-c",
+                    "if [ -x \"$1/FootServer.sh\" ]; then "
+                    + "  setsid -f \"$1/FootServer.sh\" start >/dev/null 2>&1 & "
+                    + "else "
+                    + "  setsid -f foot --server >/dev/null 2>&1 & "
+                    + "fi",
+                    "_", backend.scriptsDir
+                ];
+                actionProcess.running = true;
+                return true;
+            }
             if (entry.desktopEntry && typeof entry.desktopEntry.execute === "function" && !forceTerminal) {
                 entry.desktopEntry.execute();
                 return true;
             }
-            var execCmd = (entry.execString || "").replace(/%[fFuUdDnNickvm]/g, "").trim();
             if (execCmd !== "") {
                 executeCommandString(execCmd, Boolean(entry.runInTerminal || forceTerminal));
             }
