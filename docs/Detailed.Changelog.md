@@ -28,6 +28,14 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Superfile Wallust theme template and TUI launcher support — `colors-superfile.toml`, `LaunchFileManager.sh`
+  - Added `config/hypr/wallust/templates/colors-superfile.toml` rendering to `~/.config/superfile/theme/wallust.toml`
+  - Registered `superfile` in both `wallust.toml` and `wallust-v4.toml` and ensured `~/.config/superfile/theme` exists in `WallustSwww.sh`
+  - Mapped backgrounds, foregrounds, borders, and selected items to `{{background}}`, `{{foreground}}`, `{{cursor}}`, and `{{color12}}` so both Wallust and Butterpal palettes stay readable
+  - `LaunchFileManager.sh` launches TUI file managers (`spf`, `superfile`, `yazi`, `ranger`, `lf`, `nnn`, `mc`, `vifm`, `broot`) inside the configured terminal and includes `spf` in `RofiUserDefaults.sh`
+  - `tests/test-palette-source.sh` validates `wallust.toml` and `wallust-v4.toml` TOML syntax, template parity, and rendered `.toml` templates
+  - PR: [#185](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/185)
+  - Thanks [@Treinator](https://github.com/Treinator)
 - Animation preset selector grid in Control Center — `AnimationsEditor.qml`, `KoolSettingsEngine.py`
   - Settings -> Animations previously only displayed read-only animation leaves and pointed to `SUPER + SHIFT + A`
   - Added `AnimationsEditor.qml` showing the active animation (`Current Animation`) and a 3-column grid of all available preset files in `config/hypr/animations/` directly on the page without a pop-up dialog

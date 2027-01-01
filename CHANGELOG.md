@@ -13,6 +13,9 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Superfile Wallust theme template and TUI launcher support — `colors-superfile.toml`, `LaunchFileManager.sh`
+  - PR: [#185](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/185)
+  - Thanks [@Treinator](https://github.com/Treinator)
 - Animation preset selector grid in Control Center — `AnimationsEditor.qml`, `KoolSettingsEngine.py`
 - Foot terminal themes, server controls and config edit buttons — `Foot_themes.sh`, `FootServer.sh`, `ThemesView.qml`
 - Foot server live theme reload and `footclient` theme sync — `Foot_themes.sh`, `FootServer.sh`
