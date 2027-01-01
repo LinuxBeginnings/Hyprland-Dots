@@ -34,6 +34,9 @@ Item {
         "kitty_theme": "Default no color",
         "ghostty_theme": "Default - no color",
         "witty_theme": "Default - no color",
+        "foot_theme": "Default - no color",
+        "foot_server_running": false,
+        "foot_server_enabled": false,
         "zsh_theme": "Default",
         "rofi_theme": "Default",
         "global_theme": "Theme set by wallpaper",
@@ -65,6 +68,12 @@ Item {
     property var envEntries: []
     property string envUserFile: ""
 
+    // Animation presets model: available files in config/hypr/animations and active preset.
+    property var animations: []
+    property string currentAnimation: ""
+    property string currentAnimationLabel: "default"
+    property string animationsUserFile: ""
+
     property bool busy: false
     property string statusMessage: ""
     property string statusType: "normal" // "normal", "success", "error"
@@ -80,6 +89,7 @@ Item {
         fetchTogglesProcess.running = true;
         fetchSettingsProcess.running = true;
         fetchEnvProcess.running = true;
+        fetchAnimationsProcess.running = true;
         fetchMonitorsProcess.running = true;
         fetchWaybarConfigsProcess.running = true;
         loadWaybarLayoutProcess.command = [backend.script, "get-waybar-layout", ""];
@@ -96,6 +106,19 @@ Item {
 
     function fetchEnv() {
         fetchEnvProcess.running = true;
+    }
+
+    function fetchAnimations() {
+        fetchAnimationsProcess.running = true;
+    }
+
+    function applyAnimation(presetName) {
+        if (!presetName) return;
+        backend.busy = true;
+        backend.statusMessage = "Applying animation preset: " + presetName + "...";
+        backend.statusType = "normal";
+        applyAnimationProcess.command = [backend.script, "apply-animation", presetName];
+        applyAnimationProcess.running = true;
     }
 
     // `payload` carries every variable the panel showed (known) and the ones the
@@ -338,7 +361,22 @@ Item {
         if (term === "kitty") return "Kitty";
         if (term === "ghostty") return "Ghostty";
         if (term === "witty") return "Witty";
+        if (term === "foot") return "Foot";
         return term || "Terminal";
+    }
+
+    function footServerAction(action) {
+        backend.busy = true;
+        var act = action || "status";
+        var verb = act === "start" ? "Starting" :
+                   act === "stop" ? "Stopping" :
+                   act === "restart" ? "Restarting" :
+                   act === "enable" ? "Enabling startup for" :
+                   act === "disable" ? "Disabling startup for" : "Updating";
+        backend.statusMessage = verb + " Foot server...";
+        backend.statusType = "normal";
+        footServerProcess.command = [backend.script, "foot-server", act];
+        footServerProcess.running = true;
     }
 
     function applyTerminalTheme(term, themeName) {
@@ -388,6 +426,36 @@ Item {
                         backend.lastErrorTarget = (res.terminal || "terminal") + " config";
                     }
                 } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: footServerProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res && res.ok) {
+                        if (res.action === "enable" || res.action === "disable") {
+                            backend.statusMessage = "Foot server startup " + (res.enabled_on_startup ? "enabled" : "disabled") + " in user_startup.lua";
+                        } else {
+                            var stateLabel = res.running ? "Running" : "Stopped";
+                            backend.statusMessage = "Foot server " + (res.action || "updated") + " (" + stateLabel + ")";
+                        }
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                    } else if (res) {
+                        backend.statusMessage = res.error || "Foot server command failed";
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = res.error || "Foot server command failed";
+                        backend.lastErrorTarget = "foot.ini";
+                    }
+                } catch (e) {}
+                backend.fetchToggles();
+                fetchStartupProcess.running = true;
             }
         }
         onExited: function() { backend.busy = false; }
@@ -496,6 +564,48 @@ Item {
                 } catch (e) {}
             }
         }
+    }
+
+    Process {
+        id: fetchAnimationsProcess
+        command: [backend.script, "list-animations"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.animations) backend.animations = res.animations;
+                    backend.currentAnimation = res.current || "";
+                    backend.currentAnimationLabel = res.current_label || (res.current ? res.current : "default");
+                    if (res.user_file) backend.animationsUserFile = res.user_file;
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: applyAnimationProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res && res.applied) {
+                        backend.statusMessage = "Animation preset applied: " + (res.preset || "");
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        backend.fetchAnimations();
+                        backend.fetchSettings();
+                        backend.fetchToggles();
+                    } else {
+                        backend.statusMessage = "Failed to apply animation: " + (res && res.error ? res.error : "Unknown error");
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = (res && res.error) ? res.error : "Failed to apply animation";
+                        backend.lastErrorTarget = "user_animations.lua";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
     }
 
     Process {

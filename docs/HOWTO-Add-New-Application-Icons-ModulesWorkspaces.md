@@ -24,7 +24,7 @@ Waybar's `hyprland/workspaces` module supports dynamic window rewriting via rege
 "hyprland/workspaces#rw": {
     "format": "{icon} {windows}",
     "format-window-separator": " ",
-    "window-rewrite-default": " <span foreground='#ff0000'>✘</span> ",
+    "window-rewrite-default": " <span foreground='#ff0000'>◆</span> ",
     "window-rewrite": {
         "class<firefox|org.mozilla.firefox>": " ",
         "class<kitty|konsole|[Aa]lacritty>": " ",
@@ -34,7 +34,7 @@ Waybar's `hyprland/workspaces` module supports dynamic window rewriting via rege
 ```
 
 - **`format`**: `{icon} {windows}` displays the workspace number/icon followed by icons for every window open in that workspace.
-- **`window-rewrite-default`**: The fallback icon shown when an application does not match any rule (in KoolDots, this displays a terminal glyph with a red cross ` ✘`).
+- **`window-rewrite-default`**: The fallback icon shown when an application does not match any rule (in KoolDots, this displays a terminal glyph with a red diamond ` ◆`).
 - **`window-rewrite`**: A JSON map of regex selectors pointing to icon strings.
 
 ### Which Waybar Layouts Support This?
@@ -165,15 +165,17 @@ When applications share a browser window class (e.g., Chrome/Firefox web apps), 
 ### Catching Wrapped or Specific Binary Names
 Some containerized or wrapped applications have unique class prefixes:
 ```jsonc
-"class<virt-manager|\.virt-manager-wrapped>": " ",
-"class<com\.mitchellh\.ghostty>": " ",
+"class<virt-manager|\\.virt-manager-wrapped>": " ",
+"class<com\\.mitchellh\\.ghostty>": " ",
+"class<com\\.witty_terminal\\.witty|[Ww]itty>": " ",
+"class<[Ff]oot|[Ff]oot[Cc]lient|foot-client|org\\.codeberg\\.dnkl\\.foot(-client)?>": " ",
 ```
 
 ---
 
 ## 6. Troubleshooting & Tips
 
-1. **Window displays the red cross ` ✘`:**
+1. **Window displays the red diamond ` ◆`:**
    - The application does not match any rule and fell back to `window-rewrite-default`.
    - Re-check the exact class with `hyprctl activewindow`.
    - Ensure special regex characters in the class are properly escaped if needed.

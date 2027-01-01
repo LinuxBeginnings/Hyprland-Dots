@@ -180,7 +180,7 @@
 	  },
 	"format": "{icon} {windows}",
 	"format-window-separator": " ",
-	"window-rewrite-default": " <span foreground='#ff0000'>✘</span> ",
+	"window-rewrite-default": " <span foreground='#ff0000'>◆</span> ",
 	"window-rewrite": {		
 		"title<.*amazon.*>": " ",
 		"title<.*reddit.*>": " ",
@@ -200,6 +200,8 @@
 		"class<kitty|konsole|[Aa]lacritty>": " ",
 		"class<kitty-dropterm>": " ",
 		"class<com.mitchellh.ghostty>": " ",
+		"class<com.witty_terminal.witty|[Ww]itty>": " ",
+		"class<[Ff]oot|[Ff]oot[Cc]lient|foot-client|org\\.codeberg\\.dnkl\\.foot(-client)?>": " ",
 		"class<org.wezfurlong.wezterm>": " ",
 		"class<waveterm>": " 🌊",
 		"class<play.mii.Boxxy>": " ",

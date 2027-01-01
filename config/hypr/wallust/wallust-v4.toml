@@ -52,6 +52,9 @@ ghostty.target = '~/.config/hypr/UserConfigs/ghostty-themes/01-Wallust.conf'
 witty.template = 'colors-witty.conf'
 witty.target = '~/.config/hypr/UserConfigs/witty-themes/01-Wallust.conf'
 
+foot.template = 'colors-foot.ini'
+foot.target = '~/.config/hypr/UserConfigs/foot-themes/01-Wallust.ini'
+
 quickshell.template = 'qml_color.json'
 quickshell.target = '~/.config/quickshell/qml_color.json'
 

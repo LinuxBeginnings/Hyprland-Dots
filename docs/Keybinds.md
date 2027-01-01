@@ -203,5 +203,5 @@ Source: `config/hypr/UserConfigs/user_keybinds.lua`, not the system file
 - `XF86Rfkill` — Airplane mode toggle (`AirplaneMode.sh`)
 
 ## Keyboard Layout Switching
-- `ALT + SHIFT` (`ALT + Shift_L / Shift_R`) — Switch keyboard layout globally (`KeyboardLayout.sh switch`)
-- `SHIFT + ALT` (`SHIFT + Alt_L / Alt_R`) — Switch keyboard layout per-window (`Tak0-Per-Window-Switch.sh`). Each window keeps its own layout, and new windows open in the layout you use most in that app (`Tak0-Layout-Tracker.py`; `Tak0-Layout-Tracker.py stats` shows the numbers)
+- `ALT + SHIFT` (`ALT + Shift_L / Shift_R`) — Switch keyboard layout globally (`KeyboardLayout.sh switch`). Inactive with no notification when only one layout is configured, avoiding conflicts with `ALT + SHIFT + S` (Hyprshot)
+- `SHIFT + ALT` (`SHIFT + Alt_L / Alt_R`) — Switch keyboard layout per-window (`Tak0-Per-Window-Switch.sh`). Inactive with no notification when only one layout is configured. When multiple layouts are defined, each window keeps its own layout, and new windows open in the layout you use most in that app (`Tak0-Layout-Tracker.py`; `Tak0-Layout-Tracker.py stats` shows the numbers)

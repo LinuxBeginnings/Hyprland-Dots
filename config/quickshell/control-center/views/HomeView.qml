@@ -476,9 +476,9 @@ Item {
                     font.bold: true
                     color: theme ? theme.accent : "#cba6f7"
                 }
-                Text {
-                    Layout.fillWidth: true
-                    text: "Global Wallust theme, Rofi, Kitty, Ghostty, Witty, Oh-My-Zsh, SDDM, Hyprlock, and Wlogout themes."
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Global Wallust theme, Rofi, Kitty, Ghostty, Witty, Foot, Oh-My-Zsh, SDDM, Hyprlock, and Wlogout themes."
                     font.family: theme ? theme.fontFamily : "sans-serif"
                     font.pixelSize: 10
                     color: theme ? theme.muted : "#999999"

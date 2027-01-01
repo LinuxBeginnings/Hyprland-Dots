@@ -82,6 +82,18 @@ def waybar_dir():
     return fallback if os.path.isdir(fallback) else candidate
 
 
+def animations_dir():
+    d = os.environ.get("KOOLDOTS_ANIMATIONS_DIR")
+    if d:
+        return d
+    candidate = os.path.join(hypr_dir(), "animations")
+    if os.path.isdir(candidate):
+        return candidate
+    here = os.path.dirname(os.path.abspath(__file__))
+    fallback = os.path.normpath(os.path.join(here, "..", "animations"))
+    return fallback if os.path.isdir(fallback) else candidate
+
+
 def target_path(name):
     return os.path.join(user_configs_dir(), name)
 
@@ -1303,6 +1315,89 @@ def cmd_env_render(payload_json):
 
 
 # ------------------------------------------------------------------------------
+# Animation presets (config/hypr/animations/*.lua -> UserConfigs/user_animations.lua)
+# ------------------------------------------------------------------------------
+def _version_sort_key(name):
+    return [(0, int(part), part) if part.isdigit() else (1, 0, part)
+            for part in re.split(r"(\d+)", name) if part != ""]
+
+
+def _has_active_lua(text):
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("--"):
+            return True
+    return False
+
+
+def cmd_animations_list():
+    anim_dir = animations_dir()
+    presets = []
+    if os.path.isdir(anim_dir):
+        try:
+            for entry in os.listdir(anim_dir):
+                if not entry.endswith(".lua"):
+                    continue
+                full = os.path.join(anim_dir, entry)
+                if os.path.isfile(full):
+                    presets.append(entry[:-4])
+        except Exception:
+            pass
+    presets.sort(key=_version_sort_key)
+
+    user_file = target_path(TARGET_ANIMATIONS)
+    record_file = os.path.join(user_configs_dir(), ".current_animation")
+
+    current = ""
+    user_text = ""
+    user_bytes = None
+    if os.path.isfile(user_file):
+        try:
+            with open(user_file, "rb") as handle:
+                user_bytes = handle.read()
+            user_text = user_bytes.decode("utf-8", errors="ignore")
+        except Exception:
+            user_bytes = None
+
+    if user_bytes is not None:
+        for preset in presets:
+            preset_path = os.path.join(anim_dir, preset + ".lua")
+            try:
+                with open(preset_path, "rb") as handle:
+                    if handle.read() == user_bytes:
+                        current = preset
+                        break
+            except Exception:
+                continue
+
+    has_active = _has_active_lua(user_text) if user_bytes is not None else False
+
+    if not current and has_active and os.path.isfile(record_file):
+        try:
+            with open(record_file, "r", encoding="utf-8", errors="ignore") as handle:
+                recorded = handle.readline().rstrip("\r\n")
+            if recorded and os.path.isfile(os.path.join(anim_dir, recorded + ".lua")):
+                current = recorded
+        except Exception:
+            pass
+
+    if current:
+        current_label = current
+    elif has_active:
+        current_label = "custom"
+    else:
+        current_label = "default"
+
+    return {
+        "current": current,
+        "current_label": current_label,
+        "animations": presets,
+        "user_file": user_file,
+        "animations_dir": anim_dir,
+    }
+
+
+# ------------------------------------------------------------------------------
 # System info (distro identity drives the Home screen logo)
 # ------------------------------------------------------------------------------
 # Nerd Font "linux" glyphs (U+F300-U+F31B), all covered by the Nerd Font the
@@ -1572,6 +1667,99 @@ def _witty_theme():
     return "Default - no color"
 
 
+def _foot_theme():
+    cfg = target_path("foot.ini")
+    if not os.path.isfile(cfg):
+        return "Default - no color"
+    try:
+        with open(cfg, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("#") or not line:
+                    continue
+                if line.startswith("include") and "=" in line:
+                    val = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    if not val or val.endswith("UserConfigs/foot.ini"):
+                        continue
+                    base = os.path.basename(val)
+                    if base in ("01-Wallust.ini", "01-Wallust.conf"):
+                        return "Set by wallpaper"
+                    if base:
+                        return base
+    except Exception:
+        pass
+    return "Default - no color"
+
+
+def _foot_server_running():
+    pid_file = os.environ.get("KOOLDOTS_FOOT_PID_FILE", "")
+    if pid_file and os.path.isfile(pid_file):
+        try:
+            with open(pid_file, "r", encoding="utf-8", errors="ignore") as f:
+                pid = f.read().strip()
+            if pid.isdigit() and os.path.exists("/proc/" + pid):
+                return True
+        except Exception:
+            pass
+
+    target_sock = os.environ.get("KOOLDOTS_FOOT_SOCKET", "")
+    try:
+        for entry in os.listdir("/proc"):
+            if not entry.isdigit():
+                continue
+            cmdline_path = os.path.join("/proc", entry, "cmdline")
+            try:
+                with open(cmdline_path, "rb") as f:
+                    raw = f.read()
+                if not raw:
+                    continue
+                parts = [p.decode("utf-8", errors="ignore") for p in raw.split(b"\x00") if p]
+                if not parts:
+                    continue
+                if os.path.basename(parts[0]) != "foot":
+                    continue
+                for arg in parts[1:]:
+                    if arg in ("-s", "--server") or arg.startswith("-s=") or arg.startswith("--server="):
+                        if not target_sock or target_sock in arg:
+                            return True
+            except Exception:
+                continue
+    except Exception:
+        pass
+
+    if not target_sock and not pid_file:
+        try:
+            res = subprocess.run(
+                ["systemctl", "--user", "is-active", "--quiet", "foot-server.service"],
+                capture_output=True,
+                timeout=2,
+            )
+            if res.returncode == 0:
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def _foot_server_enabled():
+    path = target_path("user_startup.lua")
+    if not os.path.isfile(path):
+        return False
+    try:
+        pat = re.compile(
+            r'^\s*(?:exec_once\(\s*)?["\'][^"\']*(?:FootServer\.sh|foot(?:\s.*)?\s(?:--server|-s))[^"\']*["\']'
+        )
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                if line.lstrip().startswith("--"):
+                    continue
+                if pat.search(line):
+                    return True
+    except Exception:
+        pass
+    return False
+
+
 def _zsh_theme():
     zdotdir = os.environ.get("ZDOTDIR") or os.path.expanduser("~")
     zsh_path = os.path.join(zdotdir, ".zshrc")
@@ -1746,6 +1934,9 @@ def cmd_toggles():
         "kitty_theme": _kitty_theme(),
         "ghostty_theme": _ghostty_theme(),
         "witty_theme": _witty_theme(),
+        "foot_theme": _foot_theme(),
+        "foot_server_running": _foot_server_running(),
+        "foot_server_enabled": _foot_server_enabled(),
         "zsh_theme": _zsh_theme(),
         "rofi_theme": _rofi_theme(),
         "global_theme": _global_theme(),
@@ -1861,6 +2052,8 @@ def main(argv):
         print(json.dumps(cmd_env_list()))
     elif cmd == "env-render":
         print(json.dumps(cmd_env_render(argv[2] if len(argv) > 2 else "[]")))
+    elif cmd in ("animations-list", "list-animations"):
+        print(json.dumps(cmd_animations_list()))
     elif cmd == "delete-rule":
         print(json.dumps(cmd_delete_rule(argv[2] if len(argv) > 2 else "")))
     elif cmd == "delete-layer-rule":
@@ -1870,7 +2063,7 @@ def main(argv):
     else:
         sys.stderr.write("Usage: KoolSettingsEngine.py <info|distro|settings|apply|reset|"
                          "monitors|toggles|toggle-nag|startup-list|startup-render|delete-rule|"
-                         "delete-layer-rule|delete-keybind|env-list|env-render>\n")
+                         "delete-layer-rule|delete-keybind|env-list|env-render|animations-list>\n")
         return 1
     return 0
 

@@ -542,6 +542,12 @@ bind(
   { description = "Witty theme selector" }
 )
 bind(
+  "SUPER CTRL ALT",
+  "F",
+  exec_cmd("$HOME/.config/hypr/scripts/Foot_themes.sh"),
+  { description = "Foot theme selector" }
+)
+bind(
   "SUPER CTRL",
   "W",
   exec_cmd("$HOME/.config/hypr/scripts/RofiWlogoutTheme.sh"),

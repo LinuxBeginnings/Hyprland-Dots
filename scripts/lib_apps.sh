@@ -147,6 +147,23 @@ install_terminal_configs() {
     install -m 0644 "$WITTY_SRC" "$WITTY_DEST" 2>&1 | tee -a "$log"
   fi
 
+  # Foot
+  local FOOT_SRC="$base/config/foot/foot.ini"
+  local FOOT_DIR="${XDG_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}/foot"
+  local FOOT_DEST="$FOOT_DIR/foot.ini"
+  if [ -f "$FOOT_SRC" ]; then
+    if [ -d "$FOOT_DIR" ]; then
+      BACKUP_DIR=$(get_backup_dirname)
+      local FOOT_BACKUP="$FOOT_DIR-backup-$BACKUP_DIR"
+      if [ ! -d "$FOOT_BACKUP" ]; then
+        cp -a "$FOOT_DIR" "$FOOT_BACKUP" 2>&1 | tee -a "$log"
+        echo "${NOTE:-[NOTE]} - Backed up Foot config to $FOOT_BACKUP." 2>&1 | tee -a "$log"
+      fi
+    fi
+    mkdir -p "$FOOT_DIR"
+    install -m 0644 "$FOOT_SRC" "$FOOT_DEST" 2>&1 | tee -a "$log"
+  fi
+
   # WezTerm
   local WEZTERM_SRC="$base/config/wezterm/wezterm.lua"
   local WEZTERM_DIR="${XDG_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}/wezterm"

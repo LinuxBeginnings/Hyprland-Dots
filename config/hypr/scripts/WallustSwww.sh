@@ -269,9 +269,11 @@ ghostty_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/ghostty-
 ghostty_palette="$ghostty_palette_dir/01-Wallust.conf"
 witty_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/witty-themes"
 witty_palette="$witty_palette_dir/01-Wallust.conf"
+foot_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/foot-themes"
+foot_palette="$foot_palette_dir/01-Wallust.ini"
 # Ensure the directories exist so Wallust can write its targets even if they have
 # not been created yet.
-mkdir -p "$ghostty_palette_dir" "$witty_palette_dir" || true
+mkdir -p "$ghostty_palette_dir" "$witty_palette_dir" "$foot_palette_dir" || true
 wait_for_templates() {
   shift
   local files=("$@")
@@ -482,6 +484,13 @@ fi
 
   if [ -s "$witty_palette" ]; then
     signal_terminal_app witty SIGUSR2 >/dev/null 2>&1 || true
+  fi
+
+  if [ -s "$foot_palette" ] && [ -x "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Foot_themes.sh" ]; then
+    foot_cur="$("${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Foot_themes.sh" --current 2>/dev/null || true)"
+    if [ "$foot_cur" = "Set by wallpaper" ]; then
+      "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/Foot_themes.sh" --reload-only >/dev/null 2>&1 || true
+    fi
   fi
   # Hyprland reload/keyword updates are applied above to avoid delayed color/gap updates.
 ) >/dev/null 2>&1 &

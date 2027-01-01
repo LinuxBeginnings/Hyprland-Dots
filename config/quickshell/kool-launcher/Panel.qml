@@ -1066,12 +1066,10 @@ PanelWindow {
                                     }
                                 }
 
-                                // Right-side indicator badge for folders, recent apps, or windows
+                                // Right-side indicator badge for folders in file manager mode
                                 Rectangle {
-                                    visible: Boolean(
-                                        (cellRoot.modelData.kind === "file" && cellRoot.modelData.isDir)
-                                        || (cellRoot.modelData.kind === "app" && cellRoot.modelData.isRecent)
-                                    )
+                                    id: badgeRect
+                                    visible: Boolean(cellRoot.modelData.kind === "file" && cellRoot.modelData.isDir)
                                     implicitWidth: badgeLabel.implicitWidth + 12
                                     implicitHeight: 20
                                     radius: 6
@@ -1082,12 +1080,7 @@ PanelWindow {
                                     Text {
                                         id: badgeLabel
                                         anchors.centerIn: parent
-                                        text: {
-                                            if (cellRoot.modelData.kind === "file") {
-                                                return cellRoot.modelData.isParent ? "⬆ Up" : "Folder ▸";
-                                            }
-                                            return "󰋚";
-                                        }
+                                        text: cellRoot.modelData.isParent ? "⬆ Up" : "Folder ▸"
                                         font.family: panel.theme ? panel.theme.fontFamily : "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                         font.bold: true

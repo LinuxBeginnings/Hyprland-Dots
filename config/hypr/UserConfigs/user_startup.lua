@@ -92,6 +92,7 @@ local startup_commands = {
   -- "kdeconnect-app",
   -- "blueman-applet",
   -- "$HOME/.config/hypr/UserScripts/RainbowBorders.sh",
+  -- "$HOME/.config/hypr/scripts/FootServer.sh start",
 
   -- Monitor management: one watcher per session. It reconciles the saved layout
   -- on startup and after every monitor event, and it is the only thing that

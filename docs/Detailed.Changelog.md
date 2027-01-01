@@ -2,16 +2,53 @@
 
 The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary line for each change, then the detail under it. Newest version first.
 
+## Unreleased
+
+### Added
+
+- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
+  - The examples in `user_keybinds.lua` and `user_window_rules.lua` are disabled by default
+  - The launcher finds shared ISAI installations on `PATH` and follows the current user’s Wallust palette
+  - `HOWTO-Use-Lyrics.md` covers shared installation with ISAI v0.27.1, a silent demo, Wallust, the optional Waybar button and removal
+
 ## v3.1.0
 
 ## Fixed:
 
+- Layout switch is inactive when only one layout is configured — `KeyboardLayout.sh`, `Tak0-Per-Window-Switch.sh`
+  - `ALT + SHIFT` (and `SHIFT + ALT`) triggered layout switching and notifications even when only one layout was configured in `input:kb_layout`
+  - Pressing `ALT + SHIFT + S` for screen capture sent an unnecessary notification overlaying the screen
+  - `KeyboardLayout.sh`, `Tak0-Per-Window-Switch.sh`, and `Tak0-Layout-Tracker.py` now check the count of configured layouts and exit cleanly without switching or notifying when only one layout is defined
+  - `tests/test-keyboard-layout.sh` pins the inactive single-layout behavior and verifies switching and notifications when a second safe layout (`us,es`) is configured
 - Keybinds panel no longer draws a semi-transparent backdrop box — `keybinds/modules/Panel.qml`
   - `Panel.qml` drew a `0.35`-opacity `#000000` `Rectangle` filling `PanelWindow` around the centered card
   - Replaced the dimmed `Rectangle` with a transparent `MouseArea` so clicking outside still closes the panel without drawing a semi-clear box around its borders
 
 ## Added:
 
+- Animation preset selector grid in Control Center — `AnimationsEditor.qml`, `KoolSettingsEngine.py`
+  - Settings -> Animations previously only displayed read-only animation leaves and pointed to `SUPER + SHIFT + A`
+  - Added `AnimationsEditor.qml` showing the active animation (`Current Animation`) and a 3-column grid of all available preset files in `config/hypr/animations/` directly on the page without a pop-up dialog
+  - `KoolSettingsEngine.py` and `KoolSettingsEngine.sh` add `list-animations` and `apply-animation` to list `~/.config/hypr/animations/*.lua`, detect the active preset (or `default` / `custom`), validate syntax with `luac`, back up `user_animations.lua`, copy the selected preset into `UserConfigs/user_animations.lua`, update `UserConfigs/.current_animation`, and reload Hyprland
+  - `tests/test-control-center-engine.sh` pins `list-animations`, `apply-animation`, and revert behavior
+- Foot terminal themes, server controls and config edit buttons — `Foot_themes.sh`, `FootServer.sh`, `ThemesView.qml`
+  - Added `config/hypr/UserConfigs/foot.ini` and `config/foot/foot.ini` so personal Foot settings survive upgrades
+  - Added `config/hypr/wallust/templates/colors-foot.ini` rendering to `UserConfigs/foot-themes/01-Wallust.ini`
+  - Added `Foot_themes.sh` and `config-foot-theme.rasi` (`SUPER CTRL ALT F`) with dynamic NixOS store and `XDG_DATA_DIRS` theme discovery
+  - Added `FootServer.sh` to start, stop, restart, and enable/disable `foot --server` on startup in `UserConfigs/user_startup.lua` using `UserConfigs/foot.ini`
+  - Notifies `"Foot terminal not installed"` without enabling when `foot` is missing, and `"Foot themes not installed"` when themes are missing
+  - Added Foot Theme card with server status, Start/Stop/Restart, Startup toggle, and config Edit buttons for Foot, Witty, Ghostty, and Kitty (`$VISUAL` -> `$EDITOR` -> `nano`) in `ThemesView.qml`
+  - `tests/test-foot-theme-menu.sh` and `tests/test-control-center-engine.sh` pin it
+- Foot server live theme reload and `footclient` theme sync — `Foot_themes.sh`, `FootServer.sh`
+  - `Foot_themes.sh` now broadcasts OSC 4/10/11/12/112 palette escape sequences to all open `foot` and `footclient` PTYs so existing windows recolor immediately on theme change
+  - `FootServer.sh` adds `reload-if-idle` to automatically restart `foot --server` when no client windows are open, and resolves `WAYLAND_DISPLAY` when started outside a terminal environment
+  - `LaunchTerminal.sh` passes `-o colors.*` and `-o cursor.*` overrides from the active Foot theme to `footclient` so new client windows always follow the selected theme even if the server was started earlier with another theme
+  - `WallustSwww.sh` and `ThemeChanger.sh` trigger `Foot_themes.sh --reload-only` when Foot is set to `Set by wallpaper`
+  - `kool-launcher` routes `foot`, `footclient`, and `foot --server` desktop entries through `LaunchTerminal.sh` and `FootServer.sh`
+- Foot and footclient workspace icon and red diamond fallback in Waybar — `ModulesWorkspaces`
+  - Added `foot`, `footclient`, `foot-client`, and `org.codeberg.dnkl.foot` window rewrite rule mapping to terminal icon ` `
+  - Changed `window-rewrite-default` fallback indicator from red `✘` to red diamond `◆` (` <span foreground='#ff0000'>◆</span> `)
+  - Documented the Foot/footclient rule example and updated the fallback icon description in `docs/HOWTO-Add-New-Application-Icons-ModulesWorkspaces.md` and `docs/HOWTO-Add-New-Application-Icons-ModulesWorkspaces.es.md`
 - Quickshell app launcher with Control Center swap toggle — `kool-launcher/`, `TogglesView.qml`
   - Added `config/quickshell/kool-launcher` modeled after `KooL_style-6` with 3D beveled cards and multi-layered drop shadows
   - Bound `SUPER + SHIFT + R` to `QsLauncher.sh toggle` in `system_keybinds.lua` while keeping `SUPER + R` on `cycle_column_width`
@@ -50,10 +87,9 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - `LaunchTerminal.sh` passes `--config-file` to Witty pointing to `UserConfigs/witty.conf`
   - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
   - Thanks [@ulises-jeremias](https://github.com/ulises-jeremias)
-- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
-  - The examples in `user_keybinds.lua` and `user_window_rules.lua` are disabled by default
-  - The launcher finds shared ISAI installations on `PATH` and follows the current user’s Wallust palette
-  - `HOWTO-Use-Lyrics.md` covers shared installation with ISAI v0.27.1, a silent demo, Wallust, the optional Waybar button and removal
+- Witty Terminal workspace icon in Waybar rewrite module — `ModulesWorkspaces`
+  - Added `com.witty_terminal.witty` and `witty` window rewrite rule mapping to terminal icon
+  - Windows opened in Witty display the terminal glyph ` ` in dynamic workspace bars
 
 ## v3.0.0-2
 

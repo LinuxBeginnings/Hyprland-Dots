@@ -482,6 +482,10 @@ def cmd_toggle():
         print("Hyprland is not running", file=sys.stderr)
         return 1
     h = Hypr(sig)
+    codes, name = h.keyboard()
+    if len(codes) <= 1:
+        print(f"Only one keyboard layout defined ({codes[0] if codes else 'default'}). Layout change is inactive.")
+        return 0
     h.run("switchxkblayout", "all", "next")
     _, name = h.keyboard()
     cfg = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))

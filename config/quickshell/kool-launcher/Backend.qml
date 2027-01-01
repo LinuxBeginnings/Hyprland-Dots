@@ -203,6 +203,37 @@ Item {
         return out;
     }
 
+    function lookupAppMruStat(mru, item) {
+        if (!mru || !item) return { count: 0, lastUsed: 0 };
+        var rawId = item.id || "";
+        var stem = rawId.endsWith(".desktop") ? rawId.slice(0, -8) : rawId;
+        var candidates = [rawId, stem, stem ? (stem + ".desktop") : "", item.name || ""];
+        var bestCount = 0;
+        var bestLastUsed = 0;
+        for (var i = 0; i < candidates.length; i++) {
+            var key = candidates[i];
+            if (!key || !mru[key]) continue;
+            var st = mru[key];
+            var cnt = st.count ? Number(st.count) : 0;
+            var lu = st.lastUsed ? Number(st.lastUsed) : 0;
+            if (cnt > 0 && lu > bestLastUsed) {
+                bestLastUsed = lu;
+            }
+            if (cnt > bestCount) {
+                bestCount = cnt;
+            }
+        }
+        return { count: bestCount, lastUsed: bestCount > 0 ? bestLastUsed : 0 };
+    }
+
+    function compareAppNames(aName, bName) {
+        var al = (aName || "").toLowerCase();
+        var bl = (bName || "").toLowerCase();
+        var cmp = al.localeCompare(bl);
+        if (cmp !== 0) return cmp;
+        return (aName || "").localeCompare(bName || "");
+    }
+
     readonly property var filteredApps: {
         var list = rawApps;
         var mru = mruApps || {};
@@ -212,9 +243,9 @@ Item {
         var scored = [];
         for (var i = 0; i < list.length; i++) {
             var item = list[i];
-            var stat = mru[item.id] || mru[item.name] || null;
-            var lastUsed = stat && stat.lastUsed ? Number(stat.lastUsed) : 0;
-            var count = stat && stat.count ? Number(stat.count) : 0;
+            var stat = lookupAppMruStat(mru, item);
+            var lastUsed = stat.lastUsed;
+            var count = stat.count;
 
             if (tokens.length === 0) {
                 scored.push({
@@ -263,11 +294,11 @@ Item {
             if (tokens.length === 0) {
                 if (a.lastUsed !== b.lastUsed) return b.lastUsed - a.lastUsed;
                 if (a.count !== b.count) return b.count - a.count;
-                return a.item.name.localeCompare(b.item.name);
+                return backend.compareAppNames(a.item.name, b.item.name);
             }
             if (b.score !== a.score) return b.score - a.score;
             if (b.lastUsed !== a.lastUsed) return b.lastUsed - a.lastUsed;
-            return a.item.name.localeCompare(b.item.name);
+            return backend.compareAppNames(a.item.name, b.item.name);
         });
 
         var result = [];
@@ -639,12 +670,19 @@ Item {
 
     function recordAppUse(appId) {
         if (!appId) return;
+        var rawId = String(appId).trim();
+        var stem = rawId.endsWith(".desktop") ? rawId.slice(0, -8) : rawId;
         var next = Object.assign({}, mruApps);
-        var prev = next[appId] || { count: 0, lastUsed: 0 };
-        next[appId] = {
+        var prev = next[rawId] || next[stem] || next[stem + ".desktop"] || { count: 0, lastUsed: 0 };
+        var updated = {
             count: (Number(prev.count) || 0) + 1,
             lastUsed: Date.now()
         };
+        next[stem] = updated;
+        next[stem + ".desktop"] = updated;
+        if (rawId !== stem && rawId !== stem + ".desktop") {
+            next[rawId] = updated;
+        }
         mruApps = next;
         persistState();
     }
@@ -668,11 +706,38 @@ Item {
 
         if (entry.kind === "app") {
             recordAppUse(entry.id || entry.name);
+            var execCmd = (entry.execString || "").replace(/%[fFuUdDnNickvm]/g, "").trim();
+            if (execCmd === "foot" || execCmd === "footclient") {
+                actionProcess.command = [
+                    "bash", "-c",
+                    "term_script=\"$1/LaunchTerminal.sh\"; "
+                    + "if [ -x \"$term_script\" ]; then "
+                    + "  setsid -f \"$term_script\" \"$2\" >/dev/null 2>&1 & "
+                    + "else "
+                    + "  setsid -f bash -lc \"$2\" >/dev/null 2>&1 & "
+                    + "fi",
+                    "_", backend.scriptsDir, execCmd
+                ];
+                actionProcess.running = true;
+                return true;
+            }
+            if (execCmd === "foot --server") {
+                actionProcess.command = [
+                    "bash", "-c",
+                    "if [ -x \"$1/FootServer.sh\" ]; then "
+                    + "  setsid -f \"$1/FootServer.sh\" start >/dev/null 2>&1 & "
+                    + "else "
+                    + "  setsid -f foot --server >/dev/null 2>&1 & "
+                    + "fi",
+                    "_", backend.scriptsDir
+                ];
+                actionProcess.running = true;
+                return true;
+            }
             if (entry.desktopEntry && typeof entry.desktopEntry.execute === "function" && !forceTerminal) {
                 entry.desktopEntry.execute();
                 return true;
             }
-            var execCmd = (entry.execString || "").replace(/%[fFuUdDnNickvm]/g, "").trim();
             if (execCmd !== "") {
                 executeCommandString(execCmd, Boolean(entry.runInTerminal || forceTerminal));
             }
@@ -1064,6 +1129,8 @@ Item {
             + "        for idx, line in enumerate(lines):\n"
             + "            parts = line.split(' ', 1)\n"
             + "            cnt = int(parts[0]) if len(parts) == 2 and parts[0].isdigit() else 1\n"
+            + "            if cnt <= 0:\n"
+            + "                continue\n"
             + "            desktop_id = parts[1] if len(parts) == 2 else parts[0]\n"
             + "            stem = desktop_id[:-8] if desktop_id.endswith('.desktop') else desktop_id\n"
             + "            ts = (total - idx) * 1000\n"

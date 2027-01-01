@@ -24,7 +24,7 @@ El módulo `hyprland/workspaces` de Waybar admite la reescritura dinámica de ve
 "hyprland/workspaces#rw": {
     "format": "{icon} {windows}",
     "format-window-separator": " ",
-    "window-rewrite-default": " <span foreground='#ff0000'>✘</span> ",
+    "window-rewrite-default": " <span foreground='#ff0000'>◆</span> ",
     "window-rewrite": {
         "class<firefox|org.mozilla.firefox>": " ",
         "class<kitty|konsole|[Aa]lacritty>": " ",
@@ -34,7 +34,7 @@ El módulo `hyprland/workspaces` de Waybar admite la reescritura dinámica de ve
 ```
 
 - **`format`**: `{icon} {windows}` muestra el número o icono del espacio de trabajo seguido de los iconos de cada ventana abierta en dicho espacio.
-- **`window-rewrite-default`**: El icono de respaldo cuando una aplicación no coincide con ninguna regla (en KoolDots se muestra un glifo de terminal con una cruz roja ` ✘`).
+- **`window-rewrite-default`**: El icono de respaldo cuando una aplicación no coincide con ninguna regla (en KoolDots se muestra un glifo de terminal con un rombo rojo ` ◆`).
 - **`window-rewrite`**: Un mapa JSON de selectores regex que apuntan a cadenas con iconos.
 
 ### ¿Qué diseños de Waybar admiten esta función?
@@ -167,13 +167,15 @@ Algunas aplicaciones contenedorizadas o envueltas tienen prefijos de clase espec
 ```jsonc
 "class<virt-manager|\\.virt-manager-wrapped>": " ",
 "class<com\\.mitchellh\\.ghostty>": " ",
+"class<com\\.witty_terminal\\.witty|[Ww]itty>": " ",
+"class<[Ff]oot|[Ff]oot[Cc]lient|foot-client|org\\.codeberg\\.dnkl\\.foot(-client)?>": " ",
 ```
 
 ---
 
 ## 6. Solución de problemas y consejos
 
-1. **La ventana muestra la cruz roja ` ✘`:**
+1. **La ventana muestra el rombo rojo ` ◆`:**
    - La aplicación no coincide con ninguna regla y se aplica el icono de `window-rewrite-default`.
    - Vuelva a verificar la clase exacta con `hyprctl activewindow`.
    - Asegúrese de escapar correctamente los caracteres especiales de regex si es necesario.

@@ -2,14 +2,25 @@
 
 Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs/Detailed.Changelog.md).
 
+## Unreleased
+
+### Added
+
+- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
+
 ## v3.1.0
 
 ## Fixed:
 
+- Layout switch is inactive when only one layout is configured — `KeyboardLayout.sh`, `Tak0-Per-Window-Switch.sh`
 - Keybinds panel no longer draws a semi-transparent backdrop box — `keybinds/modules/Panel.qml`
 
 ## Added:
 
+- Animation preset selector grid in Control Center — `AnimationsEditor.qml`, `KoolSettingsEngine.py`
+- Foot terminal themes, server controls and config edit buttons — `Foot_themes.sh`, `FootServer.sh`, `ThemesView.qml`
+- Foot server live theme reload and `footclient` theme sync — `Foot_themes.sh`, `FootServer.sh`
+- Foot and footclient workspace icon and red diamond fallback in Waybar — `ModulesWorkspaces`
 - Quickshell app launcher with Control Center swap toggle — `kool-launcher/`, `TogglesView.qml`
 - Dedicated Themes page with Global and Rofi theme selectors — `ThemesView.qml`, `ThemeChanger.sh`
 - Oh-My-Zsh theme selection in Control Center — `ThemesView.qml`, `ZshChangeTheme.sh`
@@ -17,7 +28,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 - Witty Terminal Wallust integration and theme menu — `colors-witty.conf`, `Witty_themes.sh`
   - PR: [#184](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/184)
   - Thanks [@ulises-jeremias](https://github.com/ulises-jeremias)
-- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
+- Witty Terminal workspace icon in Waybar rewrite module — `ModulesWorkspaces`
 
 ## v3.0.0-2
 
