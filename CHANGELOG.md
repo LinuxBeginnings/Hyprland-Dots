@@ -6,7 +6,8 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
-- Waybar separators show in Add Module and `separator#blank` adds space — `KoolSettingsEngine.sh`, `ModulesCustom`
+- Control Center dialogs and editors no longer retain stale typed input — `WaybarView.qml`, `KeybindsView.qml`
+- Waybar separators match `space` in Add Module and add spacing — `KoolSettingsEngine.sh`, `WaybarView.qml`
 - Layout switch is inactive when only one layout is configured — `KeyboardLayout.sh`, `Tak0-Per-Window-Switch.sh`
 - Keybinds panel no longer draws a semi-transparent backdrop box — `keybinds/modules/Panel.qml`
 

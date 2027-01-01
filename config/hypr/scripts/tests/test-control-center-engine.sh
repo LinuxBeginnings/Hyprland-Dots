@@ -1119,6 +1119,15 @@ if [ -n "$CONTROL_CENTER" ] && [ -f "$TOGGLES_QML" ] && [ -f "$THEMES_QML" ]; th
   else
     pass_msg
   fi
+  it "WaybarView Add Module search matches space/spacer/blank keywords against separator modules and clears on open"
+  WAYBAR_QML="$CONTROL_CENTER/views/WaybarView.qml"
+  assert_contains "$WAYBAR_QML" 'function moduleMatchesQuery' "moduleMatchesQuery missing from WaybarView.qml"
+  assert_contains "$WAYBAR_QML" 'space spacer spacing gap divider' "space alias keywords missing from WaybarView.qml"
+  assert_contains "$WAYBAR_QML" 'addModuleSearchInput.text = ""' "search input is not cleared when Add Module modal opens"
+  assert_contains "$WAYBAR_QML" 'cloneInput.text = wbView.customCloneName' "cloneInput is not synced when Clone modal opens"
+  assert_contains "$CONTROL_CENTER/views/KeybindsView.qml" 'kbKeyInput.text = kbView.editKey' "KeybindsView editor inputs not explicitly synced"
+  assert_contains "$CONTROL_CENTER/views/WindowRulesView.qml" 'ruleNameInput.text = rulesView.editName' "WindowRulesView editor inputs not explicitly synced"
+  assert_contains "$CONTROL_CENTER/views/EnvEditor.qml" 'newNameInput.text = ""' "EnvEditor add inputs not explicitly cleared" && pass_msg
 else
   printf 'skip Control Center wiring checks (control-center not found)\n'
 fi

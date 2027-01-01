@@ -22,6 +22,12 @@ Item {
         }
     }
 
+    onVisibleChanged: {
+        if (!visible) return;
+        searchInput.text = "";
+        searchInput.forceActiveFocus();
+    }
+
     function close() {
         if (backend) {
             backend.closeThemeDialog();

@@ -1263,8 +1263,14 @@ content = strip_jsonc(raw)
 data = json.loads(content)
 bar = data[0] if isinstance(data, list) else data
 
-def_files = ["UserModules", "ModulesCustom", "ModulesWorkspaces", "ModulesGroups", "Modules"]
+def_files = ["UserModules", "ModulesCustom", "ModulesWorkspaces", "ModulesGroups", "Modules", "ModulesVertical"]
 available_modules = set()
+for m in list(bar.get("modules-left", [])) + list(bar.get("modules-center", [])) + list(bar.get("modules-right", [])):
+    if isinstance(m, str) and m:
+        available_modules.add(m)
+for k in bar.keys():
+    if k not in ("include", "modules-left", "modules-center", "modules-right", "actions") and ("/" in k or "#" in k):
+        available_modules.add(k)
 for fname in def_files:
     p = os.path.join(waybar_dir, fname)
     if os.path.isfile(p):
@@ -1602,7 +1608,7 @@ candidates = [mod_name]
 if "#" in mod_name:
     candidates.append(mod_name.split("#")[0])
 
-def_files = ["UserModules", "ModulesCustom", "ModulesWorkspaces", "ModulesGroups", "Modules"]
+def_files = ["UserModules", "ModulesCustom", "ModulesWorkspaces", "ModulesGroups", "Modules", "ModulesVertical"]
 found_path = ""
 
 for cand in candidates:

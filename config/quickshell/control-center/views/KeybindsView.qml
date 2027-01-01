@@ -183,12 +183,18 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 kbView.selectedBind = null;
+                                kbView.confirmingDelete = false;
                                 kbView.editMods = "SUPER";
                                 kbView.editKey = "";
                                 kbView.editType = "exec";
                                 kbView.editAction = "";
                                 kbView.editDesc = "";
+                                kbModsInput.text = kbView.editMods;
+                                kbKeyInput.text = kbView.editKey;
+                                kbDescInput.text = kbView.editDesc;
+                                kbActionInput.text = kbView.editAction;
                                 kbView.isEditing = true;
+                                kbKeyInput.forceActiveFocus();
                             }
                         }
                     }
@@ -308,11 +314,16 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     kbView.selectedBind = rowRec.modelData;
+                                    kbView.confirmingDelete = false;
                                     kbView.editMods = rowRec.modelData.mods || "SUPER";
                                     kbView.editKey = rowRec.modelData.key || "";
                                     kbView.editType = rowRec.modelData.action_type || "exec";
                                     kbView.editAction = rowRec.modelData.action || "";
                                     kbView.editDesc = rowRec.modelData.description || "";
+                                    kbModsInput.text = kbView.editMods;
+                                    kbKeyInput.text = kbView.editKey;
+                                    kbDescInput.text = kbView.editDesc;
+                                    kbActionInput.text = kbView.editAction;
                                     kbView.isEditing = true;
                                 }
                             }
@@ -357,6 +368,7 @@ Item {
                                 border.width: 1
                                 border.color: theme ? theme.border : "#35353d"
                                 TextInput {
+                                    id: kbModsInput
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     text: kbView.editMods
@@ -377,6 +389,7 @@ Item {
                                 border.width: 1
                                 border.color: theme ? theme.border : "#35353d"
                                 TextInput {
+                                    id: kbKeyInput
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     text: kbView.editKey
@@ -397,6 +410,7 @@ Item {
                                 border.width: 1
                                 border.color: theme ? theme.border : "#35353d"
                                 TextInput {
+                                    id: kbDescInput
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     text: kbView.editDesc
@@ -421,6 +435,7 @@ Item {
                                 border.width: 1
                                 border.color: theme ? theme.border : "#35353d"
                                 TextInput {
+                                    id: kbActionInput
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     text: kbView.editAction

@@ -191,6 +191,8 @@ Item {
 
         envEditor.newName = "";
         envEditor.newValue = "";
+        newNameInput.text = "";
+        newValueInput.text = "";
         envEditor.dirty = true;
         envEditor.revision++;
     }

@@ -79,6 +79,20 @@ Item {
         return parts[0];
     }
 
+    function moduleMatchesQuery(name, query) {
+        if (!query) return true;
+        var q = query.toLowerCase().trim();
+        if (!q) return true;
+        var n = (name || "").toLowerCase();
+        if (n.indexOf(q) !== -1) return true;
+        if (n.indexOf("separator") !== -1) {
+            var aliases = "space spacer spacing gap divider";
+            if (n.indexOf("blank") !== -1) aliases += " blank empty";
+            if (aliases.indexOf(q) !== -1) return true;
+        }
+        return false;
+    }
+
     function openRenameModal() {
         if (!backend || !backend.waybarLayout || !backend.waybarLayout.name) return;
         renameSourceName = backend.waybarLayout.name;
@@ -1244,10 +1258,18 @@ Item {
 
     // Modal: Clone Configuration
     Rectangle {
+        id: cloneModal
         visible: wbView.showCloneModal
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.7)
         z: 100
+
+        onVisibleChanged: {
+            if (!visible) return;
+            cloneInput.text = wbView.customCloneName;
+            cloneInput.forceActiveFocus();
+            cloneInput.selectAll();
+        }
 
         MouseArea { anchors.fill: parent; onClicked: {} } // block clicks
 
@@ -1347,10 +1369,18 @@ Item {
 
     // Modal: Add Module to Column
     Rectangle {
+        id: addModal
         visible: wbView.showAddModal
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.7)
         z: 100
+
+        onVisibleChanged: {
+            if (!visible) return;
+            addModuleSearchInput.text = "";
+            wbView.moduleSearchQuery = "";
+            addModuleSearchInput.forceActiveFocus();
+        }
 
         MouseArea { anchors.fill: parent; onClicked: {} } // block clicks
 
@@ -1399,6 +1429,7 @@ Item {
                     border.color: theme ? theme.border : "#35353d"
 
                     TextInput {
+                        id: addModuleSearchInput
                         anchors.fill: parent
                         anchors.margins: 6
                         font.family: theme ? theme.fontFamily : "sans-serif"
@@ -1431,7 +1462,7 @@ Item {
                                 var all = backend && backend.waybarLayout ? (backend.waybarLayout.available_modules || []) : [];
                                 if (!wbView.moduleSearchQuery) return all;
                                 var q = wbView.moduleSearchQuery.toLowerCase().trim();
-                                return all.filter(function(m) { return m.toLowerCase().indexOf(q) !== -1; });
+                                return all.filter(function(m) { return wbView.moduleMatchesQuery(m, q); });
                             }
 
                             delegate: Rectangle {

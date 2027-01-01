@@ -196,6 +196,7 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 rulesView.selectedRule = null;
+                                rulesView.confirmingDelete = false;
                                 rulesView.editRuleType = rulesView.activeFilter === "layer" ? "layer" : "window";
                                 rulesView.editName = (rulesView.editRuleType === "layer" ? "user-layer-" : "user-rule-") + (backend ? backend.windowRules.length + 1 : 1);
                                 rulesView.editClass = "";
@@ -212,6 +213,14 @@ Item {
                                 rulesView.editSize = "(monitor_w*0.5) (monitor_h*0.5)";
                                 rulesView.editOpacity = "";
                                 rulesView.editWorkspace = "";
+                                ruleNameInput.text = rulesView.editName;
+                                ruleClassInput.text = rulesView.editClass;
+                                ruleTitleInput.text = rulesView.editTitle;
+                                ruleNamespaceInput.text = rulesView.editNamespace;
+                                ruleSizeInput.text = rulesView.editSize;
+                                ruleWorkspaceInput.text = rulesView.editWorkspace;
+                                ruleIgnoreAlphaInput.text = rulesView.editIgnoreAlpha;
+                                ruleAnimationInput.text = rulesView.editAnimation;
                                 rulesView.isEditing = true;
                             }
                         }
@@ -347,6 +356,7 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     rulesView.selectedRule = rDelegate.modelData;
+                                    rulesView.confirmingDelete = false;
                                     rulesView.editRuleType = rDelegate.modelData.rule_type || "window";
                                     rulesView.editName = rDelegate.modelData.name || "";
                                     rulesView.editClass = rDelegate.modelData.match ? (rDelegate.modelData.match.class || "") : "";
@@ -363,6 +373,14 @@ Item {
                                     rulesView.editSize = rDelegate.modelData.actions ? (rDelegate.modelData.actions.size || "") : "";
                                     rulesView.editOpacity = rDelegate.modelData.actions ? (rDelegate.modelData.actions.opacity || "") : "";
                                     rulesView.editWorkspace = rDelegate.modelData.actions ? (rDelegate.modelData.actions.workspace || "") : "";
+                                    ruleNameInput.text = rulesView.editName;
+                                    ruleClassInput.text = rulesView.editClass;
+                                    ruleTitleInput.text = rulesView.editTitle;
+                                    ruleNamespaceInput.text = rulesView.editNamespace;
+                                    ruleSizeInput.text = rulesView.editSize;
+                                    ruleWorkspaceInput.text = rulesView.editWorkspace;
+                                    ruleIgnoreAlphaInput.text = rulesView.editIgnoreAlpha;
+                                    ruleAnimationInput.text = rulesView.editAnimation;
                                     rulesView.isEditing = true;
                                 }
                             }
@@ -488,6 +506,7 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         rulesView.editName = rulesView.editName + "-copy";
+                                        ruleNameInput.text = rulesView.editName;
                                     }
                                 }
                             }
@@ -523,7 +542,7 @@ Item {
                                 color: theme ? theme.surface : "#1a1a1e"
                                 border.width: 1
                                 border.color: theme ? theme.border : "#35353d"
-                                TextInput { anchors.fill: parent; anchors.margins: 4; text: rulesView.editName; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editName = text }
+                                TextInput { id: ruleNameInput; anchors.fill: parent; anchors.margins: 4; text: rulesView.editName; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editName = text }
                             }
 
                             // Window rule match fields
@@ -540,7 +559,7 @@ Item {
                                     color: theme ? theme.surface : "#1a1a1e"
                                     border.width: 1
                                     border.color: theme ? theme.border : "#35353d"
-                                    TextInput { anchors.fill: parent; anchors.margins: 4; text: rulesView.editClass; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editClass = text }
+                                    TextInput { id: ruleClassInput; anchors.fill: parent; anchors.margins: 4; text: rulesView.editClass; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editClass = text }
                                 }
 
                                 Text { text: "Title regex:"; font.pixelSize: 11; color: theme ? theme.muted : "#888888" }
@@ -551,7 +570,7 @@ Item {
                                     color: theme ? theme.surface : "#1a1a1e"
                                     border.width: 1
                                     border.color: theme ? theme.border : "#35353d"
-                                    TextInput { anchors.fill: parent; anchors.margins: 4; text: rulesView.editTitle; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editTitle = text }
+                                    TextInput { id: ruleTitleInput; anchors.fill: parent; anchors.margins: 4; text: rulesView.editTitle; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editTitle = text }
                                 }
                             }
 
@@ -569,7 +588,7 @@ Item {
                                     color: theme ? theme.surface : "#1a1a1e"
                                     border.width: 1
                                     border.color: theme ? theme.border : "#35353d"
-                                    TextInput { anchors.fill: parent; anchors.margins: 4; text: rulesView.editNamespace; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editNamespace = text }
+                                    TextInput { id: ruleNamespaceInput; anchors.fill: parent; anchors.margins: 4; text: rulesView.editNamespace; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editNamespace = text }
                                 }
                             }
                         }
@@ -614,7 +633,7 @@ Item {
                                 color: theme ? theme.surface : "#1a1a1e"
                                 border.width: 1
                                 border.color: theme ? theme.border : "#35353d"
-                                TextInput { anchors.fill: parent; anchors.margins: 4; text: rulesView.editSize; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editSize = text }
+                                TextInput { id: ruleSizeInput; anchors.fill: parent; anchors.margins: 4; text: rulesView.editSize; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editSize = text }
                             }
 
                             Text { text: "Workspace:"; font.pixelSize: 11; color: theme ? theme.muted : "#888888" }
@@ -625,7 +644,7 @@ Item {
                                 color: theme ? theme.surface : "#1a1a1e"
                                 border.width: 1
                                 border.color: theme ? theme.border : "#35353d"
-                                TextInput { anchors.fill: parent; anchors.margins: 4; text: rulesView.editWorkspace; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editWorkspace = text }
+                                TextInput { id: ruleWorkspaceInput; anchors.fill: parent; anchors.margins: 4; text: rulesView.editWorkspace; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editWorkspace = text }
                             }
                         }
 
@@ -679,7 +698,7 @@ Item {
                                 color: theme ? theme.surface : "#1a1a1e"
                                 border.width: 1
                                 border.color: theme ? theme.border : "#35353d"
-                                TextInput { anchors.fill: parent; anchors.margins: 4; text: rulesView.editIgnoreAlpha; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editIgnoreAlpha = text }
+                                TextInput { id: ruleIgnoreAlphaInput; anchors.fill: parent; anchors.margins: 4; text: rulesView.editIgnoreAlpha; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editIgnoreAlpha = text }
                             }
 
                             Text { text: "Animation:"; font.pixelSize: 11; color: theme ? theme.muted : "#888888" }
@@ -690,7 +709,7 @@ Item {
                                 color: theme ? theme.surface : "#1a1a1e"
                                 border.width: 1
                                 border.color: theme ? theme.border : "#35353d"
-                                TextInput { anchors.fill: parent; anchors.margins: 4; text: rulesView.editAnimation; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editAnimation = text }
+                                TextInput { id: ruleAnimationInput; anchors.fill: parent; anchors.margins: 4; text: rulesView.editAnimation; font.pixelSize: 11; color: theme ? theme.text : "#ffffff"; onTextChanged: rulesView.editAnimation = text }
                             }
                         }
                     }
