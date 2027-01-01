@@ -1,0 +1,77 @@
+# /* ---- 💫 https://github.com/LinuxBeginnings 💫 ---- */
+# /* wallust template - colors-superfile */
+# Rendered to ~/.config/superfile/theme/wallust.toml.
+# Enable in ~/.config/superfile/config.toml with:
+#   theme = "wallust"
+
+##############################################
+#                                            #
+#               Wallust Theme                #
+#                                            #
+##############################################
+
+###############################################################################
+#                           Code Syntax Highlighting                          #
+###############################################################################
+
+# Find one you like at: https://github.com/alecthomas/chroma/blob/master/styles.
+code_syntax_highlight = "native"
+
+###############################################################################
+#                                 Base Colors                                 #
+###############################################################################
+
+#-- Full Screen
+full_screen_fg = "{{foreground}}"
+full_screen_bg = "{{background}}"
+
+#-- Gradient
+# Note: This currently only supports two colors.
+gradient_color = ["{{color12}}", "{{color13}}"]
+directory_icon_color = "{{color12}}"
+
+#-- File Panel
+file_panel_fg = "{{foreground}}"
+file_panel_bg = "{{background}}"
+file_panel_border = "{{color8}}"
+file_panel_border_active = "{{color12}}"
+file_panel_top_directory_icon = "{{color10}}"
+file_panel_top_path = "{{color14}}"
+file_panel_item_selected_fg = "{{color12}}"
+file_panel_item_selected_bg = "{{color0}}"
+
+#-- Footer
+footer_fg = "{{foreground}}"
+footer_bg = "{{background}}"
+footer_border = "{{color8}}"
+footer_border_active = "{{color12}}"
+
+#-- Sidebar
+sidebar_fg = "{{foreground}}"
+sidebar_bg = "{{background}}"
+sidebar_title = "{{color13}}"
+sidebar_border = "{{background}}"
+sidebar_border_active = "{{color12}}"
+sidebar_item_selected_fg = "{{color12}}"
+sidebar_item_selected_bg = "{{color0}}"
+sidebar_divider = "{{color8}}"
+
+#-- Modals
+modal_fg = "{{foreground}}"
+modal_bg = "{{background}}"
+modal_border_active = "{{color12}}"
+modal_cancel_fg = "{{foreground}}"
+modal_cancel_bg = "{{color8}}"
+modal_confirm_fg = "{{background}}"
+modal_confirm_bg = "{{color12}}"
+
+#-- Help Menu
+help_menu_hotkey = "{{color12}}"
+help_menu_title = "{{color13}}"
+
+#-- Special
+cursor = "{{cursor}}"
+correct = "{{color10}}"
+error = "{{color9}}"
+hint = "{{color14}}"
+cancel = "{{color8}}"

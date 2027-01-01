@@ -45,6 +45,17 @@ command_exists_from_string() {
   command -v "$bin" >/dev/null 2>&1
 }
 
+is_tui_file_manager() {
+  local bin
+  bin="$(command_bin_from_string "${1:-}" 2>/dev/null || true)"
+  case "${bin##*/}" in
+    spf | superfile | yazi | ranger | lf | nnn | mc | vifm | broot)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
 launch_command_string() {
   local cmd
   cmd="$(trim "${1:-}")"
@@ -52,6 +63,11 @@ launch_command_string() {
 
   if ! command_exists_from_string "$cmd"; then
     return 127
+  fi
+
+  if is_tui_file_manager "$cmd"; then
+    [[ -x "$terminal_launcher" ]] && "$terminal_launcher" "$preferred_term" "$cmd"
+    return $?
   fi
 
   (
@@ -117,12 +133,15 @@ for candidate in "${CANDIDATES[@]}"; do
   fi
 done
 
-if command -v yazi >/dev/null 2>&1; then
-  if [[ -x "$terminal_launcher" ]] && "$terminal_launcher" "$preferred_term" "yazi"; then
-    exit 0
+for tui_fm in yazi spf; do
+  if command -v "$tui_fm" >/dev/null 2>&1; then
+    if [[ -x "$terminal_launcher" ]] && "$terminal_launcher" "$preferred_term" "$tui_fm"; then
+      exit 0
+    fi
   fi
-else
-  notify_msg normal "No GUI file manager was launched and 'yazi' is not installed."
+done
+if ! command -v yazi >/dev/null 2>&1 && ! command -v spf >/dev/null 2>&1; then
+  notify_msg normal "No GUI file manager was launched and neither 'yazi' nor 'spf' is installed."
 fi
 
 notify_msg critical "Unable to launch file manager. Tried preferred app, thunar, dolphin, nautilus, then terminal + yazi."

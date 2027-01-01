@@ -271,9 +271,10 @@ witty_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/witty-them
 witty_palette="$witty_palette_dir/01-Wallust.conf"
 foot_palette_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/foot-themes"
 foot_palette="$foot_palette_dir/01-Wallust.ini"
+superfile_theme_dir="${XDG_CONFIG_HOME:-$HOME/.config}/superfile/theme"
 # Ensure the directories exist so Wallust can write its targets even if they have
 # not been created yet.
-mkdir -p "$ghostty_palette_dir" "$witty_palette_dir" "$foot_palette_dir" || true
+mkdir -p "$ghostty_palette_dir" "$witty_palette_dir" "$foot_palette_dir" "$superfile_theme_dir" || true
 wait_for_templates() {
   shift
   local files=("$@")

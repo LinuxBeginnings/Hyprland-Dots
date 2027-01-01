@@ -62,4 +62,48 @@ check "an unrecognised value falls back" wallust \
 check "butterpal chosen but not on PATH" wallust \
   env -u KOOLDOTS_PALETTE_SOURCE PATH="$WORK/emptybin" XDG_STATE_HOME="$WORK/state-butterpal"
 
+WALLUST_DIR="$SCRIPT_DIR/../wallust"
+if command -v python3 >/dev/null 2>&1 && [ -d "$WALLUST_DIR" ]; then
+  it "wallust TOML configs parse cleanly and v3/v4 templates match"
+  if WALLUST_DIR="$WALLUST_DIR" python3 - <<'PY'; then
+import os, re, sys, tomllib
+
+wallust_dir = os.environ["WALLUST_DIR"]
+templates_dir = os.path.join(wallust_dir, "templates")
+
+parsed = {}
+for name in ("wallust.toml", "wallust-v4.toml", "wallust-kitty.toml", "wallust-kitty-v4.toml"):
+    path = os.path.join(wallust_dir, name)
+    with open(path, "rb") as f:
+        parsed[name] = tomllib.load(f)
+
+v3_tpl = parsed["wallust.toml"].get("templates", {})
+v4_tpl = parsed["wallust-v4.toml"].get("templates", {})
+if v3_tpl != v4_tpl:
+    print(f"Mismatch between wallust.toml and wallust-v4.toml templates: {set(v3_tpl) ^ set(v4_tpl)}", file=sys.stderr)
+    for k in sorted(set(v3_tpl) | set(v4_tpl)):
+        if v3_tpl.get(k) != v4_tpl.get(k):
+            print(f"  {k}: v3={v3_tpl.get(k)} vs v4={v4_tpl.get(k)}", file=sys.stderr)
+    sys.exit(1)
+
+if "superfile" not in v3_tpl or v3_tpl["superfile"].get("template") != "colors-superfile.toml":
+    print("superfile template missing or misconfigured", file=sys.stderr)
+    sys.exit(1)
+
+for key, entry in v3_tpl.items():
+    tpl_file = os.path.join(templates_dir, entry["template"])
+    if not os.path.isfile(tpl_file):
+        print(f"Missing template file for {key}: {tpl_file}", file=sys.stderr)
+        sys.exit(1)
+    if tpl_file.endswith(".toml"):
+        with open(tpl_file, "r", encoding="utf-8") as f:
+            rendered = re.sub(r"\{\{[^}]+\}\}", "#112233", f.read())
+        tomllib.loads(rendered)
+PY
+    pass_msg
+  else
+    fail "wallust TOML validation failed"
+  fi
+fi
+
 summary "test-palette-source"

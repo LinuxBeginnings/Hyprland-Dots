@@ -72,3 +72,6 @@ luciole.target = '~/.config/luciole/colors.toml'
 
 luciole-hypr.template = 'colors-luciole.toml'
 luciole-hypr.target = '~/.config/hypr/luciole/colors.toml'
+
+superfile.template = 'colors-superfile.toml'
+superfile.target = '~/.config/superfile/theme/wallust.toml'
