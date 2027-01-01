@@ -66,7 +66,20 @@ chmod +x "$WORK/bin/notify-send"
 
 seed_test_env() {
   rm -rf "$INST"
-  mkdir -p "$UC" "$SYS" "$HYPR/waybar/configs" "$STATE/hypr"
+  mkdir -p "$UC" "$SYS" "$HYPR/waybar/configs" "$HYPR/animations" "$STATE/hypr"
+
+  # Seed animation preset files in config/hypr/animations
+  cat >"$HYPR/animations/00-default.lua" <<'LUA'
+hl.config({ animations = { enabled = true } })
+hl.animation({ leaf = "windows", enabled = true, speed = 6, bezier = "wind", style = "slide" })
+LUA
+  cat >"$HYPR/animations/03- Disable Animation.lua" <<'LUA'
+hl.config({ animations = { enabled = false } })
+LUA
+  cat >"$HYPR/animations/HYDE - optimized.lua" <<'LUA'
+hl.config({ animations = { enabled = true } })
+hl.animation({ leaf = "windows", enabled = true, speed = 4, bezier = "wind", style = "popin" })
+LUA
 
   # Seed waybar config and configs dir
   cat >"$HYPR/waybar/configs/TOP-Default" <<'JSONC'
@@ -239,6 +252,7 @@ run_engine() {
       KOOLDOTS_USER_CONFIGS="$UC" \
       KOOLDOTS_SYSTEM_CONFIGS="$SYS" \
       KOOLDOTS_WAYBAR_DIR="$HYPR/waybar" \
+      KOOLDOTS_ANIMATIONS_DIR="$HYPR/animations" \
       KOOLDOTS_SCRIPTS_DIR="$SCRIPT_DIR" \
       KOOLDOTS_ENGINE_PY="$SCRIPT_DIR/KoolSettingsEngine.py" \
       KOOLDOTS_BACKUP_DIR="$STATE/hypr/backups" \
@@ -756,6 +770,42 @@ assert_contains "$(run_engine get-toggles)" '"weather_units": "imperial"' "an en
 run_engine apply-env '{"known":["WEATHER_UNITS"],"entries":[{"name":"WEATHER_UNITS","value":"imperial","enabled":false}]}' >/dev/null
 assert_contains "$UC/user_env.lua" '-- hl.env("WEATHER_UNITS", "imperial")' "the line was not commented out"
 assert_contains "$(run_engine get-toggles)" '"weather_units": "metric"' "a switched-off line still applied" && pass_msg
+
+# --- 10c. Animation Presets (config/hypr/animations) --------------------------
+seed_test_env
+
+it "list-animations reports available animation files and default label when unset"
+anim_json=$(run_engine list-animations)
+assert_contains "$anim_json" '"current": ""' "current should be empty when comment-only template is in place"
+assert_contains "$anim_json" '"current_label": "default"' "current_label should be default"
+assert_contains "$anim_json" '"00-default"' "00-default missing from animations list"
+assert_contains "$anim_json" '"03- Disable Animation"' "03- Disable Animation missing from animations list"
+assert_contains "$anim_json" '"HYDE - optimized"' "HYDE - optimized missing from animations list" && pass_msg
+
+it "apply-animation copies the selected preset into user_animations.lua and records it"
+anim_apply=$(run_engine apply-animation "HYDE - optimized")
+assert_contains "$anim_apply" '"applied": true' "apply-animation failed"
+assert_contains "$anim_apply" '"preset": "HYDE - optimized"' "preset name not returned"
+assert_eq "preset copied verbatim into user_animations.lua" \
+  "$(cat "$HYPR/animations/HYDE - optimized.lua")" "$(cat "$UC/user_animations.lua")"
+assert_contains "$UC/.current_animation" 'HYDE - optimized' "preset not recorded in .current_animation"
+
+anim_after=$(run_engine list-animations)
+assert_contains "$anim_after" '"current": "HYDE - optimized"' "active animation not detected"
+assert_contains "$anim_after" '"current_label": "HYDE - optimized"' "current_label not updated" && pass_msg
+
+it "revert restores user_animations.lua and clears stale .current_animation"
+rev_anim=$(run_engine revert "$UC/user_animations.lua")
+assert_contains "$rev_anim" '"reverted": true' "revert user_animations.lua failed"
+anim_reverted=$(run_engine list-animations)
+assert_contains "$anim_reverted" '"current": ""' "current should be empty after reverting to template"
+assert_contains "$anim_reverted" '"current_label": "default"' "current_label should return to default" && pass_msg
+
+it "apply-animation rejects unknown or unsafe preset names"
+bad_anim=$(run_engine apply-animation "NoSuchPreset" || true)
+assert_contains "$bad_anim" '"applied": false' "unknown preset should fail"
+path_anim=$(run_engine apply-animation "../escape" || true)
+assert_contains "$path_anim" '"applied": false' "path traversal preset should fail" && pass_msg
 
 # --- 11. Startup Persistence --------------------------------------------------
 it "apply-startup rewrites the startup table and preserves the rest of the file"

@@ -10,6 +10,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Animation preset selector grid in Control Center — `AnimationsEditor.qml`, `KoolSettingsEngine.py`
 - Foot terminal themes, server controls and config edit buttons — `Foot_themes.sh`, `FootServer.sh`, `ThemesView.qml`
 - Foot server live theme reload and `footclient` theme sync — `Foot_themes.sh`, `FootServer.sh`
 - Foot and footclient workspace icon and red diamond fallback in Waybar — `ModulesWorkspaces`

@@ -82,6 +82,18 @@ def waybar_dir():
     return fallback if os.path.isdir(fallback) else candidate
 
 
+def animations_dir():
+    d = os.environ.get("KOOLDOTS_ANIMATIONS_DIR")
+    if d:
+        return d
+    candidate = os.path.join(hypr_dir(), "animations")
+    if os.path.isdir(candidate):
+        return candidate
+    here = os.path.dirname(os.path.abspath(__file__))
+    fallback = os.path.normpath(os.path.join(here, "..", "animations"))
+    return fallback if os.path.isdir(fallback) else candidate
+
+
 def target_path(name):
     return os.path.join(user_configs_dir(), name)
 
@@ -1303,6 +1315,89 @@ def cmd_env_render(payload_json):
 
 
 # ------------------------------------------------------------------------------
+# Animation presets (config/hypr/animations/*.lua -> UserConfigs/user_animations.lua)
+# ------------------------------------------------------------------------------
+def _version_sort_key(name):
+    return [(0, int(part), part) if part.isdigit() else (1, 0, part)
+            for part in re.split(r"(\d+)", name) if part != ""]
+
+
+def _has_active_lua(text):
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("--"):
+            return True
+    return False
+
+
+def cmd_animations_list():
+    anim_dir = animations_dir()
+    presets = []
+    if os.path.isdir(anim_dir):
+        try:
+            for entry in os.listdir(anim_dir):
+                if not entry.endswith(".lua"):
+                    continue
+                full = os.path.join(anim_dir, entry)
+                if os.path.isfile(full):
+                    presets.append(entry[:-4])
+        except Exception:
+            pass
+    presets.sort(key=_version_sort_key)
+
+    user_file = target_path(TARGET_ANIMATIONS)
+    record_file = os.path.join(user_configs_dir(), ".current_animation")
+
+    current = ""
+    user_text = ""
+    user_bytes = None
+    if os.path.isfile(user_file):
+        try:
+            with open(user_file, "rb") as handle:
+                user_bytes = handle.read()
+            user_text = user_bytes.decode("utf-8", errors="ignore")
+        except Exception:
+            user_bytes = None
+
+    if user_bytes is not None:
+        for preset in presets:
+            preset_path = os.path.join(anim_dir, preset + ".lua")
+            try:
+                with open(preset_path, "rb") as handle:
+                    if handle.read() == user_bytes:
+                        current = preset
+                        break
+            except Exception:
+                continue
+
+    has_active = _has_active_lua(user_text) if user_bytes is not None else False
+
+    if not current and has_active and os.path.isfile(record_file):
+        try:
+            with open(record_file, "r", encoding="utf-8", errors="ignore") as handle:
+                recorded = handle.readline().rstrip("\r\n")
+            if recorded and os.path.isfile(os.path.join(anim_dir, recorded + ".lua")):
+                current = recorded
+        except Exception:
+            pass
+
+    if current:
+        current_label = current
+    elif has_active:
+        current_label = "custom"
+    else:
+        current_label = "default"
+
+    return {
+        "current": current,
+        "current_label": current_label,
+        "animations": presets,
+        "user_file": user_file,
+        "animations_dir": anim_dir,
+    }
+
+
+# ------------------------------------------------------------------------------
 # System info (distro identity drives the Home screen logo)
 # ------------------------------------------------------------------------------
 # Nerd Font "linux" glyphs (U+F300-U+F31B), all covered by the Nerd Font the
@@ -1957,6 +2052,8 @@ def main(argv):
         print(json.dumps(cmd_env_list()))
     elif cmd == "env-render":
         print(json.dumps(cmd_env_render(argv[2] if len(argv) > 2 else "[]")))
+    elif cmd in ("animations-list", "list-animations"):
+        print(json.dumps(cmd_animations_list()))
     elif cmd == "delete-rule":
         print(json.dumps(cmd_delete_rule(argv[2] if len(argv) > 2 else "")))
     elif cmd == "delete-layer-rule":
@@ -1966,7 +2063,7 @@ def main(argv):
     else:
         sys.stderr.write("Usage: KoolSettingsEngine.py <info|distro|settings|apply|reset|"
                          "monitors|toggles|toggle-nag|startup-list|startup-render|delete-rule|"
-                         "delete-layer-rule|delete-keybind|env-list|env-render>\n")
+                         "delete-layer-rule|delete-keybind|env-list|env-render|animations-list>\n")
         return 1
     return 0
 

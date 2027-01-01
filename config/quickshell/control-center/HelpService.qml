@@ -102,8 +102,8 @@ Item {
         "animations": {
             "title": "Animations",
             "file": "~/.config/hypr/UserConfigs/user_animations.lua",
-            "summary": "Master animation switch and the active preset's leaves.",
-            "description": "Defaults ship in ~/.config/hypr/lua/animations.lua, which steps aside when user_animations.lua contains an active preset. The leaves below are read-only: pick a preset from the Animations menu (SUPER SHIFT A) to change them."
+            "summary": "Select and apply animation presets from ~/.config/hypr/animations/.",
+            "description": "Defaults ship in ~/.config/hypr/lua/animations.lua, which steps aside when user_animations.lua contains an active preset.\n\n• Select any preset from ~/.config/hypr/animations/ and click Apply (or double-click) to copy it into user_animations.lua and reload Hyprland.\n• You can also switch presets from the Rofi Animations menu (SUPER + SHIFT + A) or edit user_animations.lua directly."
         },
         "layout": {
             "title": "Layouts",

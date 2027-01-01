@@ -20,6 +20,9 @@ Item {
     // Environment variables are not hl.config() options: they are one hl.env()
     // statement each, drawn by EnvEditor from the engine's env-list.
     readonly property bool isEnv: settingsView.activeSubcategory === "env"
+    // Animation presets are whole Lua preset files in config/hypr/animations/,
+    // drawn by AnimationsEditor from the engine's list-animations.
+    readonly property bool isAnimations: settingsView.activeSubcategory === "animations"
 
     // Pending edits keyed by dotted setting key.
     property var overrides: ({})
@@ -66,6 +69,11 @@ Item {
             return backend.envUserFile
                 ? backend.envUserFile
                 : backend.configHome + "/hypr/UserConfigs/user_env.lua";
+        }
+        if (settingsView.isAnimations && backend) {
+            return backend.animationsUserFile
+                ? backend.animationsUserFile
+                : backend.configHome + "/hypr/UserConfigs/user_animations.lua";
         }
         if (backend && backend.settings) {
             for (var i = 0; i < backend.settings.length; i++) {
@@ -159,8 +167,16 @@ Item {
                 backend: settingsView.backend
             }
 
+            AnimationsEditor {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: settingsView.isAnimations
+                theme: settingsView.theme
+                backend: settingsView.backend
+            }
+
             ColumnLayout {
-                visible: !settingsView.isEnv
+                visible: !settingsView.isEnv && !settingsView.isAnimations
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 8
@@ -274,9 +290,10 @@ Item {
             }
         }
 
-        // EnvEditor brings its own bar, pointed at user_env.lua.
+        // EnvEditor and AnimationsEditor bring their own bars, pointed at
+        // user_env.lua and user_animations.lua.
         ActionButtons {
-            visible: !settingsView.isEnv
+            visible: !settingsView.isEnv && !settingsView.isAnimations
             Layout.fillWidth: true
             theme: settingsView.theme
             backend: settingsView.backend

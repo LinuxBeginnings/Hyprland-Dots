@@ -68,6 +68,12 @@ Item {
     property var envEntries: []
     property string envUserFile: ""
 
+    // Animation presets model: available files in config/hypr/animations and active preset.
+    property var animations: []
+    property string currentAnimation: ""
+    property string currentAnimationLabel: "default"
+    property string animationsUserFile: ""
+
     property bool busy: false
     property string statusMessage: ""
     property string statusType: "normal" // "normal", "success", "error"
@@ -83,6 +89,7 @@ Item {
         fetchTogglesProcess.running = true;
         fetchSettingsProcess.running = true;
         fetchEnvProcess.running = true;
+        fetchAnimationsProcess.running = true;
         fetchMonitorsProcess.running = true;
         fetchWaybarConfigsProcess.running = true;
         loadWaybarLayoutProcess.command = [backend.script, "get-waybar-layout", ""];
@@ -99,6 +106,19 @@ Item {
 
     function fetchEnv() {
         fetchEnvProcess.running = true;
+    }
+
+    function fetchAnimations() {
+        fetchAnimationsProcess.running = true;
+    }
+
+    function applyAnimation(presetName) {
+        if (!presetName) return;
+        backend.busy = true;
+        backend.statusMessage = "Applying animation preset: " + presetName + "...";
+        backend.statusType = "normal";
+        applyAnimationProcess.command = [backend.script, "apply-animation", presetName];
+        applyAnimationProcess.running = true;
     }
 
     // `payload` carries every variable the panel showed (known) and the ones the
@@ -544,6 +564,48 @@ Item {
                 } catch (e) {}
             }
         }
+    }
+
+    Process {
+        id: fetchAnimationsProcess
+        command: [backend.script, "list-animations"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res.animations) backend.animations = res.animations;
+                    backend.currentAnimation = res.current || "";
+                    backend.currentAnimationLabel = res.current_label || (res.current ? res.current : "default");
+                    if (res.user_file) backend.animationsUserFile = res.user_file;
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: applyAnimationProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res && res.applied) {
+                        backend.statusMessage = "Animation preset applied: " + (res.preset || "");
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                        backend.fetchAnimations();
+                        backend.fetchSettings();
+                        backend.fetchToggles();
+                    } else {
+                        backend.statusMessage = "Failed to apply animation: " + (res && res.error ? res.error : "Unknown error");
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = (res && res.error) ? res.error : "Failed to apply animation";
+                        backend.lastErrorTarget = "user_animations.lua";
+                    }
+                } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
     }
 
     Process {

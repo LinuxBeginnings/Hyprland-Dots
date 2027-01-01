@@ -12,6 +12,11 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- Animation preset selector grid in Control Center — `AnimationsEditor.qml`, `KoolSettingsEngine.py`
+  - Settings -> Animations previously only displayed read-only animation leaves and pointed to `SUPER + SHIFT + A`
+  - Added `AnimationsEditor.qml` showing the active animation (`Current Animation`) and a 3-column grid of all available preset files in `config/hypr/animations/` directly on the page without a pop-up dialog
+  - `KoolSettingsEngine.py` and `KoolSettingsEngine.sh` add `list-animations` and `apply-animation` to list `~/.config/hypr/animations/*.lua`, detect the active preset (or `default` / `custom`), validate syntax with `luac`, back up `user_animations.lua`, copy the selected preset into `UserConfigs/user_animations.lua`, update `UserConfigs/.current_animation`, and reload Hyprland
+  - `tests/test-control-center-engine.sh` pins `list-animations`, `apply-animation`, and revert behavior
 - Foot terminal themes, server controls and config edit buttons — `Foot_themes.sh`, `FootServer.sh`, `ThemesView.qml`
   - Added `config/hypr/UserConfigs/foot.ini` and `config/foot/foot.ini` so personal Foot settings survive upgrades
   - Added `config/hypr/wallust/templates/colors-foot.ini` rendering to `UserConfigs/foot-themes/01-Wallust.ini`

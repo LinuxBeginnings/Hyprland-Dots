@@ -23,6 +23,7 @@ USER_CONFIGS="${KOOLDOTS_USER_CONFIGS:-$HYPR_DIR/UserConfigs}"
 SYSTEM_CONFIGS="${KOOLDOTS_SYSTEM_CONFIGS:-$HYPR_DIR/configs}"
 WAYBAR_DIR="${KOOLDOTS_WAYBAR_DIR:-$HYPR_DIR/waybar}"
 WAYBAR_CONFIGS="${KOOLDOTS_WAYBAR_CONFIGS:-$WAYBAR_DIR/configs}"
+ANIMATIONS_DIR="${KOOLDOTS_ANIMATIONS_DIR:-$HYPR_DIR/animations}"
 
 # Fallback to repo directories if running uninstalled from a repository checkout
 if [[ ! -d "$USER_CONFIGS" && -d "$SCRIPT_DIR/../UserConfigs" ]]; then
@@ -36,6 +37,9 @@ if [[ ! -d "$WAYBAR_CONFIGS" && -d "$SCRIPT_DIR/../waybar/configs" ]]; then
 fi
 if [[ ! -d "$WAYBAR_DIR" && -d "$SCRIPT_DIR/../waybar" ]]; then
   WAYBAR_DIR="$(cd "$SCRIPT_DIR/../waybar" && pwd)"
+fi
+if [[ ! -d "$ANIMATIONS_DIR" && -d "$SCRIPT_DIR/../animations" ]]; then
+  ANIMATIONS_DIR="$(cd "$SCRIPT_DIR/../animations" && pwd)"
 fi
 if [[ ! -d "$HYPR_DIR" && -d "$SCRIPT_DIR/.." ]]; then
   HYPR_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -127,6 +131,9 @@ revert_file() {
 
   if [[ -n "$newest_backup" && -f "$newest_backup" ]]; then
     cp -f "$newest_backup" "$target_file"
+    if [[ "$base_name" == "user_animations.lua" ]]; then
+      rm -f "$USER_CONFIGS/.current_animation"
+    fi
     reload_hyprland
     printf '{"reverted": true, "file": "%s", "source": "%s"}\n' "$target_file" "$newest_backup"
     return 0
@@ -1622,6 +1629,7 @@ run_engine_py() {
   KOOLDOTS_HYPR_DIR="$HYPR_DIR" \
   KOOLDOTS_USER_CONFIGS="$USER_CONFIGS" \
   KOOLDOTS_WAYBAR_DIR="$WAYBAR_DIR" \
+  KOOLDOTS_ANIMATIONS_DIR="$ANIMATIONS_DIR" \
   python3 "$ENGINE_PY" "$@"
 }
 
@@ -1762,6 +1770,39 @@ apply_env() {
   _install_rendered "$rendered"
 }
 
+list_animations() {
+  run_engine_py animations-list
+}
+
+apply_animation() {
+  local preset="${1:-}"
+  if [[ -z "$preset" || "$preset" == */* || "$preset" == "." || "$preset" == ".." ]]; then
+    json_error "Invalid animation preset name"
+    return 1
+  fi
+
+  local preset_file="$ANIMATIONS_DIR/${preset}.lua"
+  if [[ ! -f "$preset_file" ]]; then
+    json_error "Animation preset not found: $preset"
+    return 1
+  fi
+
+  local err_out=""
+  if ! err_out=$(validate_lua_syntax "$preset_file" 2>&1); then
+    json_error "Lua syntax error in ${preset}.lua: $err_out"
+    return 1
+  fi
+
+  mkdir -p "$USER_CONFIGS"
+  local target_file="$USER_CONFIGS/user_animations.lua"
+  create_backup "$target_file"
+  cp -f "$preset_file" "$target_file"
+  printf '%s\n' "$preset" > "$USER_CONFIGS/.current_animation"
+
+  reload_hyprland
+  python3 -c 'import sys, json; print(json.dumps({"applied": True, "preset": sys.argv[1], "file": sys.argv[2]}))' "$preset" "$target_file"
+}
+
 list_monitors() {
   run_engine_py monitors
 }
@@ -1839,6 +1880,12 @@ main() {
     apply-env|env-render)
       apply_env "${1:-[]}"
       ;;
+    list-animations|animations-list)
+      list_animations
+      ;;
+    apply-animation)
+      apply_animation "${1:-}"
+      ;;
     list-monitors)
       list_monitors
       ;;
@@ -1903,7 +1950,7 @@ main() {
       reload_hyprland
       ;;
     *)
-      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|apply-layer-rule|delete-layer-rule|list-startup|get-settings|apply-settings|reset-setting|apply-startup|env-list|apply-env|list-monitors|get-toggles|set-toggle|list-terminal-themes|apply-terminal-theme|list-waybar|get-waybar|clone-waybar|save-waybar|rename-waybar|delete-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
+      echo "Usage: $(basename "$0") <info|list-keybinds|validate-keybinds|apply-keybind|list-rules|apply-rule|apply-layer-rule|delete-layer-rule|list-startup|get-settings|apply-settings|reset-setting|apply-startup|env-list|apply-env|list-animations|apply-animation|list-monitors|get-toggles|set-toggle|list-terminal-themes|apply-terminal-theme|list-waybar|get-waybar|clone-waybar|save-waybar|rename-waybar|delete-waybar|validate-waybar|find-module|revert|copy-error|validate|reload|edit-file>" >&2
       exit 1
       ;;
   esac
