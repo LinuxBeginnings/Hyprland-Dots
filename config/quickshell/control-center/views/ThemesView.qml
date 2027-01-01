@@ -365,226 +365,6 @@ Item {
                     }
                 }
 
-                // 6: Foot Terminal Theme & Server Controls
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 140
-                    radius: 8
-                    color: theme ? theme.surface : "#1c1c20"
-                    border.width: 1
-                    border.color: theme ? theme.border : "#303036"
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 14
-                        spacing: 6
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 10
-
-                            Text {
-                                text: "󰽒"
-                                font.family: theme ? theme.iconFont : "sans-serif"
-                                font.pixelSize: 28
-                                color: theme ? theme.accent : "#cba6f7"
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-                                Text { text: "Foot Theme"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
-                                Text {
-                                    text: "Current: " + (backend && backend.toggles && backend.toggles.foot_theme ? backend.toggles.foot_theme : "Default - no color")
-                                    font.pixelSize: 11
-                                    color: theme ? theme.muted : "#888888"
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            Rectangle {
-                                implicitWidth: 68
-                                implicitHeight: 30
-                                radius: 6
-                                color: thFootEditMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
-                                border.width: 1
-                                border.color: theme ? theme.border : "#35353d"
-                                Text { anchors.centerIn: parent; text: "Edit "; font.pixelSize: 11; font.bold: true; color: theme ? theme.text : "#ffffff" }
-                                MouseArea {
-                                    id: thFootEditMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (backend) backend.editFile(backend.configHome + "/hypr/UserConfigs/foot.ini");
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                implicitWidth: 80
-                                implicitHeight: 30
-                                radius: 6
-                                color: thFootMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
-                                border.width: 1
-                                border.color: theme ? theme.accent : "#cba6f7"
-                                Text { anchors.centerIn: parent; text: "Change 󰑕"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
-                                MouseArea {
-                                    id: thFootMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        themeModal.open("foot", "Foot", backend && backend.toggles ? backend.toggles.foot_theme : "");
-                                    }
-                                }
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            height: 1
-                            color: theme ? theme.border : "#303036"
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 8
-
-                            Rectangle {
-                                width: 8
-                                height: 8
-                                radius: 4
-                                color: (backend && backend.toggles && backend.toggles.foot_server_running)
-                                    ? (theme ? theme.good : "#a6e3a1")
-                                    : (theme ? theme.muted : "#666666")
-                            }
-
-                            Text {
-                                text: "Foot Server: " + (backend && backend.toggles && backend.toggles.foot_server_running ? "Running" : "Stopped")
-                                font.pixelSize: 11
-                                font.bold: true
-                                color: (backend && backend.toggles && backend.toggles.foot_server_running)
-                                    ? (theme ? theme.good : "#a6e3a1")
-                                    : (theme ? theme.muted : "#888888")
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            Rectangle {
-                                implicitWidth: 58
-                                implicitHeight: 26
-                                radius: 5
-                                opacity: !(backend && backend.toggles && backend.toggles.foot_server_running) ? 1.0 : 0.45
-                                color: footStartMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
-                                border.width: 1
-                                border.color: theme ? theme.good : "#a6e3a1"
-                                Text { anchors.centerIn: parent; text: "Start"; font.pixelSize: 10; font.bold: true; color: theme ? theme.good : "#a6e3a1" }
-                                MouseArea {
-                                    id: footStartMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    enabled: !(backend && backend.toggles && backend.toggles.foot_server_running)
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (backend) backend.footServerAction("start");
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                implicitWidth: 58
-                                implicitHeight: 26
-                                radius: 5
-                                opacity: (backend && backend.toggles && backend.toggles.foot_server_running) ? 1.0 : 0.45
-                                color: footStopMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
-                                border.width: 1
-                                border.color: theme ? theme.bad : "#f38ba8"
-                                Text { anchors.centerIn: parent; text: "Stop"; font.pixelSize: 10; font.bold: true; color: theme ? theme.bad : "#f38ba8" }
-                                MouseArea {
-                                    id: footStopMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    enabled: !!(backend && backend.toggles && backend.toggles.foot_server_running)
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (backend) backend.footServerAction("stop");
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                implicitWidth: 64
-                                implicitHeight: 26
-                                radius: 5
-                                color: footRestartMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
-                                border.width: 1
-                                border.color: theme ? theme.accent : "#cba6f7"
-                                Text { anchors.centerIn: parent; text: "Restart"; font.pixelSize: 10; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
-                                MouseArea {
-                                    id: footRestartMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (backend) backend.footServerAction("restart");
-                                    }
-                                }
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 8
-
-                            Text {
-                                text: "Start on Login: " + (backend && backend.toggles && backend.toggles.foot_server_enabled ? "Enabled" : "Disabled")
-                                font.pixelSize: 11
-                                color: (backend && backend.toggles && backend.toggles.foot_server_enabled)
-                                    ? (theme ? theme.good : "#a6e3a1")
-                                    : (theme ? theme.muted : "#888888")
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            Rectangle {
-                                implicitWidth: 118
-                                implicitHeight: 26
-                                radius: 5
-                                color: footStartupMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
-                                border.width: 1
-                                border.color: (backend && backend.toggles && backend.toggles.foot_server_enabled)
-                                    ? (theme ? theme.good : "#a6e3a1")
-                                    : (theme ? theme.accent : "#cba6f7")
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: (backend && backend.toggles && backend.toggles.foot_server_enabled)
-                                        ? "Disable Startup"
-                                        : "Enable on Startup"
-                                    font.pixelSize: 10
-                                    font.bold: true
-                                    color: (backend && backend.toggles && backend.toggles.foot_server_enabled)
-                                        ? (theme ? theme.good : "#a6e3a1")
-                                        : (theme ? theme.accent : "#cba6f7")
-                                }
-                                MouseArea {
-                                    id: footStartupMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (backend) {
-                                            backend.footServerAction(
-                                                (backend.toggles && backend.toggles.foot_server_enabled) ? "disable" : "enable"
-                                            );
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 // 6: Oh-My-Zsh Theme
                 Rectangle {
                     Layout.fillWidth: true
@@ -829,6 +609,227 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     if (backend) backend.launchWlogoutTheme();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 11: Foot Terminal Theme & Server Controls
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 140
+                    radius: 8
+                    color: theme ? theme.surface : "#1c1c20"
+                    border.width: 1
+                    border.color: theme ? theme.border : "#303036"
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 6
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            Text {
+                                text: "󰽒"
+                                font.family: theme ? theme.iconFont : "sans-serif"
+                                font.pixelSize: 28
+                                color: theme ? theme.accent : "#cba6f7"
+                            }
+
+                            ColumnLayout {
+                                spacing: 2
+                                Text { text: "Foot Theme"; font.pixelSize: 13; font.bold: true; color: theme ? theme.text : "#ffffff" }
+                                Text {
+                                    text: "Current: " + (backend && backend.toggles && backend.toggles.foot_theme ? backend.toggles.foot_theme : "Default - no color")
+                                    font.pixelSize: 11
+                                    color: theme ? theme.muted : "#888888"
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                implicitWidth: 68
+                                implicitHeight: 30
+                                radius: 6
+                                color: thFootEditMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                                border.width: 1
+                                border.color: theme ? theme.border : "#35353d"
+                                Text { anchors.centerIn: parent; text: "Edit "; font.pixelSize: 11; font.bold: true; color: theme ? theme.text : "#ffffff" }
+                                MouseArea {
+                                    id: thFootEditMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (backend) backend.editFile(backend.configHome + "/hypr/UserConfigs/foot.ini");
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                implicitWidth: 80
+                                implicitHeight: 30
+                                radius: 6
+                                color: thFootMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                                border.width: 1
+                                border.color: theme ? theme.accent : "#cba6f7"
+                                Text { anchors.centerIn: parent; text: "Change 󰑕"; font.pixelSize: 11; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
+                                MouseArea {
+                                    id: thFootMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        themeModal.open("foot", "Foot", backend && backend.toggles ? backend.toggles.foot_theme : "");
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 1
+                            color: theme ? theme.border : "#303036"
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: (backend && backend.toggles && backend.toggles.foot_server_running)
+                                    ? (theme ? theme.good : "#a6e3a1")
+                                    : (theme ? theme.muted : "#666666")
+                            }
+
+                            Text {
+                                text: "Foot Server: " + (backend && backend.toggles && backend.toggles.foot_server_running ? "Running" : "Stopped")
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: (backend && backend.toggles && backend.toggles.foot_server_running)
+                                    ? (theme ? theme.good : "#a6e3a1")
+                                    : (theme ? theme.muted : "#888888")
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                implicitWidth: 58
+                                implicitHeight: 26
+                                radius: 5
+                                opacity: !(backend && backend.toggles && backend.toggles.foot_server_running) ? 1.0 : 0.45
+                                color: footStartMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                                border.width: 1
+                                border.color: theme ? theme.good : "#a6e3a1"
+                                Text { anchors.centerIn: parent; text: "Start"; font.pixelSize: 10; font.bold: true; color: theme ? theme.good : "#a6e3a1" }
+                                MouseArea {
+                                    id: footStartMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: !(backend && backend.toggles && backend.toggles.foot_server_running)
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (backend) backend.footServerAction("start");
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                implicitWidth: 58
+                                implicitHeight: 26
+                                radius: 5
+                                opacity: (backend && backend.toggles && backend.toggles.foot_server_running) ? 1.0 : 0.45
+                                color: footStopMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                                border.width: 1
+                                border.color: theme ? theme.bad : "#f38ba8"
+                                Text { anchors.centerIn: parent; text: "Stop"; font.pixelSize: 10; font.bold: true; color: theme ? theme.bad : "#f38ba8" }
+                                MouseArea {
+                                    id: footStopMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: !!(backend && backend.toggles && backend.toggles.foot_server_running)
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (backend) backend.footServerAction("stop");
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                implicitWidth: 64
+                                implicitHeight: 26
+                                radius: 5
+                                color: footRestartMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                                border.width: 1
+                                border.color: theme ? theme.accent : "#cba6f7"
+                                Text { anchors.centerIn: parent; text: "Restart"; font.pixelSize: 10; font.bold: true; color: theme ? theme.accent : "#cba6f7" }
+                                MouseArea {
+                                    id: footRestartMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (backend) backend.footServerAction("restart");
+                                    }
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: "Start on Login: " + (backend && backend.toggles && backend.toggles.foot_server_enabled ? "Enabled" : "Disabled")
+                                font.pixelSize: 11
+                                color: (backend && backend.toggles && backend.toggles.foot_server_enabled)
+                                    ? (theme ? theme.good : "#a6e3a1")
+                                    : (theme ? theme.muted : "#888888")
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                implicitWidth: 118
+                                implicitHeight: 26
+                                radius: 5
+                                color: footStartupMouse.containsMouse ? (theme ? theme.hover : "#2c2c34") : (theme ? theme.surfaceAlt : "#222228")
+                                border.width: 1
+                                border.color: (backend && backend.toggles && backend.toggles.foot_server_enabled)
+                                    ? (theme ? theme.good : "#a6e3a1")
+                                    : (theme ? theme.accent : "#cba6f7")
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: (backend && backend.toggles && backend.toggles.foot_server_enabled)
+                                        ? "Disable Startup"
+                                        : "Enable on Startup"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                    color: (backend && backend.toggles && backend.toggles.foot_server_enabled)
+                                        ? (theme ? theme.good : "#a6e3a1")
+                                        : (theme ? theme.accent : "#cba6f7")
+                                }
+                                MouseArea {
+                                    id: footStartupMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (backend) {
+                                            backend.footServerAction(
+                                                (backend.toggles && backend.toggles.foot_server_enabled) ? "disable" : "enable"
+                                            );
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -20,6 +20,10 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
   - Notifies `"Foot terminal not installed"` without enabling when `foot` is missing, and `"Foot themes not installed"` when themes are missing
   - Added Foot Theme card with server status, Start/Stop/Restart, Startup toggle, and config Edit buttons for Foot, Witty, Ghostty, and Kitty (`$VISUAL` -> `$EDITOR` -> `nano`) in `ThemesView.qml`
   - `tests/test-foot-theme-menu.sh` and `tests/test-control-center-engine.sh` pin it
+- Foot and footclient workspace icon and red diamond fallback in Waybar — `ModulesWorkspaces`
+  - Added `foot`, `footclient`, `foot-client`, and `org.codeberg.dnkl.foot` window rewrite rule mapping to terminal icon ` `
+  - Changed `window-rewrite-default` fallback indicator from red `✘` to red diamond `◆` (` <span foreground='#ff0000'>◆</span> `)
+  - Documented the Foot/footclient rule example and updated the fallback icon description in `docs/HOWTO-Add-New-Application-Icons-ModulesWorkspaces.md` and `docs/HOWTO-Add-New-Application-Icons-ModulesWorkspaces.es.md`
 - Quickshell app launcher with Control Center swap toggle — `kool-launcher/`, `TogglesView.qml`
   - Added `config/quickshell/kool-launcher` modeled after `KooL_style-6` with 3D beveled cards and multi-layered drop shadows
   - Bound `SUPER + SHIFT + R` to `QsLauncher.sh toggle` in `system_keybinds.lua` while keeping `SUPER + R` on `cycle_column_width`
