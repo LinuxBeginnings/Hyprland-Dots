@@ -34,6 +34,9 @@ Item {
         "kitty_theme": "Default no color",
         "ghostty_theme": "Default - no color",
         "witty_theme": "Default - no color",
+        "foot_theme": "Default - no color",
+        "foot_server_running": false,
+        "foot_server_enabled": false,
         "zsh_theme": "Default",
         "rofi_theme": "Default",
         "global_theme": "Theme set by wallpaper",
@@ -338,7 +341,22 @@ Item {
         if (term === "kitty") return "Kitty";
         if (term === "ghostty") return "Ghostty";
         if (term === "witty") return "Witty";
+        if (term === "foot") return "Foot";
         return term || "Terminal";
+    }
+
+    function footServerAction(action) {
+        backend.busy = true;
+        var act = action || "status";
+        var verb = act === "start" ? "Starting" :
+                   act === "stop" ? "Stopping" :
+                   act === "restart" ? "Restarting" :
+                   act === "enable" ? "Enabling startup for" :
+                   act === "disable" ? "Disabling startup for" : "Updating";
+        backend.statusMessage = verb + " Foot server...";
+        backend.statusType = "normal";
+        footServerProcess.command = [backend.script, "foot-server", act];
+        footServerProcess.running = true;
     }
 
     function applyTerminalTheme(term, themeName) {
@@ -388,6 +406,36 @@ Item {
                         backend.lastErrorTarget = (res.terminal || "terminal") + " config";
                     }
                 } catch (e) {}
+            }
+        }
+        onExited: function() { backend.busy = false; }
+    }
+
+    Process {
+        id: footServerProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse(text);
+                    if (res && res.ok) {
+                        if (res.action === "enable" || res.action === "disable") {
+                            backend.statusMessage = "Foot server startup " + (res.enabled_on_startup ? "enabled" : "disabled") + " in user_startup.lua";
+                        } else {
+                            var stateLabel = res.running ? "Running" : "Stopped";
+                            backend.statusMessage = "Foot server " + (res.action || "updated") + " (" + stateLabel + ")";
+                        }
+                        backend.statusType = "success";
+                        backend.hasError = false;
+                    } else if (res) {
+                        backend.statusMessage = res.error || "Foot server command failed";
+                        backend.statusType = "error";
+                        backend.hasError = true;
+                        backend.lastErrorMessage = res.error || "Foot server command failed";
+                        backend.lastErrorTarget = "foot.ini";
+                    }
+                } catch (e) {}
+                backend.fetchToggles();
+                fetchStartupProcess.running = true;
             }
         }
         onExited: function() { backend.busy = false; }

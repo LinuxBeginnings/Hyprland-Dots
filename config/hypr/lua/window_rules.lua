@@ -114,7 +114,7 @@ apply_window_rule({
 apply_window_rule({
   name = "tag-terminal-emulators",
   match = {
-    class = "^(ghostty|wezterm|Alacritty|kitty|kitty-dropterm)$",
+    class = "^(ghostty|witty|com\\.witty_terminal\\.witty|foot|footclient|wezterm|Alacritty|kitty|kitty-dropterm)$",
   },
   tag = "+terminal",
 })

@@ -81,12 +81,13 @@ launch_command_string() {
 }
 
 build_terminal_command() {
-  local term_cmd payload bin q_payload user_kitty_cfg user_witty_cfg
+  local term_cmd payload bin q_payload user_kitty_cfg user_witty_cfg user_foot_cfg
   term_cmd="$(trim "${1:-}")"
   payload="$(trim "${2:-}")"
   bin="$(command_bin_from_string "$term_cmd" 2>/dev/null || true)"
   user_kitty_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/kitty.conf"
   user_witty_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/witty.conf"
+  user_foot_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/foot.ini"
 
   if [[ -z "$payload" ]]; then
     if [[ "$bin" == "kitty" && "$term_cmd" != *"--config"* && "$term_cmd" != *"-c "* && -f "$user_kitty_cfg" ]]; then
@@ -95,6 +96,10 @@ build_terminal_command() {
     fi
     if [[ "$bin" == "witty" && "$term_cmd" != *"--config-file"* && -f "$user_witty_cfg" ]]; then
       printf '%s --config-file="%s"' "$term_cmd" "$user_witty_cfg"
+      return 0
+    fi
+    if [[ "$bin" == "foot" && "$term_cmd" != *"--config"* && "$term_cmd" != *"-c "* && -f "$user_foot_cfg" ]]; then
+      printf '%s --config="%s"' "$term_cmd" "$user_foot_cfg"
       return 0
     fi
     printf '%s' "$term_cmd"
@@ -138,6 +143,13 @@ build_terminal_command() {
     esac
     ;;
   foot)
+    local foot_cfg_arg=""
+    if [[ "$term_cmd" != *"--config"* && "$term_cmd" != *"-c "* && -f "$user_foot_cfg" ]]; then
+      foot_cfg_arg="--config=\"$user_foot_cfg\" "
+    fi
+    printf '%s %ssh -c %s' "$term_cmd" "$foot_cfg_arg" "$q_payload"
+    ;;
+  footclient)
     printf '%s sh -c %s' "$term_cmd" "$q_payload"
     ;;
   *)
@@ -169,6 +181,7 @@ append_unique_candidate "$preferred_term"
 append_unique_candidate "kitty"
 append_unique_candidate "ghostty"
 append_unique_candidate "witty"
+append_unique_candidate "foot"
 append_unique_candidate "alacritty"
 append_unique_candidate "wezterm"
 append_unique_candidate "konsole"
@@ -196,7 +209,7 @@ done
 if [[ -n "$payload_cmd" ]]; then
   notify_msg critical "Unable to launch terminal for command '$payload_cmd'."
 else
-  notify_msg critical "Unable to launch terminal. Install one of: kitty, ghostty, alacritty, wezterm, konsole, gnome-terminal."
+  notify_msg critical "Unable to launch terminal. Install one of: kitty, ghostty, witty, foot, alacritty, wezterm, konsole, gnome-terminal."
 fi
 
 exit 1

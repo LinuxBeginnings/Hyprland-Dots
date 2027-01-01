@@ -201,6 +201,7 @@
 		"class<kitty-dropterm>": " ",
 		"class<com.mitchellh.ghostty>": " ",
 		"class<com.witty_terminal.witty|[Ww]itty>": " ",
+		"class<foot|footclient>": " ",
 		"class<org.wezfurlong.wezterm>": " ",
 		"class<waveterm>": " 🌊",
 		"class<play.mii.Boxxy>": " ",

@@ -10,6 +10,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- Foot terminal themes, server controls and config edit buttons — `Foot_themes.sh`, `FootServer.sh`, `ThemesView.qml`
 - Quickshell app launcher with Control Center swap toggle — `kool-launcher/`, `TogglesView.qml`
 - Dedicated Themes page with Global and Rofi theme selectors — `ThemesView.qml`, `ThemeChanger.sh`
 - Oh-My-Zsh theme selection in Control Center — `ThemesView.qml`, `ZshChangeTheme.sh`

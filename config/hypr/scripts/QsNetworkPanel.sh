@@ -688,7 +688,7 @@ open_auth_url_if_found() {
 }
 
 list_installed_terminals() {
-  local -a candidates=(kitty ghostty alacritty foot wezterm konsole gnome-terminal xfce4-terminal ptyxis urxvt xterm warp-terminal)
+  local -a candidates=(kitty ghostty witty alacritty foot footclient wezterm konsole gnome-terminal xfce4-terminal ptyxis urxvt xterm warp-terminal)
   local -A seen=()
   local -a discovered=()
   local c
@@ -741,7 +741,8 @@ viewer_terminal() {
   bin="${term%% *}"
   bin="${bin##*/}"
   case "$bin" in
-    kitty | ghostty | alacritty) printf '%s --class qs-network-viewer' "$term" ;;
+    kitty | ghostty | witty | alacritty) printf '%s --class qs-network-viewer' "$term" ;;
+    foot | footclient) printf '%s --app-id=qs-network-viewer' "$term" ;;
     *) printf '%s' "$term" ;;
   esac
 }

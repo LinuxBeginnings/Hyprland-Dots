@@ -367,6 +367,20 @@ done
 assert_contains "$EDITOR_LOG" "$UC/user_keybinds.lua" \
   "the editor was not handed the file" && pass_msg
 
+it "edit-file uses VISUAL then EDITOR then nano when user_defaults.lua is unset"
+cat >"$UC/user_defaults.lua" <<'LUA'
+KOOLDOTS_DEFAULTS = KOOLDOTS_DEFAULTS or {}
+LUA
+rm -f "$UC/user_env.lua" "$SYS/system_env.lua"
+vis_out=$(VISUAL="kooldots-test-editor" EDITOR="other-editor" run_engine edit-file "$UC/user_keybinds.lua")
+assert_contains "$vis_out" '"editor": "kooldots-test-editor"' "VISUAL was not preferred"
+ed_out=$(VISUAL="" EDITOR="kooldots-test-editor" run_engine edit-file "$UC/user_keybinds.lua")
+assert_contains "$ed_out" '"editor": "kooldots-test-editor"' "EDITOR fallback was not used"
+seed_test_env
+wait
+sleep 0.2
+pass_msg
+
 it "nothing this run launched is still alive"
 # The regression guard for the leak: no editor, terminal or engine process may
 # outlive the suite. $WORK is unique to this run, so a leftover from an earlier
@@ -804,7 +818,7 @@ run_engine set-toggle update_news >/dev/null
 toggles_back=$(run_engine get-toggles)
 assert_contains "$toggles_back" '"update_news_enabled": false' "update banner was not restored" && pass_msg
 
-it "get-toggles reports kitty, ghostty, witty, zsh, rofi and global theme states"
+it "get-toggles reports kitty, ghostty, witty, foot, zsh, rofi and global theme states"
 seed_test_env
 mkdir -p "$UC/kitty-themes" "$HYPR/rofi" "$STATE/hypr"
 cat >"$UC/kitty.conf" <<'EOF'
@@ -815,6 +829,9 @@ theme = "Catppuccin Mocha"
 EOF
 cat >"$UC/witty.conf" <<'EOF'
 theme = "Dracula"
+EOF
+cat >"$UC/foot.ini" <<'EOF'
+include=/usr/share/foot/themes/catppuccin-mocha
 EOF
 cat >"$INST/.zshrc" <<'EOF'
 ZSH_THEME="agnoster"
@@ -827,6 +844,9 @@ toggles_terms=$(ZDOTDIR="$INST" XDG_CACHE_HOME="$WORK/cache" run_engine get-togg
 assert_contains "$toggles_terms" '"kitty_theme": "Set by wallpaper"' "kitty theme not reported"
 assert_contains "$toggles_terms" '"ghostty_theme": "Catppuccin Mocha"' "ghostty theme not reported"
 assert_contains "$toggles_terms" '"witty_theme": "Dracula"' "witty theme not reported"
+assert_contains "$toggles_terms" '"foot_theme": "catppuccin-mocha"' "foot theme not reported"
+assert_contains "$toggles_terms" '"foot_server_running":' "foot_server_running not reported"
+assert_contains "$toggles_terms" '"foot_server_enabled": false' "foot_server_enabled not reported"
 assert_contains "$toggles_terms" '"zsh_theme": "agnoster"' "zsh theme not reported"
 assert_contains "$toggles_terms" '"rofi_theme": "KooL_style-4"' "rofi theme not reported"
 assert_contains "$toggles_terms" '"global_theme": "Catppuccin-Mocha"' "global theme not reported" && pass_msg

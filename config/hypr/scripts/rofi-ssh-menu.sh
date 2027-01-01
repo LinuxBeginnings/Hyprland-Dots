@@ -110,9 +110,20 @@ if command -v ghostty >/dev/null 2>&1; then
   exec ghostty -e sh -lc "ssh ${selected_host}"
 fi
 
+if command -v witty >/dev/null 2>&1; then
+  exec witty -e sh -lc "ssh ${selected_host}"
+fi
+
+if command -v foot >/dev/null 2>&1; then
+  if [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/foot.ini" ]]; then
+    exec foot --config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/foot.ini" --title="SSH ${selected_host}" sh -lc "ssh ${selected_host}"
+  fi
+  exec foot --title="SSH ${selected_host}" sh -lc "ssh ${selected_host}"
+fi
+
 if command -v alacritty >/dev/null 2>&1; then
   exec alacritty -e sh -lc "ssh ${selected_host}"
 fi
 
-notify "No supported terminal found (kitty, ghostty, alacritty). Unable to start SSH session."
+notify "No supported terminal found (kitty, ghostty, witty, foot, alacritty). Unable to start SSH session."
 exit 1

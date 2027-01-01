@@ -1,4 +1,4 @@
-// Modal dialog for selecting global, Rofi, terminal and shell themes (Global, Rofi, Kitty, Ghostty, Witty, Oh-My-Zsh) with apply / cancel
+// Modal dialog for selecting global, Rofi, terminal and shell themes (Global, Rofi, Kitty, Ghostty, Witty, Foot, Oh-My-Zsh) with apply / cancel
 
 import QtQuick
 import QtQuick.Layouts
@@ -67,7 +67,8 @@ Item {
                         backend.activeThemeTerminal === "rofi" ? "󰀻" :
                         backend.activeThemeTerminal === "kitty" ? "󰄛" :
                         backend.activeThemeTerminal === "ghostty" ? "󰊠" :
-                        backend.activeThemeTerminal === "witty" ? "󰞷" : ""
+                        backend.activeThemeTerminal === "witty" ? "󰞷" :
+                        backend.activeThemeTerminal === "foot" ? "󰽒" : ""
                     ) : "󰏘"
                     font.family: theme ? theme.iconFont : "sans-serif"
                     font.pixelSize: 22

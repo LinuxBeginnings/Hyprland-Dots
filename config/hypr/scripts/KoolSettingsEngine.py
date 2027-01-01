@@ -1572,6 +1572,99 @@ def _witty_theme():
     return "Default - no color"
 
 
+def _foot_theme():
+    cfg = target_path("foot.ini")
+    if not os.path.isfile(cfg):
+        return "Default - no color"
+    try:
+        with open(cfg, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("#") or not line:
+                    continue
+                if line.startswith("include") and "=" in line:
+                    val = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    if not val or val.endswith("UserConfigs/foot.ini"):
+                        continue
+                    base = os.path.basename(val)
+                    if base in ("01-Wallust.ini", "01-Wallust.conf"):
+                        return "Set by wallpaper"
+                    if base:
+                        return base
+    except Exception:
+        pass
+    return "Default - no color"
+
+
+def _foot_server_running():
+    pid_file = os.environ.get("KOOLDOTS_FOOT_PID_FILE", "")
+    if pid_file and os.path.isfile(pid_file):
+        try:
+            with open(pid_file, "r", encoding="utf-8", errors="ignore") as f:
+                pid = f.read().strip()
+            if pid.isdigit() and os.path.exists("/proc/" + pid):
+                return True
+        except Exception:
+            pass
+
+    target_sock = os.environ.get("KOOLDOTS_FOOT_SOCKET", "")
+    try:
+        for entry in os.listdir("/proc"):
+            if not entry.isdigit():
+                continue
+            cmdline_path = os.path.join("/proc", entry, "cmdline")
+            try:
+                with open(cmdline_path, "rb") as f:
+                    raw = f.read()
+                if not raw:
+                    continue
+                parts = [p.decode("utf-8", errors="ignore") for p in raw.split(b"\x00") if p]
+                if not parts:
+                    continue
+                if os.path.basename(parts[0]) != "foot":
+                    continue
+                for arg in parts[1:]:
+                    if arg in ("-s", "--server") or arg.startswith("-s=") or arg.startswith("--server="):
+                        if not target_sock or target_sock in arg:
+                            return True
+            except Exception:
+                continue
+    except Exception:
+        pass
+
+    if not target_sock and not pid_file:
+        try:
+            res = subprocess.run(
+                ["systemctl", "--user", "is-active", "--quiet", "foot-server.service"],
+                capture_output=True,
+                timeout=2,
+            )
+            if res.returncode == 0:
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def _foot_server_enabled():
+    path = target_path("user_startup.lua")
+    if not os.path.isfile(path):
+        return False
+    try:
+        pat = re.compile(
+            r'^\s*(?:exec_once\(\s*)?["\'][^"\']*(?:FootServer\.sh|foot(?:\s.*)?\s(?:--server|-s))[^"\']*["\']'
+        )
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                if line.lstrip().startswith("--"):
+                    continue
+                if pat.search(line):
+                    return True
+    except Exception:
+        pass
+    return False
+
+
 def _zsh_theme():
     zdotdir = os.environ.get("ZDOTDIR") or os.path.expanduser("~")
     zsh_path = os.path.join(zdotdir, ".zshrc")
@@ -1746,6 +1839,9 @@ def cmd_toggles():
         "kitty_theme": _kitty_theme(),
         "ghostty_theme": _ghostty_theme(),
         "witty_theme": _witty_theme(),
+        "foot_theme": _foot_theme(),
+        "foot_server_running": _foot_server_running(),
+        "foot_server_enabled": _foot_server_enabled(),
         "zsh_theme": _zsh_theme(),
         "rofi_theme": _rofi_theme(),
         "global_theme": _global_theme(),

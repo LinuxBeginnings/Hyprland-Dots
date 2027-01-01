@@ -321,8 +321,10 @@ if wallust "${wallust_args[@]}" theme -- "${choice}" >"$wallust_log" 2>&1; then
     "Global theme changed" "Selected: ${choice}"
 
   # Wait until template targets exist, are newer than start_ts, and are stable (size/mtime stops changing)
-  # Ensure Ghostty and GTK-3.0 directories exist so Wallust can write targets even if not yet created
+  # Ensure Ghostty, Witty, Foot and GTK-3.0 directories exist so Wallust can write targets even if not yet created
   mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/ghostty-themes" \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/witty-themes" \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/foot-themes" \
     "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0" || true
 
   targets=(

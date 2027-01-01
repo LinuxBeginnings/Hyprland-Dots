@@ -813,6 +813,14 @@ set_toggle() {
         apply_terminal_theme "witty" "$val"
       fi
       ;;
+    foot_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "foot" "$val"
+      fi
+      ;;
+    foot_server)
+      foot_server_ctl "${val:-status}"
+      ;;
     zsh_theme)
       if [[ -n "$val" ]]; then
         apply_terminal_theme "zsh" "$val"
@@ -850,6 +858,9 @@ list_terminal_themes() {
     witty)
       script_file="$SCRIPTS_DIR/Witty_themes.sh"
       ;;
+    foot)
+      script_file="$SCRIPTS_DIR/Foot_themes.sh"
+      ;;
     zsh)
       script_file="$SCRIPTS_DIR/ZshChangeTheme.sh"
       ;;
@@ -871,16 +882,16 @@ list_terminal_themes() {
 
   if [[ -f "$script_file" ]]; then
     local cur themes_json
-    cur=$(bash "$script_file" --current 2>/dev/null || echo "")
-    themes_json=$(python3 -c '
+    cur=$(KOOLDOTS_USER_CONFIGS="$USER_CONFIGS" "$BASH" "$script_file" --current 2>/dev/null || echo "")
+    themes_json=$(KOOLDOTS_USER_CONFIGS="$USER_CONFIGS" python3 -c '
 import sys, subprocess, json
 try:
-    out = subprocess.run(["bash", sys.argv[1], "--list"], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run([sys.argv[1], sys.argv[2], "--list"], capture_output=True, text=True, check=True).stdout
     lines = [l.strip() for l in out.splitlines() if l.strip()]
     print(json.dumps(lines))
 except Exception:
     print("[]")
-' "$script_file")
+' "$BASH" "$script_file")
     python3 -c 'import sys, json; print(json.dumps({"terminal": sys.argv[1], "current": sys.argv[2], "themes": json.loads(sys.argv[3])}))' "$term" "$cur" "$themes_json"
   else
     printf '{"terminal": "%s", "current": "", "themes": []}\n' "$term"
@@ -906,6 +917,9 @@ apply_terminal_theme() {
     witty)
       script_file="$SCRIPTS_DIR/Witty_themes.sh"
       ;;
+    foot)
+      script_file="$SCRIPTS_DIR/Foot_themes.sh"
+      ;;
     zsh)
       script_file="$SCRIPTS_DIR/ZshChangeTheme.sh"
       ;;
@@ -922,11 +936,11 @@ apply_terminal_theme() {
   esac
 
   if [[ -f "$script_file" ]]; then
-    bash "$script_file" --set "$theme_name" >/dev/null 2>&1
+    KOOLDOTS_USER_CONFIGS="$USER_CONFIGS" "$BASH" "$script_file" --set "$theme_name" >/dev/null 2>&1
     local ret=$?
     if [[ $ret -eq 0 ]]; then
       if [[ "$term" == "zsh" && "$theme_name" == "Random" ]]; then
-        theme_name=$(bash "$script_file" --current 2>/dev/null || echo "$theme_name")
+        theme_name=$(KOOLDOTS_USER_CONFIGS="$USER_CONFIGS" "$BASH" "$script_file" --current 2>/dev/null || echo "$theme_name")
       fi
       printf '{"applied": true, "terminal": "%s", "theme": "%s"}\n' "$term" "$theme_name"
     else
@@ -934,6 +948,20 @@ apply_terminal_theme() {
     fi
   else
     printf '{"applied": false, "error": "Theme script not found: %s"}\n' "$(basename "$script_file")"
+  fi
+}
+
+foot_server_ctl() {
+  local action="${1:-status}"
+  local script_file="$SCRIPTS_DIR/FootServer.sh"
+  if [[ ! -x "$script_file" && -f "$script_file" ]]; then
+    chmod +x "$script_file" || true
+  fi
+  if [[ -f "$script_file" ]]; then
+    KOOLDOTS_USER_CONFIGS="$USER_CONFIGS" "$BASH" "$script_file" "$action" --json
+  else
+    printf '{"action": "%s", "ok": false, "running": false, "error": "FootServer.sh not found"}\n' "$action"
+    return 1
   fi
 }
 
@@ -957,14 +985,33 @@ edit_file() {
   fi
 
   local term="kitty"
-  local edit="nvim"
-  local visual=""
-  local visual_explicit=0
+  local cfg_edit=""
+  local cfg_visual=""
 
   local lua_defaults="$USER_CONFIGS/user_defaults.lua"
   local sys_defaults="$HYPR_DIR/lua/user_defaults.lua"
   local user_env="$USER_CONFIGS/user_env.lua"
   local sys_env="$HYPR_DIR/configs/system_env.lua"
+
+  for env_file in "$sys_env" "$user_env"; do
+    if [[ -f "$env_file" ]]; then
+      local ee ev
+      ee=$(sed -n 's/^[[:space:]]*hl\.env([[:space:]]*["\x27]EDITOR["\x27][[:space:]]*,[[:space:]]*["\x27]\([^"\x27]*\)["\x27].*$/\1/p' "$env_file" | tail -n1 || true)
+      ev=$(sed -n 's/^[[:space:]]*hl\.env([[:space:]]*["\x27]VISUAL["\x27][[:space:]]*,[[:space:]]*["\x27]\([^"\x27]*\)["\x27].*$/\1/p' "$env_file" | tail -n1 || true)
+      [[ -n "$ee" ]] && cfg_edit="$ee"
+      [[ -n "$ev" ]] && cfg_visual="$ev"
+    fi
+  done
+
+  if [[ -f "$sys_defaults" ]]; then
+    local st se sv
+    st=$(sed -n 's/^[[:space:]]*KOOLDOTS_DEFAULTS\.term[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$sys_defaults" | tail -n1 || true)
+    se=$(sed -n 's/^[[:space:]]*KOOLDOTS_DEFAULTS\.edit[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$sys_defaults" | tail -n1 || true)
+    sv=$(sed -n 's/^[[:space:]]*KOOLDOTS_DEFAULTS\.visual[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$sys_defaults" | tail -n1 || true)
+    [[ -n "$st" ]] && term="$st"
+    [[ -n "$se" && -z "$cfg_edit" ]] && cfg_edit="$se"
+    [[ -n "$sv" && -z "$cfg_visual" ]] && cfg_visual="$sv"
+  fi
 
   if [[ -f "$lua_defaults" ]]; then
     local lt le lv
@@ -972,64 +1019,29 @@ edit_file() {
     le=$(sed -n 's/^[[:space:]]*KOOLDOTS_DEFAULTS\.edit[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$lua_defaults" | tail -n1 || true)
     lv=$(sed -n 's/^[[:space:]]*KOOLDOTS_DEFAULTS\.visual[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$lua_defaults" | tail -n1 || true)
     [[ -n "$lt" ]] && term="$lt"
-    [[ -n "$le" ]] && edit="$le"
-    if [[ -n "$lv" ]]; then
-      visual="$lv"
-      visual_explicit=1
-    fi
+    [[ -n "$le" ]] && cfg_edit="$le"
+    [[ -n "$lv" ]] && cfg_visual="$lv"
   fi
 
-  for env_file in "$user_env" "$sys_env"; do
-    if [[ -f "$env_file" ]]; then
-      local ee ev
-      ee=$(sed -n 's/^[[:space:]]*hl\.env([[:space:]]*["\x27]EDITOR["\x27][[:space:]]*,[[:space:]]*["\x27]\([^"\x27]*\)["\x27].*$/\1/p' "$env_file" | tail -n1 || true)
-      ev=$(sed -n 's/^[[:space:]]*hl\.env([[:space:]]*["\x27]VISUAL["\x27][[:space:]]*,[[:space:]]*["\x27]\([^"\x27]*\)["\x27].*$/\1/p' "$env_file" | tail -n1 || true)
-      [[ -n "$ee" ]] && edit="$ee"
-      if [[ -n "$ev" ]]; then
-        visual="$ev"
-        visual_explicit=1
-      fi
-    fi
-  done
-
-  if [[ -z "${edit:-}" && -f "$sys_defaults" ]]; then
-    local se
-    se=$(sed -n 's/^[[:space:]]*KOOLDOTS_DEFAULTS\.edit[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$sys_defaults" | tail -n1 || true)
-    [[ -n "$se" ]] && edit="$se"
-  fi
-  if [[ -z "${term:-}" && -f "$sys_defaults" ]]; then
-    local st
-    st=$(sed -n 's/^[[:space:]]*KOOLDOTS_DEFAULTS\.term[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$sys_defaults" | tail -n1 || true)
-    [[ -n "$st" ]] && term="$st"
+  # Editor resolution: use configured/current $VISUAL, fallback to $EDITOR,
+  # and if not defined fallback to nano.
+  local chosen_editor=""
+  if [[ -n "$cfg_visual" ]]; then
+    chosen_editor="$cfg_visual"
+  elif [[ -n "$cfg_edit" ]]; then
+    chosen_editor="$cfg_edit"
+  elif [[ -n "${VISUAL:-}" ]]; then
+    chosen_editor="$VISUAL"
+  elif [[ -n "${EDITOR:-}" ]]; then
+    chosen_editor="$EDITOR"
+  else
+    chosen_editor="nano"
   fi
 
-  if [[ -z "${edit:-}" ]]; then
-    edit="${EDITOR:-}"
-  fi
-  if [[ -z "${edit:-}" ]]; then
-    if command -v nvim >/dev/null 2>&1; then
-      edit="nvim"
-    elif command -v vim >/dev/null 2>&1; then
-      edit="vim"
-    else
-      edit="nano"
-    fi
-  fi
-
-  local -a edit_cmd visual_cmd selected_cmd
-  read -r -a edit_cmd <<<"$edit"
-  selected_cmd=("${edit_cmd[@]}")
-
-  if [[ $visual_explicit -eq 1 && -n "$visual" ]]; then
-    read -r -a visual_cmd <<<"$visual"
-    local vbin
-    vbin="$(basename "${visual_cmd[0]}")"
-    case "$vbin" in
-      vi|vim|nvim|nano|hx|helix|kak|micro|emacs-nox|ttt) ;;
-      *)
-        selected_cmd=("${visual_cmd[@]}")
-        ;;
-    esac
+  local -a selected_cmd
+  read -r -a selected_cmd <<<"$chosen_editor"
+  if [[ ${#selected_cmd[@]} -eq 0 ]]; then
+    selected_cmd=("nano")
   fi
 
   local sbin
@@ -1058,6 +1070,10 @@ edit_file() {
       kitty "${selected_cmd[@]}" "$target_file" >/dev/null 2>&1 &
     elif command -v ghostty >/dev/null 2>&1; then
       ghostty -e "${selected_cmd[@]}" "$target_file" >/dev/null 2>&1 &
+    elif command -v witty >/dev/null 2>&1; then
+      witty -e "${selected_cmd[@]}" "$target_file" >/dev/null 2>&1 &
+    elif command -v foot >/dev/null 2>&1; then
+      foot "${selected_cmd[@]}" "$target_file" >/dev/null 2>&1 &
     elif command -v alacritty >/dev/null 2>&1; then
       alacritty -e "${selected_cmd[@]}" "$target_file" >/dev/null 2>&1 &
     else
@@ -1843,6 +1859,9 @@ main() {
       ;;
     apply-terminal-theme)
       apply_terminal_theme "$@"
+      ;;
+    foot-server)
+      foot_server_ctl "${1:-status}"
       ;;
     list-waybar|list-waybar-configs)
       list_waybar_configs

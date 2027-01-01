@@ -449,7 +449,7 @@ edit_command_field() {
   local -a candidates=()
   case "$key" in
     term)
-      candidates=(kitty ghostty alacritty foot wezterm urxvt xterm ptyxis warp-terminal konsole gnome-terminal xfce4-terminal)
+      candidates=(kitty ghostty witty foot footclient alacritty wezterm urxvt xterm ptyxis warp-terminal konsole gnome-terminal xfce4-terminal)
       ;;
     edit)
       candidates=(nvim vim nano hx helix kak micro ttt emacs jed joe mg)

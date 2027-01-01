@@ -50,7 +50,7 @@ Item {
             "title": "Themes & Wallpaper",
             "file": "Wallust Global Themes, Rofi, Terminal, Shell & Screen Styling",
             "summary": "Manage global Wallust palettes, Rofi, terminals, Oh-My-Zsh, and wallpapers.",
-            "description": "Customize your desktop appearance and application themes from one place:\n\n• Global Theme: Apply a Wallust global color scheme across Waybar, Rofi, Hyprland, and terminals, or follow the current wallpaper.\n• Rofi Theme: Switch Rofi launcher layout and styling presets.\n• Terminal & Shell Themes: Switch Kitty, Ghostty, Witty, and Oh-My-Zsh themes.\n• Desktop Wallpaper: Browse and apply a new desktop background wallpaper.\n• SDDM Wallpaper: Update the login screen background.\n• Hyprlock Screen: Update the lock screen background.\n• Wlogout Theme: Choose power menu layout and icon style preset."
+            "description": "Customize your desktop appearance and application themes from one place:\n\n• Global Theme: Apply a Wallust global color scheme across Waybar, Rofi, Hyprland, and terminals, or follow the current wallpaper.\n• Rofi Theme: Switch Rofi launcher layout and styling presets.\n• Terminal & Shell Themes: Switch Kitty, Ghostty, Witty, Foot, and Oh-My-Zsh themes, edit terminal configs in your default editor ($VISUAL / $EDITOR / nano), and manage the Foot server.\n• Desktop Wallpaper: Browse and apply a new desktop background wallpaper.\n• SDDM Wallpaper: Update the login screen background.\n• Hyprlock Screen: Update the lock screen background.\n• Wlogout Theme: Choose power menu layout and icon style preset."
         },
         "monitors": {
             "title": "Monitors & Display Profiles",
