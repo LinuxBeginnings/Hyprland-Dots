@@ -23,6 +23,8 @@ PROFILE_LOG="$SANDBOX/profile-calls.log"
 # ~/.config/hypr/monitors.conf on the machine is never consulted.
 NWG_CONF="$SANDBOX/nwg-monitors.conf"
 NWG_STAMP="$SANDBOX/kooldots-display-profiles/nwg-import.stamp"
+NWG_LUA="$SANDBOX/nwg-monitors.lua"
+NWG_LUA_STAMP="$SANDBOX/kooldots-display-profiles/nwg-lua-import.stamp"
 # nwg-displays' Workspace -> Output assignments: a second file, its own stamp.
 NWG_WS_CONF="$SANDBOX/nwg-workspaces.conf"
 NWG_WS_STAMP="$SANDBOX/kooldots-display-profiles/nwg-workspaces-import.stamp"
@@ -64,6 +66,8 @@ run_watcher() {
     # The tests that cover it re-enable it.
     "MW_NWG_CONF=$NWG_CONF"
     "MW_NWG_STAMP=$NWG_STAMP"
+    "MW_NWG_LUA=$NWG_LUA"
+    "MW_NWG_LUA_STAMP=$NWG_LUA_STAMP"
     "MW_NWG_WS_CONF=$NWG_WS_CONF"
     "MW_NWG_WS_STAMP=$NWG_WS_STAMP"
     "MW_NWG_PROC="
@@ -89,6 +93,7 @@ start_watcher_bg() {  # <linger seconds>
       "MW_RECONNECT_DELAY=0.1" "MW_MAX_RECONNECTS=0" "MW_RUNTIME_DIR=$SANDBOX" \
       "MW_LOG_FILE=$SANDBOX/watcher.log" "MW_RETRY_DELAY=0.3" \
       "MW_NWG_CONF=$NWG_CONF" "MW_NWG_STAMP=$NWG_STAMP" "MW_NWG_PROC=" \
+      "MW_NWG_LUA=$NWG_LUA" "MW_NWG_LUA_STAMP=$NWG_LUA_STAMP" \
       "MW_NWG_WS_CONF=$NWG_WS_CONF" "MW_NWG_WS_STAMP=$NWG_WS_STAMP" \
       "MW_IDLE_POLL=0.3" "MW_EVENT_FILE=$FIXTURES/events-unrelated.txt" \
       "MW_EVENT_LINGER=$1" \
@@ -493,6 +498,17 @@ sleep 1.0
 stop_watcher_bg
 [[ "$(grep -c 'import-nwg' "$PROFILE_LOG" || true)" == "0" ]] \
   || fail "a file with no monitor= line was imported"
+pass_msg
+
+it "a Lua monitors.lua written by a directly-run nwg-displays is imported"
+rm -f "$NWG_LUA" "$NWG_LUA_STAMP"
+start_watcher_bg 3
+sleep 0.8
+printf 'hl.monitor({ output = "eDP-1", mode = "1920x1080@60.00", position = "0x0", scale = "1", transform = 0, disabled = false })\n' >"$NWG_LUA"
+sleep 1.2
+stop_watcher_bg
+assert_contains "$PROFILE_LOG" 'import-nwg' "the controller was asked to import it"
+assert_contains "$PROFILE_LOG" "$NWG_LUA" "and the Lua file nwg wrote is the one named"
 pass_msg
 
 # --- nwg-displays' workspace assignments ------------------------------------

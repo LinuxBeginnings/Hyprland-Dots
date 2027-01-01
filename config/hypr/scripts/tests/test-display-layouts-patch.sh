@@ -29,6 +29,7 @@ PATCH82="$PATCH_DIR/82-monitors-lua-reset.sh"
 PATCH83="$PATCH_DIR/83-user-laptops-lid-open.sh"
 PATCH84="$PATCH_DIR/84-user-laptops-single-monitor.sh"
 PATCH85="$PATCH_DIR/85-monitor-profile-refresh-rate.sh"
+PATCH96="$PATCH_DIR/96-user-laptops-no-internal-panel.sh"
 WORK="$(mktemp -d)"; trap 'rm -rf -- "$WORK"' EXIT
 
 # The suite is installed with the rest of config/hypr, but the patches it tests
@@ -591,5 +592,35 @@ env KOOLDOTS_CONFIG_HOME="$WORK/mp85-empty" KOOLDOTS_LOG="$WORK/patch85.log" \
   bash "$PATCH85" >/dev/null 2>&1 && pass_msg || fail "must exit 0 with nothing to patch"
 it "the high-refresh patch invents no config tree"
 if [[ -e "$WORK/mp85-empty/hypr" ]]; then fail "it created a config tree"; else pass_msg; fi
+
+# --- patches/96-user-laptops-no-internal-panel.sh ---------------------------
+LU96="$WORK/lu96"
+UC96="$LU96/hypr/UserConfigs/user_laptops.lua"
+
+seed_patch96() {
+  rm -rf "$LU96"
+  mkdir -p "$LU96/hypr/UserConfigs"
+  sed -e 's/^-- Detect the internal panel name dynamically (nil on a desktop with none)$/-- Detect the internal panel name dynamically/' \
+      -e 's/^  return nil$/  return FALLBACK_INTERNAL/' \
+      -e '/^  if not internal then$/,/^  end$/d' \
+      "$SCRIPT_DIR/../UserConfigs/user_laptops.lua" >"$UC96"
+}
+
+run_patch96() {
+  env KOOLDOTS_CONFIG_HOME="$LU96" KOOLDOTS_LOG="$WORK/patch96.log" bash "$PATCH96"
+}
+
+seed_patch96
+it "patch 96 runs cleanly on a pre-fix user_laptops.lua"
+run_patch96 >/dev/null 2>&1 && pass_msg || fail "patch 96 exited non-zero"
+
+it "patch 96 makes a pre-fix user_laptops.lua byte-identical to the shipped one"
+assert_eq "byte-identical to shipped user_laptops.lua" \
+  "$(cat "$SCRIPT_DIR/../UserConfigs/user_laptops.lua")" "$(cat "$UC96")"
+
+it "patch 96 is idempotent on a second run"
+before96="$(cat "$UC96")"
+run_patch96 >/dev/null 2>&1 || fail "second run exited non-zero"
+assert_eq "byte-identical after second run" "$before96" "$(cat "$UC96")"
 
 summary "test-display-layouts-patch"

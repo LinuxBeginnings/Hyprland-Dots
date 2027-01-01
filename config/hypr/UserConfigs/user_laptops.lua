@@ -126,14 +126,14 @@ local function get_connected_monitors()
   return monitors
 end
 
--- Detect the internal panel name dynamically
+-- Detect the internal panel name dynamically (nil on a desktop with none)
 local function detect_internal_monitor(connected)
   for _, name in ipairs(connected) do
     if is_internal(name) then
       return name
     end
   end
-  return FALLBACK_INTERNAL
+  return nil
 end
 
 -- Read hl.monitor() rules from a Lua config file without applying them.
@@ -231,6 +231,9 @@ end
 local function apply_laptop_monitor_layout(trigger_refresh)
   local connected = get_connected_monitors()
   local internal = detect_internal_monitor(connected)
+  if not internal then
+    return
+  end
   local lid_closed = is_lid_closed()
 
   local externals = {}

@@ -6,6 +6,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Fixed:
 
+- `nwg-displays` Lua output imports and desktop monitors do not overlap — `lib_display_store.sh`, `user_laptops.lua`
 - Control Center dialogs and editors no longer retain stale typed input — `WaybarView.qml`, `KeybindsView.qml`
 - Waybar separators match `space` in Add Module and add spacing — `KoolSettingsEngine.sh`, `WaybarView.qml`
 - Layout switch is inactive when only one layout is configured — `KeyboardLayout.sh`, `Tak0-Per-Window-Switch.sh`

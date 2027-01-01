@@ -703,4 +703,32 @@ if ds_from_nwg_conf "$WORK/nwg-combo.conf" "$n_dual" \
 else pass_msg; fi
 assert_contains "$WORK/nwg-combo.err" 'bitdepth' "the reason names bitdepth as the setting that cannot be stored"
 
+it "nwg-displays Lua format (hl.monitor blocks) imports cleanly"
+cat >"$WORK/nwg-lua.lua" <<'EOS'
+hl.monitor({
+    output = "eDP-1",
+    mode = "1920x1080@60.03",
+    position = "0x180",
+    scale = "1.25",
+    transform = 0,
+    disabled = false,
+})
+
+hl.monitor({
+    output = "DP-2",
+    mode = "1920x1080@119.88",
+    position = "1536x0",
+    scale = "1",
+    transform = 0,
+    disabled = false,
+})
+EOS
+ds_from_nwg_conf "$WORK/nwg-lua.lua" "$n_dual" >"$WORK/nwg-lua.layout.json"
+assert_json_eq "$WORK/nwg-lua.layout.json" '.monitors | length' '2'
+assert_json_eq "$WORK/nwg-lua.layout.json" '.monitors[] | select(.port == "eDP-1") | .y' '180'
+assert_json_eq "$WORK/nwg-lua.layout.json" '.monitors[] | select(.port == "eDP-1") | .scale' '1.25'
+assert_json_eq "$WORK/nwg-lua.layout.json" '.monitors[] | select(.port == "DP-2") | .x' '1536'
+assert_json_eq "$WORK/nwg-lua.layout.json" '.monitors[] | select(.port == "DP-2") | .y' '0'
+ds_validate_layout "$WORK/nwg-lua.layout.json" 2>/dev/null && pass_msg || fail "Lua nwg layout should validate"
+
 summary "test-display-store"

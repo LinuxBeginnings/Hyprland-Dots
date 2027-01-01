@@ -6,6 +6,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- `nwg-displays` Lua output imports and desktop monitors do not overlap — `lib_display_store.sh`, `user_laptops.lua`
+  - `nwg-displays` v0.5.0+ writes `~/.config/hypr/monitors.lua` with `hl.monitor({...})` blocks instead of hyprlang `monitors.conf` when running under a Lua config, while `lua/monitors.lua` loads `UserConfigs/monitors.lua`
+  - `ds_from_nwg_conf` in `lib_display_store.sh` now parses both hyprlang `monitor=` lines and Lua `hl.monitor({...})` blocks, and `MonitorWatcher.sh`, `DisplayProfileMenu.sh`, and `Kool_Quick_Settings.sh` watch and import the Lua output into `UserConfigs/monitors.lua`
+  - `detect_internal_monitor()` in `UserConfigs/user_laptops.lua` returned `FALLBACK_INTERNAL` (`"eDP-1"`) on desktops with no internal panel (`eDP`/`LVDS`/`DSI`), causing `apply_laptop_monitor_layout()` to fire on every reload and hotplug event, emit a bogus `eDP-1` rule, and reset external monitors to `position = "auto"` when `UserConfigs/monitors.lua` was empty
+  - `detect_internal_monitor()` now returns `nil` when no internal panel is connected and `apply_laptop_monitor_layout()` returns immediately; `patches/96-user-laptops-no-internal-panel.sh` updates existing installs
+  - `tests/test-display-store.sh`, `tests/test-monitor-watcher.sh`, and `tests/test-display-layouts-patch.sh` pin it
 - Control Center dialogs and editors no longer retain stale typed input — `WaybarView.qml`, `KeybindsView.qml`
   - Typing into a QML `TextInput` breaks its declarative `text:` binding, so reopening a dialog or switching items left the previous user-typed string in the input box
   - `WaybarView.qml` (`addModal` and `cloneModal`), `KeybindsView.qml` (shortcut editor), `WindowRulesView.qml` (rule editor), `EnvEditor.qml` (variable adder), and `ThemeSelectionModal.qml` now explicitly reset `TextInput.text` whenever a dialog or editor opens

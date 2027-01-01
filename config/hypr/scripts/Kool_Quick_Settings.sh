@@ -718,6 +718,9 @@ handle_choice() {
     if [[ -s $qs_discard ]] && grep -q '^[[:space:]]*monitor=' "$qs_discard" 2>/dev/null; then
       "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/DisplayProfile.sh" import-nwg "$qs_discard" \
         >/dev/null 2>&1 || true
+    elif [[ -s "$qs_state_dir/nwg-monitors.discard.lua" ]] && grep -q 'hl\.monitor' "$qs_state_dir/nwg-monitors.discard.lua" 2>/dev/null; then
+      "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/DisplayProfile.sh" import-nwg "$qs_state_dir/nwg-monitors.discard.lua" \
+        >/dev/null 2>&1 || true
     fi
     rm -f -- "$qs_discard" "$qs_state_dir/nwg-monitors.discard.lua"
     notify-send -i "$iDIR/ja.png" "Monitors" \

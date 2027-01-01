@@ -165,6 +165,10 @@ arrange_monitors() {
     log "importing the arrangement nwg-displays wrote"
     "$DPM_PROFILE_SCRIPT" import-nwg "$discard" 9>&- \
       || notify "Display layouts" "Could not apply the arrangement from nwg-displays"
+  elif [[ -s $sibling ]] && grep -q 'hl\.monitor' "$sibling" 2>/dev/null; then
+    log "importing the Lua arrangement nwg-displays wrote"
+    "$DPM_PROFILE_SCRIPT" import-nwg "$sibling" 9>&- \
+      || notify "Display layouts" "Could not apply the arrangement from nwg-displays"
   else
     log "nwg-displays wrote no arrangement; nothing to import"
   fi

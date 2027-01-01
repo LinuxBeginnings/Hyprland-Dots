@@ -56,9 +56,11 @@ MW_PAUSE_FILE="${MW_PAUSE_FILE:-$MW_STATE_DIR/pause}"
 # it (~/.config/hypr/monitors.lua); lua/monitors.lua does not load that path, so
 # neither file competes with the UserConfigs/monitors.lua the controller owns.
 MW_NWG_CONF="${MW_NWG_CONF:-$config_home/hypr/monitors.conf}"
+MW_NWG_LUA="${MW_NWG_LUA:-$config_home/hypr/monitors.lua}"
 # Touched after every import attempt and once at startup, so only a change made
 # while this watcher is running is picked up.
 MW_NWG_STAMP="${MW_NWG_STAMP:-$MW_STATE_DIR/nwg-import.stamp}"
+MW_NWG_LUA_STAMP="${MW_NWG_LUA_STAMP:-$MW_STATE_DIR/nwg-lua-import.stamp}"
 # nwg-displays' Workspace -> Output assignments, written to the same directory as
 # monitors.conf and loaded by nothing: the Lua config reads
 # UserConfigs/workspaces.lua, and lua/workspaces.lua deliberately does not load
@@ -225,6 +227,11 @@ touch_nwg_stamp() {
   : >"$MW_NWG_STAMP" 2>/dev/null || true
 }
 
+touch_nwg_lua_stamp() {
+  mkdir -p -- "$(dirname -- "$MW_NWG_LUA_STAMP")" 2>/dev/null || true
+  : >"$MW_NWG_LUA_STAMP" 2>/dev/null || true
+}
+
 touch_nwg_ws_stamp() {
   mkdir -p -- "$(dirname -- "$MW_NWG_WS_STAMP")" 2>/dev/null || true
   : >"$MW_NWG_WS_STAMP" 2>/dev/null || true
@@ -258,6 +265,26 @@ import_nwg_conf() {
   # deterministic for this content, so retrying it on every poll would only fill
   # the log; pressing Apply again in nwg-displays retries with a new file.
   touch_nwg_stamp
+  return 0
+}
+
+# import_nwg_lua: nwg-displays v0.5.0+ writes ~/.config/hypr/monitors.lua when
+# running against a Lua config, rather than monitors.conf. Import it the same
+# way so a directly-launched nwg-displays is bridged into UserConfigs/monitors.lua.
+import_nwg_lua() {
+  [[ -f $MW_NWG_LUA ]] || return 0
+  [[ $MW_NWG_LUA -nt $MW_NWG_LUA_STAMP ]] || return 0
+  if ! grep -q 'hl\.monitor' "$MW_NWG_LUA" 2>/dev/null; then
+    touch_nwg_lua_stamp
+    return 0
+  fi
+  log "nwg-displays wrote a new Lua arrangement; importing it"
+  if "$MW_PROFILE_SCRIPT" import-nwg "$MW_NWG_LUA" 9>&-; then
+    log "imported the arrangement from $MW_NWG_LUA"
+  else
+    log "WARN: could not import $MW_NWG_LUA; see the display profile log"
+  fi
+  touch_nwg_lua_stamp
   return 0
 }
 
@@ -409,6 +436,7 @@ main() {
   # has either been applied already or is superseded by the stored layout. Same
   # for the workspace assignments.
   touch_nwg_stamp
+  touch_nwg_lua_stamp
   touch_nwg_ws_stamp
 
   local reconnects=0 line rc cls
@@ -448,6 +476,7 @@ main() {
         # ...and with nothing pending, this was the idle tick. Two builtin tests
         # per file per tick; an import only runs if nwg-displays wrote it.
         import_nwg_conf
+        import_nwg_lua
         import_nwg_workspaces_conf
         continue
       fi

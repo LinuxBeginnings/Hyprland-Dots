@@ -566,15 +566,19 @@ ds_from_nwg_conf() {
   local conf=$1 norm=$2 raw extras
   # Parse the nwg lines into one JSON object per monitor name.
   #
-  # nwg writes, in order: name, mode, position, scale, then any extras. The name
-  # is a `desc:<description>` for a monitor it identifies by description, and a
-  # description may itself contain a comma, so the name cannot simply be field
-  # 1: the mode/position/scale triple is located by SHAPE instead, and the name
-  # is everything before it. The `transform`/`disable` forms carry no triple, so
-  # their verb is matched at the end of the line.
+  # nwg writes either:
+  #   1) hyprlang format (monitors.conf):
+  #        monitor=<name>,<WxH@R>,<XxY>,<scale>[,extras]
+  #        monitor=<name>,transform,<n>
+  #        monitor=<name>,disable
+  #   2) Lua format (monitors.lua, written by nwg-displays v0.5.0+ when it
+  #      detects a Lua config):
+  #        hl.monitor({ output = "<name>", mode = "<WxH@R>", position = "<XxY>",
+  #                     scale = "<scale>", transform = <n>, disabled = <bool> })
   #
-  # Positions may be negative (a monitor placed left of the origin), which is
-  # why the position pattern allows a leading minus.
+  # <name> is `desc:<hyprctl .description>` (with '#' doubled in hyprlang) or a
+  # port name. Positions may be negative (a monitor placed left of the origin),
+  # which is why the position pattern allows a leading minus.
   raw="$(awk '
     function remember(n) { if (!(n in seen)) { order[++cnt] = n; seen[n] = 1 } }
     function join_fields(a, from, to,   i, s) {
@@ -583,6 +587,47 @@ ds_from_nwg_conf() {
       return s
     }
     function json_str(x) { gsub(/\\/, "\\\\", x); gsub(/"/, "\\\"", x); return "\"" x "\"" }
+    function flush_lua() {
+      if (l_out == "") return
+      remember(l_out)
+      if (l_dis == "true") {
+        dis[l_out] = 1
+      } else {
+        delete dis[l_out]
+      }
+      if (l_mode != "") mode[l_out] = l_mode
+      if (l_pos  != "") pos[l_out]  = l_pos
+      if (l_scale != "") scale[l_out] = l_scale
+      if (l_tr   != "") tr[l_out]   = l_tr + 0
+      if (l_ext  != "") extras[l_out] = l_ext
+      l_in = 0; l_out = ""; l_mode = ""; l_pos = ""; l_scale = ""; l_tr = ""; l_dis = ""; l_ext = ""
+    }
+    /^[[:space:]]*hl[[:space:]]*\.[[:space:]]*monitor[[:space:]]*\([[:space:]]*\{/ {
+      flush_lua()
+      l_in = 1
+    }
+    l_in {
+      line = $0
+      sub(/--.*$/, "", line)
+      while (match(line, /[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*("[^"]*"|\x27[^\x27]*\x27|[^,}[:space:]]+)/)) {
+        kv = substr(line, RSTART, RLENGTH)
+        line = substr(line, RSTART + RLENGTH)
+        eq = index(kv, "=")
+        k = substr(kv, 1, eq - 1); gsub(/^[[:space:]]+|[[:space:]]+$/, "", k)
+        v = substr(kv, eq + 1);    gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+        if ((v ~ /^".*"$/) || (v ~ /^\x27.*\x27$/)) v = substr(v, 2, length(v) - 2)
+        if (k == "output") l_out = v
+        else if (k == "mode") l_mode = v
+        else if (k == "position") l_pos = v
+        else if (k == "scale") l_scale = v
+        else if (k == "transform") l_tr = v
+        else if (k == "disabled") l_dis = v
+        else if (k == "vrr" && (v == "0" || v == "false")) { }
+        else if (k != "") l_ext = l_ext (l_ext == "" ? "" : ",") k "," v
+      }
+      if ($0 ~ /\}[[:space:]]*\)/) flush_lua()
+      next
+    }
     /^[[:space:]]*monitor=/ {
       line = $0; sub(/^[[:space:]]*monitor=/, "", line)
       n = split(line, a, ",")
@@ -620,6 +665,7 @@ ds_from_nwg_conf() {
       remember(name)
     }
     END {
+      flush_lua()
       printf "["
       for (i = 1; i <= cnt; i++) {
         name = order[i]; np = pos[name]; split(np, p, "x")
