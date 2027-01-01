@@ -6,6 +6,11 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- Layout switch is inactive when only one layout is configured — `KeyboardLayout.sh`, `Tak0-Per-Window-Switch.sh`
+  - `ALT + SHIFT` (and `SHIFT + ALT`) triggered layout switching and notifications even when only one layout was configured in `input:kb_layout`
+  - Pressing `ALT + SHIFT + S` for screen capture sent an unnecessary notification overlaying the screen
+  - `KeyboardLayout.sh`, `Tak0-Per-Window-Switch.sh`, and `Tak0-Layout-Tracker.py` now check the count of configured layouts and exit cleanly without switching or notifying when only one layout is defined
+  - `tests/test-keyboard-layout.sh` pins the inactive single-layout behavior and verifies switching and notifications when a second safe layout (`us,es`) is configured
 - Keybinds panel no longer draws a semi-transparent backdrop box — `keybinds/modules/Panel.qml`
   - `Panel.qml` drew a `0.35`-opacity `#000000` `Rectangle` filling `PanelWindow` around the centered card
   - Replaced the dimmed `Rectangle` with a transparent `MouseArea` so clicking outside still closes the panel without drawing a semi-clear box around its borders

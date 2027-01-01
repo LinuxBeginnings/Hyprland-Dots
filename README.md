@@ -158,6 +158,7 @@ chmod +x copy.sh
 #### ⌨ Keybinds
 
 - Keybinds [`HERE`](https://github.com/LinuxBeginnings/Hyprland-Dots/wiki/Keybinds)
+- **Keyboard Layout Switching**: `ALT + SHIFT` switches layout globally and `SHIFT + ALT` switches per-window. When only a single layout is configured (e.g. `kb_layout = "us"`), switching is automatically inactive and sends no notification, preventing interference with shortcuts such as `ALT + SHIFT + S` (Hyprshot).
 
 ### 🖥️ Multi-Monitor Display Layouts
 

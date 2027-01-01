@@ -115,6 +115,11 @@ do_switch() {
 
 # Toggle layout for current window only
 cmd_toggle() {
+  if [[ "$count" -le 1 ]]; then
+    echo "Only one keyboard layout defined (${kb_layouts[0]:-default}). Layout change is inactive."
+    return 0
+  fi
+
   local W
   W=$(get_win)
   [[ -z "$W" || "$W" == "null" ]] && return
@@ -212,6 +217,11 @@ tracker_available() {
 }
 
 tracker_toggle() {
+  if [[ "$count" -le 1 ]]; then
+    echo "Only one keyboard layout defined (${kb_layouts[0]:-default}). Layout change is inactive."
+    return 0
+  fi
+
   # If the legacy shell listener was running, stop it so the two don't fight
   pkill -f "$SCRIPT_NAME.*--listener" 2>/dev/null || true
 
@@ -269,6 +279,10 @@ case "${1:-toggle}" in
     exit 1
     ;;
   toggle|"")
+    if [[ "$count" -le 1 ]]; then
+      echo "Only one keyboard layout defined (${kb_layouts[0]:-default}). Layout change is inactive."
+      exit 0
+    fi
     if tracker_available; then
       tracker_toggle
       exit 0
