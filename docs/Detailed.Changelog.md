@@ -6,6 +6,12 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Fixed:
 
+- Waybar separators show in Add Module and `separator#blank` adds space — `KoolSettingsEngine.sh`, `ModulesCustom`
+  - `get_waybar_layout` stripped JSONC comments with a naive `//.*?\n` regex that matched `https://` inside `"custom/browser"`'s `"on-click"` string in `ModulesCustom`, truncating the string and causing `json.loads` to fail on the entire file
+  - Only the two hardcoded fallback separators (`custom/separator#blank` and `custom/separator#dot-line`) appeared in the Control Center `Add Module` menu, hiding `custom/separator#dot`, `custom/separator#line`, `custom/separator#blank_2`, `custom/separator#blank_3`, and all other `ModulesCustom` entries
+  - Replaced JSONC comment stripping in `KoolSettingsEngine.sh` with a string-aware regex so `//` and `/* */` inside quoted strings are preserved, added all six separator variants to `core_modules`, and updated `WaybarView.qml` preview pills to show each separator's variant name
+  - `custom/separator#blank` had `"format": ""`, which caused Waybar to hide the empty label widget completely so it produced zero spacing on the bar; changed `"format"` to `" "` (1 space, matching `blank_2`'s 2 spaces and `blank_3`'s 3 spaces)
+  - `tests/test-control-center-engine.sh` pins it
 - Layout switch is inactive when only one layout is configured — `KeyboardLayout.sh`, `Tak0-Per-Window-Switch.sh`
   - `ALT + SHIFT` (and `SHIFT + ALT`) triggered layout switching and notifications even when only one layout was configured in `input:kb_layout`
   - Pressing `ALT + SHIFT + S` for screen capture sent an unnecessary notification overlaying the screen

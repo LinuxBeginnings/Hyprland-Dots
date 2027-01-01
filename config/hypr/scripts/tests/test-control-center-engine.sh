@@ -91,6 +91,47 @@ LUA
   "modules-right": ["tray", "pulseaudio"]
 }
 JSONC
+  cat >"$HYPR/waybar/ModulesCustom" <<'JSONC'
+//* ---- 💫 https://github.com/LinuxBeginnings 💫 ---- *//
+/* Custom Modules */
+{
+"custom/browser": {
+	"format": " ",
+	"on-click": "xdg-open https://",
+	"tooltip": true,
+},
+"custom/separator#dot": {
+	"format": "",
+	"interval": "once",
+	"tooltip": false
+},
+"custom/separator#dot-line": {
+	"format": "",
+	"interval": "once",
+	"tooltip": false
+},
+"custom/separator#line": {
+	"format": "|",
+	"interval": "once",
+	"tooltip": false
+},
+"custom/separator#blank": {
+	"format": " ",
+	"interval": "once",
+	"tooltip": false
+},
+"custom/separator#blank_2": {
+	"format": "  ",
+	"interval": "once",
+	"tooltip": false
+},
+"custom/separator#blank_3": {
+	"format": "   ",
+	"interval": "once",
+	"tooltip": false
+},
+}
+JSONC
   ln -sf "$HYPR/waybar/configs/TOP-Default" "$HYPR/waybar/config"
 
   # Seed user_keybinds.lua
@@ -419,6 +460,15 @@ assert_contains "$wb_layout" '"modules_left": ["hyprland/window"]' "left module 
 assert_contains "$wb_layout" '"modules_center": ["clock"]' "center module missing"
 assert_contains "$wb_layout" '"modules_right": ["tray", "pulseaudio"]' "right module missing"
 assert_contains "$wb_layout" '"suggested_clone": "[Custom-1]-TOP-Default"' "suggested clone wrong" && pass_msg
+
+it "extracts all custom modules and separators even when strings contain //"
+assert_contains "$wb_layout" '"custom/browser"' "custom/browser missing from available_modules"
+assert_contains "$wb_layout" '"custom/separator#dot"' "separator#dot missing"
+assert_contains "$wb_layout" '"custom/separator#dot-line"' "separator#dot-line missing"
+assert_contains "$wb_layout" '"custom/separator#line"' "separator#line missing"
+assert_contains "$wb_layout" '"custom/separator#blank"' "separator#blank missing"
+assert_contains "$wb_layout" '"custom/separator#blank_2"' "separator#blank_2 missing"
+assert_contains "$wb_layout" '"custom/separator#blank_3"' "separator#blank_3 missing" && pass_msg
 
 it "clones waybar configs and increments custom clone number"
 clone1=$(run_engine clone-waybar-config "TOP-Default")

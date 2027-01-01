@@ -1127,9 +1127,13 @@ import sys, json, re
 with open(sys.argv[1], "r", encoding="utf-8", errors="ignore") as f:
     raw = f.read()
 
-content = re.sub(r'//.*?\n|/\*.*?\*/', '\n', raw, flags=re.S)
-content = re.sub(r',(\s*[}\]])', r'\1', content)
-content = re.sub(r',\s*$', '', content.strip())
+def strip_jsonc(text):
+    pattern = re.compile(r'("(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\')|(/\*.*?\*/|//[^\r\n]*)', re.S)
+    c = pattern.sub(lambda m: "" if m.group(2) is not None else m.group(1), text)
+    c = re.sub(r',(\s*[}\]])', r'\1', c)
+    return re.sub(r',\s*$', '', c.strip())
+
+content = strip_jsonc(raw)
 
 data = json.loads(content)
 if not isinstance(data, (dict, list)):
@@ -1248,9 +1252,13 @@ waybar_dir = sys.argv[3]
 with open(target_path, "r", encoding="utf-8", errors="ignore") as f:
     raw = f.read()
 
-content = re.sub(r'//.*?\n|/\*.*?\*/', '\n', raw, flags=re.S)
-content = re.sub(r',(\s*[}\]])', r'\1', content)
-content = re.sub(r',\s*$', '', content.strip())
+def strip_jsonc(text):
+    pattern = re.compile(r'("(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\')|(/\*.*?\*/|//[^\r\n]*)', re.S)
+    c = pattern.sub(lambda m: "" if m.group(2) is not None else m.group(1), text)
+    c = re.sub(r',(\s*[}\]])', r'\1', c)
+    return re.sub(r',\s*$', '', c.strip())
+
+content = strip_jsonc(raw)
 
 data = json.loads(content)
 bar = data[0] if isinstance(data, list) else data
@@ -1262,12 +1270,10 @@ for fname in def_files:
     if os.path.isfile(p):
         try:
             with open(p, "r", encoding="utf-8", errors="ignore") as f:
-                c = re.sub(r'//.*?\n|/\*.*?\*/', '\n', f.read(), flags=re.S)
-                c = re.sub(r',(\s*[}\]])', r'\1', c)
-                c = re.sub(r',\s*$', '', c.strip())
+                c = strip_jsonc(f.read())
                 m_data = json.loads(c)
                 for k in m_data.keys():
-                    if k not in ("include", "modules-left", "modules-center", "modules-right"):
+                    if k not in ("include", "modules-left", "modules-center", "modules-right", "actions"):
                         available_modules.add(k)
         except Exception:
             pass
@@ -1276,8 +1282,10 @@ core_modules = [
     "clock", "battery", "cpu", "memory", "disk", "temperature",
     "backlight", "network", "pulseaudio", "tray", "idle_inhibitor",
     "hyprland/workspaces", "hyprland/window", "hyprland/submap", "hyprland/language",
-    "mpris", "bluetooth", "power-profiles-daemon", "custom/separator#blank",
-    "custom/separator#dot-line", "custom/qs-weather", "custom/qs-network",
+    "mpris", "bluetooth", "power-profiles-daemon",
+    "custom/separator#dot", "custom/separator#dot-line", "custom/separator#line",
+    "custom/separator#blank", "custom/separator#blank_2", "custom/separator#blank_3",
+    "custom/qs-weather", "custom/qs-network",
     "group/audio", "group/notify", "group/status", "group/app_drawer"
 ]
 for cm in core_modules:
@@ -1387,7 +1395,8 @@ right = json.loads(sys.argv[4])
 if os.path.isfile(config_path):
     with open(config_path, "r", encoding="utf-8", errors="ignore") as f:
         raw = f.read()
-    content = re.sub(r'//.*?\n|/\*.*?\*/', '\n', raw, flags=re.S)
+    pattern = re.compile(r'("(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\')|(/\*.*?\*/|//[^\r\n]*)', re.S)
+    content = pattern.sub(lambda m: "" if m.group(2) is not None else m.group(1), raw)
     content = re.sub(r',(\s*[}\]])', r'\1', content)
     content = re.sub(r',\s*$', '', content.strip())
     try:

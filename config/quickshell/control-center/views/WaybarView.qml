@@ -71,6 +71,14 @@ Item {
         return "󰐤";
     }
 
+    function getModulePreviewLabel(name) {
+        if (!name) return "";
+        var leaf = name.split('/').pop();
+        var parts = leaf.split('#');
+        if (parts[0] === "separator" && parts.length > 1) return parts[1];
+        return parts[0];
+    }
+
     function openRenameModal() {
         if (!backend || !backend.waybarLayout || !backend.waybarLayout.name) return;
         renameSourceName = backend.waybarLayout.name;
@@ -518,7 +526,7 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 4
                                     Text { text: wbView.getModuleIcon(modelData); font.pixelSize: 10; color: theme ? theme.accent : "#cba6f7" }
-                                    Text { text: modelData.split('/').pop().split('#')[0]; font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
+                                    Text { text: wbView.getModulePreviewLabel(modelData); font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
                                 }
                             }
                         }
@@ -545,7 +553,7 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 4
                                     Text { text: wbView.getModuleIcon(modelData); font.pixelSize: 10; color: theme ? theme.accent : "#cba6f7" }
-                                    Text { text: modelData.split('/').pop().split('#')[0]; font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
+                                    Text { text: wbView.getModulePreviewLabel(modelData); font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
                                 }
                             }
                         }
@@ -572,7 +580,7 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 4
                                     Text { text: wbView.getModuleIcon(modelData); font.pixelSize: 10; color: theme ? theme.accent : "#cba6f7" }
-                                    Text { text: modelData.split('/').pop().split('#')[0]; font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
+                                    Text { text: wbView.getModulePreviewLabel(modelData); font.pixelSize: 9; color: theme ? theme.text : "#ffffff" }
                                 }
                             }
                         }
