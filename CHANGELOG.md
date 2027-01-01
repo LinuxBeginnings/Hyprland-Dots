@@ -2,6 +2,12 @@
 
 Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs/Detailed.Changelog.md).
 
+## Unreleased
+
+### Added
+
+- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
+
 ## v3.1.0
 
 ## Fixed:

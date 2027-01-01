@@ -2,6 +2,15 @@
 
 The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary line for each change, then the detail under it. Newest version first.
 
+## Unreleased
+
+### Added
+
+- Optional floating lyrics with ISAI from a shortcut or Waybar — `ToggleLyrics.sh`
+  - The examples in `user_keybinds.lua` and `user_window_rules.lua` are disabled by default
+  - The launcher finds shared ISAI installations on `PATH` and follows the current user’s Wallust palette
+  - `HOWTO-Use-Lyrics.md` covers shared installation with ISAI v0.27.1, a silent demo, Wallust, the optional Waybar button and removal
+
 ## v3.1.0
 
 ## Fixed:

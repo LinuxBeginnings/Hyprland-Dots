@@ -139,6 +139,10 @@ bind(
   { description = "Display layouts: apply the layout named Work" }
 )
 
+-- Optional synced lyrics. See docs/HOWTO-Use-Lyrics.md and user_window_rules.lua.
+-- If SUPER ALT M is free, uncomment the next line.
+-- bind("SUPER ALT", "M", exec_cmd('"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/ToggleLyrics.sh"'), { description = "Toggle lyrics" })
+
 -- =============================================================================
 -- APP LAUNCHER SWAP (SUPER+D <-> SUPER+SHIFT+R)
 -- =============================================================================
