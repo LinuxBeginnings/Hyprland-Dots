@@ -1691,6 +1691,31 @@ def _foot_theme():
     return "Default - no color"
 
 
+def _superfile_theme():
+    sf_dir = os.environ.get("KOOLDOTS_SUPERFILE_DIR")
+    if not sf_dir:
+        config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+        sf_dir = os.path.join(config_home, "superfile")
+    cfg = os.path.join(sf_dir, "config.toml")
+    if not os.path.isfile(cfg):
+        return "Set by wallpaper"
+    try:
+        with open(cfg, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("#") or not line:
+                    continue
+                m = re.match(r"^theme\s*=\s*(.+)$", line)
+                if m:
+                    val = m.group(1).split("#", 1)[0].strip().strip('"').strip("'")
+                    if not val or val == "wallust":
+                        return "Set by wallpaper"
+                    return val
+    except Exception:
+        pass
+    return "Set by wallpaper"
+
+
 def _foot_server_running():
     pid_file = os.environ.get("KOOLDOTS_FOOT_PID_FILE", "")
     if pid_file and os.path.isfile(pid_file):
@@ -1935,6 +1960,7 @@ def cmd_toggles():
         "ghostty_theme": _ghostty_theme(),
         "witty_theme": _witty_theme(),
         "foot_theme": _foot_theme(),
+        "superfile_theme": _superfile_theme(),
         "foot_server_running": _foot_server_running(),
         "foot_server_enabled": _foot_server_enabled(),
         "zsh_theme": _zsh_theme(),

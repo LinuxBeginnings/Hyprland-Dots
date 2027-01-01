@@ -825,6 +825,11 @@ set_toggle() {
         apply_terminal_theme "foot" "$val"
       fi
       ;;
+    superfile_theme)
+      if [[ -n "$val" ]]; then
+        apply_terminal_theme "superfile" "$val"
+      fi
+      ;;
     foot_server)
       foot_server_ctl "${val:-status}"
       ;;
@@ -867,6 +872,9 @@ list_terminal_themes() {
       ;;
     foot)
       script_file="$SCRIPTS_DIR/Foot_themes.sh"
+      ;;
+    superfile)
+      script_file="$SCRIPTS_DIR/Superfile_themes.sh"
       ;;
     zsh)
       script_file="$SCRIPTS_DIR/ZshChangeTheme.sh"
@@ -926,6 +934,9 @@ apply_terminal_theme() {
       ;;
     foot)
       script_file="$SCRIPTS_DIR/Foot_themes.sh"
+      ;;
+    superfile)
+      script_file="$SCRIPTS_DIR/Superfile_themes.sh"
       ;;
     zsh)
       script_file="$SCRIPTS_DIR/ZshChangeTheme.sh"

@@ -681,6 +681,7 @@ handle_choice() {
   "Choose Ghostty Terminal Theme") "$scriptsDir/Ghostty_themes.sh" ;;
   "Choose Witty Terminal Theme") "$scriptsDir/Witty_themes.sh" ;;
   "Choose Foot Terminal Theme") "$scriptsDir/Foot_themes.sh" ;;
+  "Choose Superfile Theme") "$scriptsDir/Superfile_themes.sh" ;;
   "Choose Wlogout Theme") "$scriptsDir/RofiWlogoutTheme.sh" ;;
   "Choose Wlogout Wallpaper") "$scriptsDir/RofiWlogoutWallust.sh" ;;
   "Edit User Monitor config")
@@ -944,6 +945,7 @@ Choose Kitty Terminal Theme
 Choose Ghostty Terminal Theme
 Choose Witty Terminal Theme
 Choose Foot Terminal Theme
+Choose Superfile Theme
 Choose Wlogout Theme
 Choose Wlogout Wallpaper
 Arrange Monitors (nwg-displays)
@@ -991,7 +993,7 @@ show_main_menu() {
   printf '%b\n' "[[ User Settings ]]\x00meta\x1fManage User Defaults Edit User Defaults Edit User Keybinds Edit User ENV variables Edit User Startup Apps overlay Edit User Window Rules overlay Edit User Layer Rules overlay Edit User Settings Edit User Decorations Edit User Animations Edit User Laptop Settings Edit User Monitor config Select Hyprview Layout"
   printf '%b\n' "[[ System Settings ]]\x00meta\x1fEdit System Default Keybinds Edit System Default Startup Apps Edit System Default Window Rules Edit System Default Layer Rules Edit System Default Settings"
   printf '%b\n' "[[ Toggle Options ]]\x00meta\x1fToggle Waybar Weather units C F Toggle Waybar Clock 12H 24H Toggle Game Mode Toggle Window Wobble On Off"
-  printf '%b\n' "[[ Misc ]]\x00meta\x1fChange Starship Prompt Set SDDM Wallpaper Wallpaper Carousel Choose Kitty Terminal Theme Choose Ghostty Terminal Theme Choose Witty Terminal Theme Choose Foot Terminal Theme Choose Wlogout Theme Choose Wlogout Wallpaper Arrange Monitors nwg-displays GTK Settings nwg-look QT Apps Settings qt6ct QT Apps Settings qt5ct Set Hyprlock Wallpaper Choose Hyprland Animations Choose Monitor Profiles Choose Rofi Themes Search for Keybinds Choose Palette Source Waybar Font Settings Rainbow Borders Mode"
+  printf '%b\n' "[[ Misc ]]\x00meta\x1fChange Starship Prompt Set SDDM Wallpaper Wallpaper Carousel Choose Kitty Terminal Theme Choose Ghostty Terminal Theme Choose Witty Terminal Theme Choose Foot Terminal Theme Choose Superfile Theme Choose Wlogout Theme Choose Wlogout Wallpaper Arrange Monitors nwg-displays GTK Settings nwg-look QT Apps Settings qt6ct QT Apps Settings qt5ct Set Hyprlock Wallpaper Choose Hyprland Animations Choose Monitor Profiles Choose Rofi Themes Search for Keybinds Choose Palette Source Waybar Font Settings Rainbow Borders Mode"
   printf '%s\n' "[ Quick Links]"
   printf '%s\n' "Manage User Defaults"
   printf '%s\n' "Set User Keybinds"
@@ -1026,6 +1028,7 @@ show_main_menu() {
   printf '%s\n' "Choose Ghostty Terminal Theme"
   printf '%s\n' "Choose Witty Terminal Theme"
   printf '%s\n' "Choose Foot Terminal Theme"
+  printf '%s\n' "Choose Superfile Theme"
   printf '%s\n' "Choose Wlogout Theme"
   printf '%s\n' "Choose Wlogout Wallpaper"
   printf '%s\n' "Arrange Monitors (nwg-displays)"

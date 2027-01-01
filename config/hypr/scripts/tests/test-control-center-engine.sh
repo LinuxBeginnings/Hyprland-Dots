@@ -918,9 +918,9 @@ run_engine set-toggle update_news >/dev/null
 toggles_back=$(run_engine get-toggles)
 assert_contains "$toggles_back" '"update_news_enabled": false' "update banner was not restored" && pass_msg
 
-it "get-toggles reports kitty, ghostty, witty, foot, zsh, rofi and global theme states"
+it "get-toggles reports kitty, ghostty, witty, foot, superfile, zsh, rofi and global theme states"
 seed_test_env
-mkdir -p "$UC/kitty-themes" "$HYPR/rofi" "$STATE/hypr"
+mkdir -p "$UC/kitty-themes" "$HYPR/rofi" "$STATE/hypr" "$WORK/superfile"
 cat >"$UC/kitty.conf" <<'EOF'
 include ~/.config/hypr/UserConfigs/kitty-themes/01-Wallust.conf
 EOF
@@ -933,6 +933,9 @@ EOF
 cat >"$UC/foot.ini" <<'EOF'
 include=/usr/share/foot/themes/catppuccin-mocha
 EOF
+cat >"$WORK/superfile/config.toml" <<'EOF'
+theme = "tokyonight"
+EOF
 cat >"$INST/.zshrc" <<'EOF'
 ZSH_THEME="agnoster"
 EOF
@@ -940,11 +943,12 @@ cat >"$HYPR/rofi/config.rasi" <<'EOF'
 @theme "~/.config/hypr/rofi/themes/KooL_style-4.rasi"
 EOF
 printf 'Catppuccin-Mocha\n' >"$STATE/hypr/global_theme"
-toggles_terms=$(ZDOTDIR="$INST" XDG_CACHE_HOME="$WORK/cache" run_engine get-toggles)
+toggles_terms=$(KOOLDOTS_SUPERFILE_DIR="$WORK/superfile" ZDOTDIR="$INST" XDG_CACHE_HOME="$WORK/cache" run_engine get-toggles)
 assert_contains "$toggles_terms" '"kitty_theme": "Set by wallpaper"' "kitty theme not reported"
 assert_contains "$toggles_terms" '"ghostty_theme": "Catppuccin Mocha"' "ghostty theme not reported"
 assert_contains "$toggles_terms" '"witty_theme": "Dracula"' "witty theme not reported"
 assert_contains "$toggles_terms" '"foot_theme": "catppuccin-mocha"' "foot theme not reported"
+assert_contains "$toggles_terms" '"superfile_theme": "tokyonight"' "superfile theme not reported"
 assert_contains "$toggles_terms" '"foot_server_running":' "foot_server_running not reported"
 assert_contains "$toggles_terms" '"foot_server_enabled": false' "foot_server_enabled not reported"
 assert_contains "$toggles_terms" '"zsh_theme": "agnoster"' "zsh theme not reported"

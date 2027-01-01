@@ -28,6 +28,11 @@ The full history behind [`CHANGELOG.md`](../CHANGELOG.md): the short summary lin
 
 ## Added:
 
+- `superfile` Rofi and Control Center theme selector (`SUPER CTRL ALT S`) — `Superfile_themes.sh`, `ThemesView.qml`
+  - Added `config/hypr/scripts/Superfile_themes.sh` and `config/hypr/rofi/config-superfile-theme.rasi` modeled on `Kitty_themes.sh` (`Enter` to select, `Ctrl+S` to apply, `Esc` to cancel and revert)
+  - Bound `SUPER CTRL ALT S` in `config/hypr/configs/system_keybinds.lua` and added `Choose Superfile Theme` to `Kool_Quick_Settings.sh`
+  - Added `Superfile Theme` card to `ThemesView.qml` with `Edit` (`~/.config/superfile/config.toml`) and `Change` modal buttons, wired through `KoolSettingsEngine.sh`, `KoolSettingsEngine.py`, and `Backend.qml`
+  - `tests/test-superfile-theme-menu.sh` and `tests/test-control-center-engine.sh` pin it
 - `superfile` Wallust theme (`spf` restart required after wallpaper change) — `colors-superfile.toml`, `copy.sh`
   - Added `config/hypr/wallust/templates/colors-superfile.toml` rendering to `~/.config/superfile/theme/wallust.toml` and default fallback `config/superfile/theme/wallust.toml`
   - Added `config/superfile/config.toml` defaulting to `theme = "wallust"`; `copy.sh` updates `theme = "wallust"` if `~/.config/superfile/config.toml` exists or copies the default config if missing

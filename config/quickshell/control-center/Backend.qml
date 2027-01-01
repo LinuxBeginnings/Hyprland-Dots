@@ -362,6 +362,7 @@ Item {
         if (term === "ghostty") return "Ghostty";
         if (term === "witty") return "Witty";
         if (term === "foot") return "Foot";
+        if (term === "superfile") return "Superfile";
         return term || "Terminal";
     }
 

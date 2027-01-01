@@ -13,6 +13,7 @@ Short log of user-facing changes. Full detail: [docs/Detailed.Changelog.md](docs
 
 ## Added:
 
+- `superfile` Rofi and Control Center theme selector (`SUPER CTRL ALT S`) — `Superfile_themes.sh`, `ThemesView.qml`
 - `superfile` Wallust theme (`spf` restart required after wallpaper change) — `colors-superfile.toml`, `copy.sh`
   - PR: [#185](https://github.com/LinuxBeginnings/Hyprland-Dots/pull/185)
   - Thanks [@Treinator](https://github.com/Treinator)
